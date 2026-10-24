@@ -25,6 +25,7 @@ export default function EditBrainDumpScreen() {
   const KIND_OPTIONS: { kind: EntryKind; icon: IoniconsName; label: string }[] = [
     { kind: 'thought', icon: 'bulb-outline', label: t('kindThought') },
     { kind: 'doctor', icon: 'medical-outline', label: t('kindDoctor') },
+    { kind: 'craving', icon: 'ice-cream-outline', label: t('kindCraving') },
   ]
   const tagLabel = (tag: string): string =>
     SUGGESTED_TAGS.includes(tag.toLowerCase()) ? tTag(`tag.${tag.toLowerCase()}` as 'tag.sleep') : tag
@@ -181,8 +182,13 @@ export default function EditBrainDumpScreen() {
               return (
                 <TouchableOpacity
                   key={opt.kind}
-                  style={[styles.typeChip, active && styles.typeChipActive]}
-                  onPress={() => setKind(opt.kind)}
+                  style={[styles.typeChip, active && styles.typeChipActive, active && opt.kind === 'craving' && { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                  onPress={() => {
+                    setKind(opt.kind)
+                    // Cravings default to shared, like a fresh one from the composer —
+                    // she can still flip the toggle below if she changes her mind.
+                    if (opt.kind === 'craving') setSharedWithPartner(true)
+                  }}
                 >
                   <Ionicons name={opt.icon} size={13} color={active ? '#fff' : colors.textSecondary} />
                   <Text style={[styles.typeChipText, active && styles.typeChipTextActive]}>{opt.label}</Text>
@@ -190,6 +196,12 @@ export default function EditBrainDumpScreen() {
               )
             })}
           </View>
+          {kind === 'craving' && (
+            <View style={styles.cravingHint}>
+              <Ionicons name="people" size={12} color={colors.primaryDark} />
+              <Text style={styles.cravingHintText}>{t('cravingSharedHint')}</Text>
+            </View>
+          )}
 
           <View style={styles.list}>
             <OptionRow
@@ -339,11 +351,14 @@ const styles = StyleSheet.create({
   input:    { fontSize: 16, color: colors.textPrimary, minHeight: 70, textAlignVertical: 'top', padding: 0, textAlign: 'left' },
   inputRTL: { textAlign: 'right' },
 
-  typeToggle:      { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.md },
+  typeToggle:      { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.xs },
   typeChip:        { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 7, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
   typeChipActive:  { backgroundColor: colors.primary, borderColor: colors.primary },
   typeChipText:    { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
   typeChipTextActive: { color: '#fff' },
+
+  cravingHint:     { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: spacing.md },
+  cravingHintText: { fontSize: 11.5, fontWeight: '600', color: colors.primaryDark },
 
   list:       { borderTopWidth: 1, borderTopColor: colors.border, marginBottom: spacing.md },
   optionWrap: { borderBottomWidth: 1, borderBottomColor: colors.border },

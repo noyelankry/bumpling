@@ -6,6 +6,8 @@
   "placeholder": "איזו מחשבה תרצי לשמור למאוחר יותר?",
   "kindThought": "מחשבה",
   "kindDoctor": "לרופא/ה",
+  "kindCraving": "חשק",
+  "cravingSharedHint": "הולך ישר לבן/בת הזוג שלך",
   "addDetails": "הוסף פרטים (לא חובה)",
   "detailsPlaceholder": "משהו נוסף ששווה לזכור",
   "addToNextAppointment": "הוסף לתור הבא",

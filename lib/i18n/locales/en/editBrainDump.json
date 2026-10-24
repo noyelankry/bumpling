@@ -6,6 +6,8 @@
   "placeholder": "What's on your mind?",
   "kindThought": "Thought",
   "kindDoctor": "Ask doctor",
+  "kindCraving": "Craving",
+  "cravingSharedHint": "Goes straight to your partner",
   "addDetails": "Add details (optional)",
   "detailsPlaceholder": "Anything else worth remembering",
   "addToNextAppointment": "Add to next appointment",

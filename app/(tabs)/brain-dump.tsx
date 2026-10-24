@@ -22,6 +22,7 @@ type IoniconsName = React.ComponentProps<typeof Ionicons>['name']
 const KIND_ICON: Record<EntryKind, { icon: IoniconsName; color: string }> = {
   thought: { icon: 'bulb-outline', color: colors.creamDeep },
   doctor: { icon: 'medical-outline', color: colors.lavenderDeep },
+  craving: { icon: 'ice-cream-outline', color: colors.primary },
 }
 
 export default function BrainDumpScreen() {
@@ -31,6 +32,7 @@ export default function BrainDumpScreen() {
   const KIND_META: Record<EntryKind, { icon: IoniconsName; color: string; label: string }> = {
     thought: { ...KIND_ICON.thought, label: t('kindThought') },
     doctor: { ...KIND_ICON.doctor, label: t('kindDoctor') },
+    craving: { ...KIND_ICON.craving, label: t('kindCraving') },
   }
   const FILTERS: { key: Filter; label: string }[] = [
     { key: 'all', label: t('filterAll') },
@@ -45,6 +47,7 @@ export default function BrainDumpScreen() {
   const [entries, setEntries] = useState<Entry[]>([])
   const [text, setText] = useState('')
   const [kind, setKind] = useState<EntryKind>('thought')
+  const [cravingText, setCravingText] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [isPartnerView, setIsPartnerView] = useState(false)
   const [sharedNotes, setSharedNotes] = useState<SharedNote[]>([])
@@ -75,6 +78,13 @@ export default function BrainDumpScreen() {
     if (!trimmed) return
     setEntries(await addEntry(entries, { text: trimmed, kind }))
     setText('')
+  }
+
+  async function quickAddCraving() {
+    const trimmed = cravingText.trim()
+    if (!trimmed) return
+    setEntries(await addEntry(entries, { text: trimmed, kind: 'craving' }))
+    setCravingText('')
   }
 
   async function handleToggleDone(id: string) {
@@ -109,15 +119,24 @@ export default function BrainDumpScreen() {
     ])
   }
 
+  // Cravings live in their own section below, not the day-grouped list —
+  // otherwise a fun, time-sensitive "I want pickles" entry would get buried
+  // among reflections and doctor questions instead of standing out.
+  const myCravings = entries.filter(e => e.kind === 'craving').sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const nonCravingEntries = entries.filter(e => e.kind !== 'craving')
+
   const counts = {
-    all: entries.length,
-    doctor: entries.filter(e => e.kind === 'doctor').length,
-    personal: entries.filter(e => filterGroupOf(e.kind) === 'personal').length,
+    all: nonCravingEntries.length,
+    doctor: nonCravingEntries.filter(e => e.kind === 'doctor').length,
+    personal: nonCravingEntries.filter(e => filterGroupOf(e.kind) === 'personal').length,
   }
 
-  const filtered = entries.filter(e => filter === 'all' || filterGroupOf(e.kind) === filter)
+  const filtered = nonCravingEntries.filter(e => filter === 'all' || filterGroupOf(e.kind) === filter)
   const sorted = [...filtered].sort((a, b) => Number(a.done) - Number(b.done) || b.createdAt.localeCompare(a.createdAt))
   const groups = groupByDay(sorted)
+
+  const cravingNotes = sharedNotes.filter(n => n.kind === 'craving')
+  const otherNotes = sharedNotes.filter(n => n.kind !== 'craving')
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -158,18 +177,41 @@ export default function BrainDumpScreen() {
                 <Text style={styles.partnerTipText}>{partnerTip}</Text>
               </View>
             ) : (
-              <View style={styles.section}>
-                <View style={styles.list}>
-                  {sharedNotes.map(note => (
-                    <View key={note.id} style={styles.row}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.rowTitle}>{note.text}</Text>
-                        <Text style={styles.rowDetail}>{formatEntryDay(note.createdAt)} · {formatEntryTime(note.createdAt)}</Text>
-                      </View>
+              <>
+                {cravingNotes.length > 0 && (
+                  <View style={styles.section}>
+                    <Text style={styles.sectionLabel}>{t('cravingsTitle')}</Text>
+                    <View style={{ gap: 8 }}>
+                      {cravingNotes.map(note => (
+                        <View key={note.id} style={styles.cravingCard}>
+                          <View style={styles.cravingIcon}>
+                            <Ionicons name="ice-cream-outline" size={18} color={colors.primaryDark} />
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.cravingText}>{note.text}</Text>
+                            <Text style={styles.cravingMeta}>{formatEntryDay(note.createdAt)} · {formatEntryTime(note.createdAt)}</Text>
+                          </View>
+                        </View>
+                      ))}
                     </View>
-                  ))}
-                </View>
-              </View>
+                  </View>
+                )}
+
+                {otherNotes.length > 0 && (
+                  <View style={styles.section}>
+                    <View style={styles.list}>
+                      {otherNotes.map(note => (
+                        <View key={note.id} style={styles.row}>
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.rowTitle}>{note.text}</Text>
+                            <Text style={styles.rowDetail}>{formatEntryDay(note.createdAt)} · {formatEntryTime(note.createdAt)}</Text>
+                          </View>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                )}
+              </>
             )}
           </>
         ) : (
@@ -221,6 +263,57 @@ export default function BrainDumpScreen() {
               </View>
             </View>
 
+            <View style={styles.cravingSection}>
+              <View style={styles.cravingSectionHeader}>
+                <View style={styles.cravingSectionIcon}>
+                  <Ionicons name="ice-cream-outline" size={15} color={colors.primaryDark} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.cravingSectionTitle}>{t('cravingSectionTitle')}</Text>
+                  <Text style={styles.cravingSectionSubtitle}>{t('cravingSectionSubtitle')}</Text>
+                </View>
+              </View>
+
+              <View style={styles.cravingComposerRow}>
+                <TextInput
+                  style={[styles.cravingInput, isRTL && styles.inputRTL]}
+                  value={cravingText}
+                  onChangeText={setCravingText}
+                  placeholder={t('cravingPlaceholder')}
+                  placeholderTextColor={colors.textSecondary}
+                />
+                <TouchableOpacity
+                  style={[styles.addBtn, styles.addBtnCraving, !cravingText.trim() && styles.addBtnDisabled, isRTL && styles.addBtnRTL]}
+                  onPress={quickAddCraving}
+                  disabled={!cravingText.trim()}
+                  accessibilityLabel={t('addEntry')}
+                >
+                  <Ionicons name="add" size={20} color="#fff" />
+                </TouchableOpacity>
+              </View>
+
+              {myCravings.length > 0 && (
+                <View style={styles.cravingList}>
+                  {myCravings.map(item => (
+                    <TouchableOpacity
+                      key={item.id}
+                      style={styles.cravingCard}
+                      onPress={() => router.push({ pathname: '/edit-brain-dump', params: { id: item.id } })}
+                      activeOpacity={0.7}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.cravingText} numberOfLines={1}>{item.text}</Text>
+                        <Text style={styles.cravingMeta}>{formatEntryDay(item.createdAt)} · {formatEntryTime(item.createdAt)}</Text>
+                      </View>
+                      <TouchableOpacity onPress={() => confirmDelete(item.id)} hitSlop={8} accessibilityLabel={t('deleteEntry')}>
+                        <Ionicons name="trash-outline" size={15} color={colors.urgent} />
+                      </TouchableOpacity>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+            </View>
+
             <View style={styles.filterRow}>
               {FILTERS.map(f => (
                 <TouchableOpacity key={f.key} onPress={() => setFilter(f.key)} hitSlop={6}>
@@ -233,7 +326,7 @@ export default function BrainDumpScreen() {
 
             {groups.length === 0 ? (
               <Text style={styles.emptyText}>
-                {entries.length === 0 ? t('emptyNoEntries') : t('emptyNoMatch')}
+                {nonCravingEntries.length === 0 ? t('emptyNoEntries') : t('emptyNoMatch')}
               </Text>
             ) : (
               groups.map(group => (
@@ -351,8 +444,20 @@ const styles = StyleSheet.create({
   typeChipTextActive: { color: '#fff' },
 
   addBtn:         { width: 36, height: 36, borderRadius: radius.pill, backgroundColor: colors.textPrimary, alignItems: 'center', justifyContent: 'center', marginLeft: spacing.xs },
+  addBtnCraving:  { backgroundColor: colors.primary },
   addBtnRTL:      { marginLeft: 0, marginRight: spacing.xs },
   addBtnDisabled: { opacity: 0.35 },
+
+  cravingSection:       { backgroundColor: colors.peach, borderRadius: radius.xl, padding: spacing.sm, marginBottom: spacing.md, gap: spacing.sm },
+  cravingSectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  cravingSectionIcon:   { width: 24, height: 24, borderRadius: 12, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  cravingSectionTitle:    { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
+  cravingSectionSubtitle: { fontSize: 11.5, color: colors.textSecondary, marginTop: 1, lineHeight: 15 },
+
+  cravingComposerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  cravingInput: { flex: 1, backgroundColor: '#fff', borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14.5, color: colors.textPrimary, textAlign: 'left' },
+
+  cravingList: { gap: 8 },
 
   filterRow: { flexDirection: 'row', gap: spacing.md, marginBottom: spacing.md },
   filterText:       { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
@@ -362,6 +467,11 @@ const styles = StyleSheet.create({
 
   partnerTipCard: { flexDirection: 'row', gap: 10, backgroundColor: colors.lavender, borderRadius: radius.xl, padding: spacing.sm, alignItems: 'flex-start' },
   partnerTipText: { flex: 1, fontSize: 13.5, color: colors.textPrimary, opacity: 0.8, lineHeight: 19 },
+
+  cravingCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.xl, padding: spacing.sm },
+  cravingIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.peach, alignItems: 'center', justifyContent: 'center' },
+  cravingText: { fontSize: 14.5, fontWeight: '700', color: colors.textPrimary },
+  cravingMeta: { fontSize: 11.5, color: colors.textSecondary, marginTop: 2 },
 
   section:      { marginBottom: spacing.md },
   sectionLabel: { fontSize: 11.5, fontWeight: '600', color: colors.textSecondary, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 2 },

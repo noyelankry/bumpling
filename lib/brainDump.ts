@@ -4,7 +4,7 @@ import { supabase } from './supabase'
 import i18next from './i18n'
 import { getDateLocale } from './i18n/dateLocale'
 
-export type EntryKind = 'thought' | 'doctor'
+export type EntryKind = 'thought' | 'doctor' | 'craving'
 export type Filter = 'all' | 'doctor' | 'personal'
 
 export type Entry = {
@@ -24,7 +24,7 @@ export type Entry = {
 // pattern) — display labels are resolved through t('tag.<key>') at render.
 export const SUGGESTED_TAGS = ['sleep', 'energy', 'symptoms', 'nutrition']
 
-/** "Ask doctor" entries get their own filter; everything else is "Personal". */
+/** "Ask doctor" entries get their own filter; everything else (including cravings) is "Personal". */
 export function filterGroupOf(kind: EntryKind): Filter {
   return kind === 'doctor' ? 'doctor' : 'personal'
 }
@@ -66,6 +66,8 @@ export async function addEntry(entries: Entry[], details: {
 }): Promise<Entry[]> {
   const userId = await currentUserId()
   if (!userId) return entries
+  // Cravings are meant to reach the partner right away, not sit private
+  // until manually shared — every other kind keeps the normal default.
   const { data } = await supabase.from('brain_dump_entries').insert({
     user_id: userId,
     text: details.text,
@@ -74,6 +76,7 @@ export async function addEntry(entries: Entry[], details: {
     tags: details.tags ?? [],
     linked_appointment_id: details.linkedAppointmentId ?? null,
     linked_appointment_title: details.linkedAppointmentTitle ?? null,
+    shared_with_partner: details.kind === 'craving',
   }).select().single()
   if (!data) return entries
   return [fromRow(data), ...entries]

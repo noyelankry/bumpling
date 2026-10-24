@@ -6,16 +6,17 @@
 // migration 20261019120554) enforces this regardless of what gets queried
 // here; this just narrows the query to match.
 import { supabase } from './supabase'
+import type { EntryKind } from './brainDump'
 
-export type SharedNote = { id: string; text: string; createdAt: string }
+export type SharedNote = { id: string; text: string; createdAt: string; kind: EntryKind }
 
 export async function loadSharedNotes(): Promise<SharedNote[]> {
   const { data } = await supabase
     .from('brain_dump_entries')
-    .select('id,text,created_at')
+    .select('id,text,created_at,kind')
     .eq('shared_with_partner', true)
     .order('created_at', { ascending: false })
-  return (data ?? []).map(row => ({ id: row.id, text: row.text, createdAt: row.created_at }))
+  return (data ?? []).map(row => ({ id: row.id, text: row.text, createdAt: row.created_at, kind: row.kind }))
 }
 
 /** Name of the pregnant user a partner is connected to, for display on their own Profile screen. */
