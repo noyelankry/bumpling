@@ -48,6 +48,13 @@
         {
           "photosPermission": "Bumpling uses your photos to let you choose a profile picture."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#E8927C"
+        }
       ]
     ]
   }

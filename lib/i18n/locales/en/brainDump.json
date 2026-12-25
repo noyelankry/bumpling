@@ -11,6 +11,11 @@
     "All quiet here. Today's a good day to check in and see what she needs.",
     "Nothing new to read. Maybe bring her a snack and ask about her day instead."
   ],
+  "pushTitle": "Turn on craving alerts",
+  "pushBody": "Get a notification when she's craving something.",
+  "pushBlockedBody": "Notifications are off. Tap to turn them on in Settings.",
+  "pushErrorTitle": "Couldn't finish turning on alerts",
+  "pushErrorBody": "Bumpling will try again next time you open the app.",
   "heroTitle": "Get it out of your head",
   "heroSub": "A safe space for all your thoughts, questions, and worries, big or small.",
   "placeholder": "What's on your mind?",

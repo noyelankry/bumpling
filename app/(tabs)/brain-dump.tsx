@@ -16,6 +16,8 @@ import {
 import { currentRole } from '../../lib/carePlan'
 import { loadSharedNotes, type SharedNote } from '../../lib/partnerView'
 import { subscribeToTable } from '../../lib/supabase'
+import { showAlert } from '../../lib/alert'
+import { enablePush, getPushStatus, type PushStatus } from '../../lib/pushNotifications'
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name']
 
@@ -51,6 +53,7 @@ export default function BrainDumpScreen() {
   const [filter, setFilter] = useState<Filter>('all')
   const [isPartnerView, setIsPartnerView] = useState(false)
   const [sharedNotes, setSharedNotes] = useState<SharedNote[]>([])
+  const [pushStatus, setPushStatus] = useState<PushStatus>('unsupported')
 
   useFocusEffect(useCallback(() => {
     let unsubscribe: (() => void) | undefined
@@ -58,6 +61,7 @@ export default function BrainDumpScreen() {
       const partner = role === 'partner'
       setIsPartnerView(partner)
       if (partner) {
+        getPushStatus().then(setPushStatus)
         loadSharedNotes().then(setSharedNotes)
         // Mom may share/unshare a note while her partner is sitting on this
         // screen — push the change instead of waiting for the next focus.
@@ -68,6 +72,12 @@ export default function BrainDumpScreen() {
     })
     return () => unsubscribe?.()
   }, []))
+
+  async function handleEnablePush() {
+    const { status, registered } = await enablePush()
+    setPushStatus(status)
+    if (status === 'granted' && !registered) showAlert(t('pushErrorTitle'), t('pushErrorBody'))
+  }
 
   async function load() {
     setEntries(await loadEntries())
@@ -170,6 +180,18 @@ export default function BrainDumpScreen() {
                 <Text style={styles.subtitle}>{t('partnerSub')}</Text>
               </View>
             </View>
+
+            {(pushStatus === 'askable' || pushStatus === 'blocked') && (
+              <TouchableOpacity style={styles.pushCard} onPress={handleEnablePush} activeOpacity={0.7} accessibilityRole="button">
+                <View style={styles.pushIcon}>
+                  <Ionicons name="notifications-outline" size={18} color={colors.primaryDark} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.cravingText}>{t('pushTitle')}</Text>
+                  <Text style={styles.cravingMeta}>{pushStatus === 'blocked' ? t('pushBlockedBody') : t('pushBody')}</Text>
+                </View>
+              </TouchableOpacity>
+            )}
 
             {sharedNotes.length === 0 ? (
               <View style={styles.partnerTipCard}>
@@ -467,6 +489,9 @@ const styles = StyleSheet.create({
 
   partnerTipCard: { flexDirection: 'row', gap: 10, backgroundColor: colors.lavender, borderRadius: radius.xl, padding: spacing.sm, alignItems: 'flex-start' },
   partnerTipText: { flex: 1, fontSize: 13.5, color: colors.textPrimary, opacity: 0.8, lineHeight: 19 },
+
+  pushCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.peach, borderRadius: radius.xl, padding: spacing.sm, marginBottom: spacing.md },
+  pushIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
 
   cravingCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.xl, padding: spacing.sm },
   cravingIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.peach, alignItems: 'center', justifyContent: 'center' },

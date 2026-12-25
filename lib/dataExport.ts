@@ -17,6 +17,7 @@ const TABLES = [
   'partner_contacts',
   'mom_contacts',
   'consent_logs',
+  'push_tokens',
 ] as const
 
 export type ExportResult = { ok: boolean; message?: string }

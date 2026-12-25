@@ -23,6 +23,7 @@ import { clearBirthPrefsData } from '../lib/birthPrefs'
 import { loadMomPhone, saveMomPhone, clearMomContactData } from '../lib/momContact'
 import { exportMyData } from '../lib/dataExport'
 import { loadProfile, setCachedProfile, clearProfileCache } from '../lib/profileData'
+import { unregisterPushToken } from '../lib/pushNotifications'
 import { uploadAvatar } from '../lib/avatar'
 import { createInvite, hasAcceptedPartner, removePartnerAccess } from '../lib/partnerInvite'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
@@ -237,6 +238,7 @@ export default function ProfileScreen() {
 
   function signOut() {
     const doSignOut = async () => {
+      await unregisterPushToken()
       await supabase.auth.signOut()
       clearProfileCache()
       await Promise.all([

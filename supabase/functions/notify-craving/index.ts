@@ -1,0 +1,86 @@
+import { createClient } from 'npm:@supabase/supabase-js@2'
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
+
+// The craving itself is left out: lock screens are public, and this passes through Expo and Apple.
+function message(language: string, name: string | null) {
+  if (language === 'he') {
+    const prefix = name && /^[\u0590-\u05FF]/.test(name) ? 'ל' : 'ל-'
+    return { title: name ? `${prefix}${name} יש חשק למשהו` : 'יש חשק חדש', body: 'אפשר לראות מה בא לה עכשיו ב-Bumpling.' }
+  }
+  return { title: name ? `${name} is craving something` : 'New craving', body: 'Open Bumpling to see what sounds good.' }
+}
+
+Deno.serve(async req => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+    auth: { persistSession: false },
+  })
+
+  const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer /, '')
+  const { data: auth } = await admin.auth.getUser(jwt)
+  const userId = auth?.user?.id
+  if (!userId) return json({ error: 'unauthorized' }, 401)
+
+  const { entryId } = await req.json().catch(() => ({}))
+  if (typeof entryId !== 'string') return json({ error: 'entryId required' }, 400)
+
+  // Claims the entry atomically, and only if it is the caller's own shared craving.
+  const { data: entry, error: claimError } = await admin
+    .from('brain_dump_entries')
+    .update({ partner_notified_at: new Date().toISOString() })
+    .eq('id', entryId)
+    .eq('user_id', userId)
+    .eq('kind', 'craving')
+    .eq('shared_with_partner', true)
+    .is('partner_notified_at', null)
+    .select('id')
+    .maybeSingle()
+  if (claimError) return json({ error: claimError.message }, 500)
+  if (!entry) return json({ sent: 0 })
+
+  const { data: members, error: membersError } = await admin
+    .from('pregnancy_members')
+    .select('user_id, pregnancies!inner(user_id)')
+    .eq('pregnancies.user_id', userId)
+    .eq('role', 'partner')
+    .not('accepted_at', 'is', null)
+  if (membersError) return json({ error: membersError.message }, 500)
+  if (!members.length) return json({ sent: 0 })
+
+  const { data: tokens, error: tokensError } = await admin
+    .from('push_tokens')
+    .select('token, language')
+    .in('user_id', members.map(m => m.user_id))
+  if (tokensError) return json({ error: tokensError.message }, 500)
+  if (!tokens.length) return json({ sent: 0 })
+
+  const { data: profile } = await admin.from('profiles').select('full_name').eq('id', userId).maybeSingle()
+  const name = profile?.full_name?.trim().split(/\s+/)[0] || null
+
+  const response = await fetch('https://exp.host/--/api/v2/push/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(tokens.map(({ token, language }) => ({
+      to: token, sound: 'default', data: { type: 'craving' }, ...message(language, name),
+    }))),
+  })
+  if (!response.ok) {
+    console.error('Expo push failed', response.status, await response.text())
+    return json({ error: 'push_failed' }, 502)
+  }
+
+  const tickets: { status: string; message?: string; details?: { error?: string } }[] = (await response.json()).data ?? []
+  const dead = tokens.filter((_, i) => tickets[i]?.details?.error === 'DeviceNotRegistered').map(t => t.token)
+  if (dead.length) await admin.from('push_tokens').delete().in('token', dead)
+  for (const ticket of tickets) if (ticket.status === 'error') console.error('Expo ticket error', ticket.message)
+
+  return json({ sent: tickets.filter(ticket => ticket.status === 'ok').length })
+})

@@ -79,6 +79,8 @@ export async function addEntry(entries: Entry[], details: {
     shared_with_partner: details.kind === 'craving',
   }).select().single()
   if (!data) return entries
+  // Not awaited: a failed notification shouldn't hold up saving the craving.
+  if (details.kind === 'craving') void supabase.functions.invoke('notify-craving', { body: { entryId: data.id } })
   return [fromRow(data), ...entries]
 }
 

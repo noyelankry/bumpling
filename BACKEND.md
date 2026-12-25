@@ -369,3 +369,15 @@ Profile's "Invite to app" button stayed visible forever, even after the partner 
 - **No migration needed**: the owner already had full delete rights on both tables — `pregnancy_members`'s "owner manages" policy is `for all` (covers delete), and `pregnancy_invites` already has a dedicated "owner delete" policy. This was pure client wiring.
 - **Profile UI**: when `hasAcceptedPartner()` is true, the invite button is replaced by a "Your partner is on Bumpling!" banner. Editing the partner's *name* alone leaves that banner in place (`partnerEmailDirty` tracks the email field specifically, not the whole partner form). Editing the *email* swaps the banner back to the invite button immediately in the UI, but the actual `removePartnerAccess()` call only fires on **Save** — and since it revokes another signed-in person's access, Save is gated behind a confirmation dialog first (`confirmSave()`, same Platform-branched pattern as `confirmDeleteAccount`).
 - **Not built**: any notice to the partner that they've been unlinked (they just quietly lose access and land back on the "waiting" screen next time they open the app), and multi-partner support (the schema technically allows more than one `role = 'partner'` row per pregnancy, but this assumes exactly one throughout).
+
+## 17. Craving push notifications (backend deployed, app setup pending)
+
+When the owner adds a craving, the accepted partner gets a push notification.
+
+- **Flow**: `addEntry()` invokes the `notify-craving` Edge Function with the new entry's id, without waiting on it. The function verifies the caller, claims the entry through `partner_notified_at` (so it is announced at most once), finds the accepted partner's tokens, and sends through Expo's push service.
+- **Privacy**: the notification names the owner but never includes the craving text, since it shows on a lock screen and passes through Expo and Apple.
+- **Tokens**: `push_tokens` has one row per device. Writes only go through `register_push_token()`, which moves a token to whoever signed in last. Sign-out deletes the row; account deletion cascades.
+- **Permission**: only requested when a partner taps the card on their Brain Dump tab. `lib/pushNotifications.web.ts` stubs everything out on web.
+- **Deployed 2026-12-25**: the migration and the `notify-craving` function.
+- **Still to do**: `eas init` (Expo needs the project ID), then `expo prebuild -p ios` and a rebuild. Real iPhones also need a paid Apple Developer account and an APNs key uploaded through `eas credentials`.
+- **Not built**: notifications for edited entries or notes shared later, and checking Expo's delayed delivery receipts.

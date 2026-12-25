@@ -11,7 +11,8 @@ import { hasLMP, hasCompletedCatchUp, hasCompletedBooked } from '../lib/carePlan
 import { isPartner, PARTNER_REDEEM_FLAG } from '../lib/partnerInvite'
 import { fonts, colors, spacing } from '../lib/theme'
 import '../lib/i18n'
-import { LanguageProvider } from '../lib/i18n/LanguageProvider'
+import { LanguageProvider, useLanguage } from '../lib/i18n/LanguageProvider'
+import { usePushNotifications } from '../lib/pushNotifications'
 import { DesktopWebFrame } from '../components/DesktopWebFrame'
 import { ONBOARDING_KEY } from '../lib/onboarding'
 
@@ -25,6 +26,12 @@ function PreviewBanner() {
       <Text style={previewStyles.text}>Preview build — work in progress, no real backend, nothing is saved to a server</Text>
     </View>
   )
+}
+
+function PushNotifications({ userId }: { userId: string | null | undefined }) {
+  const { language } = useLanguage()
+  usePushNotifications(userId, language)
+  return null
 }
 
 const previewStyles = StyleSheet.create({
@@ -159,6 +166,7 @@ export default function RootLayout() {
   return (
     <LanguageProvider>
       <View style={[{ flex: 1 }, rootFontStyle]}>
+        <PushNotifications userId={userId} />
         <PreviewBanner />
         <DesktopWebFrame>
           <Stack screenOptions={{ headerShown: false }} />
