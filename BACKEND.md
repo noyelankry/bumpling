@@ -379,5 +379,5 @@ When the owner adds a craving, the accepted partner gets a push notification.
 - **Tokens**: `push_tokens` has one row per device. Writes only go through `register_push_token()`, which moves a token to whoever signed in last. Sign-out deletes the row; account deletion cascades.
 - **Permission**: only requested when a partner taps the card on their Brain Dump tab. `lib/pushNotifications.web.ts` stubs everything out on web.
 - **Deployed 2026-12-25**: the migration and the `notify-craving` function.
-- **Still to do**: `eas init` (Expo needs the project ID), then `expo prebuild -p ios` and a rebuild. Real iPhones also need a paid Apple Developer account and an APNs key uploaded through `eas credentials`.
+- **Still to do**: `expo prebuild -p ios` and a rebuild. Real iPhones also need a paid Apple Developer account and an APNs key uploaded through `eas credentials`.
 - **Not built**: notifications for edited entries or notes shared later, and checking Expo's delayed delivery receipts.

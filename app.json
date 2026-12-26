@@ -56,6 +56,12 @@
           "color": "#E8927C"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "e07d1cc8-cc43-4849-b83d-ba17e06b9e7c"
+      }
+    },
+    "owner": "noyedev"
   }
 }
