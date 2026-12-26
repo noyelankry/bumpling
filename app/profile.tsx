@@ -22,6 +22,7 @@ import { clearBrainDumpData } from '../lib/brainDump'
 import { type Partner, loadPartner, savePartner, clearPartnerData } from '../lib/partner'
 import { clearBirthPrefsData } from '../lib/birthPrefs'
 import { loadMomPhone, saveMomPhone, clearMomContactData } from '../lib/momContact'
+import { clearContractionData } from '../lib/contractions'
 import { exportMyData } from '../lib/dataExport'
 import { loadProfile, setCachedProfile, clearProfileCache } from '../lib/profileData'
 import { unregisterPushToken } from '../lib/pushNotifications'
@@ -212,6 +213,7 @@ export default function ProfileScreen() {
       showAlert(t('error'), error.message)
       return
     }
+    await clearContractionData()
     await supabase.auth.signOut()
     clearProfileCache()
     await Promise.all([

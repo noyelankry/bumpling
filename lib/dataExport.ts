@@ -6,6 +6,7 @@ import { Platform } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
 import * as Sharing from 'expo-sharing'
 import { supabase } from './supabase'
+import { loadContractions, loadContractionPlan } from './contractions'
 
 const TABLES = [
   'profiles',
@@ -35,6 +36,8 @@ export async function exportMyData(): Promise<ExportResult> {
     )
     const payload: Record<string, unknown> = { exportedAt: new Date().toISOString(), userId }
     TABLES.forEach((table, i) => { payload[table] = results[i].data ?? [] })
+    payload.contractions = await loadContractions()
+    payload.contraction_plan = await loadContractionPlan()
     const json = JSON.stringify(payload, null, 2)
 
     if (Platform.OS === 'web') {

@@ -11,16 +11,18 @@ import { gestationalAge, formatDate } from '../../lib/pregnancy'
 import { getDateLocale } from '../../lib/i18n/dateLocale'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
-import { TODAY, DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, computeCareItems, getItemTitle, currentRole, type CareItemWithCustom } from '../../lib/carePlan'
+import { TODAY, loadCareItems, loadLMP, computeCareItems, getItemTitle, currentRole, type CareItemWithCustom } from '../../lib/carePlan'
+import { orWhenOffline } from '../../lib/session'
 import { useAutoScrollEnabled } from '../../lib/useAutoScrollEnabled'
 import { type Entry, loadEntries, formatRelativeTime } from '../../lib/brainDump'
 import { getWeeklyFact } from '../../lib/pregnancyContent'
 
 export default function HomeScreen() {
   const { t } = useTranslation('home')
+  const { t: tContractions } = useTranslation('contractions')
   const { isRTL, mirrorStyles, language } = useLanguage()
   const { forward } = useDirectionalIcon()
-  const [items, setItems] = useState<CareItemWithCustom[]>(DEFAULT_CARE_ITEMS)
+  const [items, setItems] = useState<CareItemWithCustom[]>([])
   const [lmp, setLmp] = useState<Date>(TODAY)
   const [brainDumpEntries, setBrainDumpEntries] = useState<Entry[]>([])
   const [isPartnerView, setIsPartnerView] = useState(false)
@@ -33,13 +35,13 @@ export default function HomeScreen() {
   const weeklyFact = getWeeklyFact(age.weeks, language)
 
   useFocusEffect(useCallback(() => {
-    Promise.all([loadCareItems(), loadLMP(), loadEntries(), currentRole()]).then(([careItems, lmpDate, entries, role]) => {
-      setItems(careItems)
+    const pregnancy = Promise.all([loadLMP(), currentRole()]).then(([lmpDate, role]) => {
       setLmp(lmpDate)
-      setBrainDumpEntries(entries)
       setIsPartnerView(role === 'partner')
-      setLoaded(true)
     })
+    const lists = Promise.all([loadCareItems().then(setItems), loadEntries().then(setBrainDumpEntries)])
+    // Lists fill in late on a bad connection rather than holding up the contraction timer.
+    Promise.all([pregnancy, orWhenOffline(lists, null, 1500)]).then(() => setLoaded(true))
   }, []))
 
   const computed = computeCareItems(items, lmp, TODAY)
@@ -92,6 +94,19 @@ export default function HomeScreen() {
           </View>
           <FetusIllustration size={190} />
         </View>
+
+        {!isPartnerView && age.weeks >= 36 && (
+          <TouchableOpacity style={styles.brainDumpCard} activeOpacity={0.7} onPress={() => router.push('/contractions')}>
+            <View style={styles.iconChip}>
+              <Ionicons name="timer-outline" size={22} color={colors.primaryDark} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.brainDumpTitle}>{tContractions('homeTitle')}</Text>
+              <Text style={styles.brainDumpSub}>{tContractions('homeSub')}</Text>
+            </View>
+            <Ionicons name={forward} size={18} color={colors.textSecondary} />
+          </TouchableOpacity>
+        )}
 
         <View style={styles.tipCard}>
           <Ionicons name="sparkles-outline" size={16} color={colors.lavenderDeep} style={{ marginTop: 2 }} />

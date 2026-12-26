@@ -17,6 +17,7 @@ const EMPTY_PREFS: BirthPrefsData = { answers: {}, supportContacts: [] }
 export default function PrepareForBirthScreen() {
   const router = useRouter()
   const { t } = useTranslation('prepareForBirth')
+  const { t: tContractions } = useTranslation('contractions')
   const { t: tTopics } = useTranslation('birthPrefs')
   const { t: tCommon } = useTranslation('common')
   const { back: backIcon, forward, arrowForward } = useDirectionalIcon()
@@ -66,6 +67,17 @@ export default function PrepareForBirthScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.introTitle}>{t('introTitle')}</Text>
             <Text style={styles.introSub}>{t('introSub')}</Text>
+          </View>
+          <Ionicons name={forward} size={20} color={colors.textSecondary} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={[styles.introCard, { backgroundColor: colors.peach }]} activeOpacity={0.8} onPress={() => router.push('/contractions')}>
+          <View style={styles.introIconChip}>
+            <Ionicons name="timer-outline" size={24} color={colors.primaryDark} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.introTitle}>{tContractions('homeTitle')}</Text>
+            <Text style={styles.introSub}>{tContractions('homeSub')}</Text>
           </View>
           <Ionicons name={forward} size={20} color={colors.textSecondary} />
         </TouchableOpacity>
