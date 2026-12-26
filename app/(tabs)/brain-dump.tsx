@@ -11,7 +11,7 @@ import { useAutoScrollEnabled } from '../../lib/useAutoScrollEnabled'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
 import {
   type Entry, type EntryKind, type Filter,
-  loadEntries, addEntry, toggleDone, toggleSharedWithPartner, removeEntry, clearBrainDumpData,
+  loadEntries, addEntry, toggleDone, toggleSharedWithPartner, removeEntry, deleteAllEntries,
   groupByDay, formatEntryTime, formatEntryDay, filterGroupOf,
 } from '../../lib/brainDump'
 import { currentRole } from '../../lib/carePlan'
@@ -119,13 +119,20 @@ export default function BrainDumpScreen() {
   }
 
   function handleMenu() {
-    const doClear = async () => { await clearBrainDumpData(); setEntries([]) }
+    const doClear = async () => {
+      if (await deleteAllEntries()) setEntries([])
+      else showAlert(t('clearAllError'))
+    }
     if (Platform.OS === 'web') {
-      if (window.confirm(t('clearAllConfirm'))) doClear()
+      if (window.confirm(`${t('clearAllConfirm')}\n\n${t('clearAllWarning')}`)) doClear()
       return
     }
+    const confirmClear = () => Alert.alert(t('clearAllConfirm'), t('clearAllWarning'), [
+      { text: t('cancel'), style: 'cancel' },
+      { text: t('delete'), style: 'destructive', onPress: doClear },
+    ])
     Alert.alert(t('menuTitle'), undefined, [
-      { text: t('clearAll'), style: 'destructive', onPress: doClear },
+      { text: t('clearAll'), style: 'destructive', onPress: confirmClear },
       { text: t('cancel'), style: 'cancel' },
     ])
   }

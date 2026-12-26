@@ -42,6 +42,8 @@
   "menuTitle": "Brain dump",
   "clearAll": "Clear all entries",
   "clearAllConfirm": "Clear all brain dump entries?",
+  "clearAllWarning": "This also deletes your cravings and anything you shared with your partner. It can't be undone.",
+  "clearAllError": "Couldn't clear your entries. Please try again.",
   "today": "Today",
   "yesterday": "Yesterday",
   "justNow": "just now",

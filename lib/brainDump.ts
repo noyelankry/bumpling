@@ -133,7 +133,15 @@ export async function removeEntry(entries: Entry[], id: string): Promise<Entry[]
   return entries.filter(e => e.id !== id)
 }
 
-// No-op now — data is server-side and cascade-deleted on account deletion, not local.
+/** Permanently deletes every entry the signed-in user owns. */
+export async function deleteAllEntries(): Promise<boolean> {
+  const userId = await currentUserId()
+  if (!userId) return false
+  const { error } = await supabase.from('brain_dump_entries').delete().eq('user_id', userId)
+  return !error
+}
+
+// Runs on sign-out, so it must never delete server data. No-op now — data is server-side and cascade-deleted on account deletion, not local.
 export async function clearBrainDumpData(): Promise<void> {}
 
 /** Coarse "3h ago" label for the home screen preview card. */
