@@ -1,7 +1,9 @@
 // Single source of truth for the pregnancy timeline, shared by Today, Plan,
 // Appointment Detail and Add Item so every screen sees the same state.
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { supabase } from './supabase'
-import { addDays, computeCareItems, type CareItem } from './pregnancy'
+import { currentUserId, orWhenOffline } from './session'
+import { addDays, computeCareItems, gestationalAge, type CareItem } from './pregnancy'
 import i18next from './i18n'
 
 export const TODAY = new Date()
@@ -69,11 +71,6 @@ export function getItemTitle(item: Pick<CareItemWithCustom, 'id' | 'title' | 'cu
 
 type PregnancyRow = { id: string; lmp_date: string; catchup_done: boolean; booked_done: boolean; role: 'owner' | 'partner' }
 
-async function currentUserId(): Promise<string | null> {
-  const { data } = await supabase.auth.getClaims()
-  return data?.claims?.sub ?? null
-}
-
 // In-memory, session-only cache — 13 different screens independently call
 // into this module on every focus, each re-fetching the same pregnancy row
 // and care items, which is what the "jump from stale to real data" on every
@@ -82,10 +79,13 @@ async function currentUserId(): Promise<string | null> {
 let pregnancyCache: { userId: string; row: PregnancyRow } | null = null
 let careItemsCache: { pregnancyId: string; items: CareItemWithCustom[] } | null = null
 
-function invalidateCache() {
+async function invalidateCache() {
   pregnancyCache = null
   careItemsCache = null
+  await AsyncStorage.removeItem(PREGNANCY_KEY)
 }
+
+const PREGNANCY_KEY = 'bumpling_last_pregnancy'
 
 // Does NOT create a pregnancy row — only saveLMP does that (the real
 // onboarding moment). Resolves to the user's own pregnancy if they're an
@@ -100,33 +100,58 @@ async function currentPregnancy(): Promise<PregnancyRow | null> {
   if (!userId) return null
   if (pregnancyCache?.userId === userId) return pregnancyCache.row
 
-  const { data: owned } = await supabase.from('pregnancies').select('id,lmp_date,catchup_done,booked_done').eq('user_id', userId).maybeSingle()
-  if (owned) {
-    const row: PregnancyRow = { ...owned, role: 'owner' }
-    pregnancyCache = { userId, row }
-    return row
-  }
+  const saved = await savedPregnancy(userId)
+  // With a saved copy to fall back on, retrying would only delay an offline start.
+  const fetched = fetchPregnancy(userId, !saved).catch(() => saved)
+  return saved ? orWhenOffline(fetched, saved) : fetched
+}
 
-  const { data: membership } = await supabase
+// Last known row, so a signed-in user without a connection isn't sent back through onboarding.
+async function savedPregnancy(userId: string): Promise<PregnancyRow | null> {
+  const saved = JSON.parse((await AsyncStorage.getItem(PREGNANCY_KEY)) ?? 'null')
+  return saved?.userId === userId ? saved.row : null
+}
+
+async function fetchPregnancy(userId: string, retry: boolean): Promise<PregnancyRow | null> {
+  const row = await queryPregnancy(userId, retry)
+  if (row) {
+    pregnancyCache = { userId, row }
+    await AsyncStorage.setItem(PREGNANCY_KEY, JSON.stringify({ userId, row }))
+  }
+  return row
+}
+
+async function queryPregnancy(userId: string, retry: boolean): Promise<PregnancyRow | null> {
+  const { data: owned, error } = await supabase.from('pregnancies').select('id,lmp_date,catchup_done,booked_done').eq('user_id', userId).retry(retry).maybeSingle()
+  if (error) throw error
+  if (owned) return { ...owned, role: 'owner' }
+
+  const { data: membership, error: membershipError } = await supabase
     .from('pregnancy_members')
     .select('pregnancy_id')
     .eq('user_id', userId)
     .eq('role', 'partner')
     .not('accepted_at', 'is', null)
     .limit(1)
+    .retry(retry)
     .maybeSingle()
+  if (membershipError) throw membershipError
   if (!membership) return null
 
-  const { data: partnerPregnancy } = await supabase
+  const { data: partnerPregnancy, error: partnerError } = await supabase
     .from('pregnancies')
     .select('id,lmp_date,catchup_done,booked_done')
     .eq('id', membership.pregnancy_id)
+    .retry(retry)
     .maybeSingle()
-  if (!partnerPregnancy) return null
+  if (partnerError) throw partnerError
+  return partnerPregnancy ? { ...partnerPregnancy, role: 'partner' } : null
+}
 
-  const row: PregnancyRow = { ...partnerPregnancy, role: 'partner' }
-  pregnancyCache = { userId, row }
-  return row
+/** Days since LMP right now, or null if unknown. */
+export async function gestationDays(): Promise<number | null> {
+  const pregnancy = await currentPregnancy()
+  return pregnancy ? gestationalAge(fromLocalDateString(pregnancy.lmp_date), new Date()).totalDays : null
 }
 
 /** For other modules (health_logs, birth_preferences) that need to scope their own rows to the current pregnancy. */
@@ -208,7 +233,9 @@ export async function loadCareItems(): Promise<CareItemWithCustom[]> {
   const pregnancy = await currentPregnancy()
   if (!pregnancy) return DEFAULT_CARE_ITEMS
   if (careItemsCache?.pregnancyId === pregnancy.id) return careItemsCache.items
-  const { data } = await supabase.from('care_items').select('*').eq('pregnancy_id', pregnancy.id)
+  const { data, error } = await supabase.from('care_items').select('*').eq('pregnancy_id', pregnancy.id)
+  // Not the defaults: those would look like real data, and saving one would overwrite the real row.
+  if (error) return []
   const items = data && data.length ? data.map(fromRow) : DEFAULT_CARE_ITEMS
   careItemsCache = { pregnancyId: pregnancy.id, items }
   return items
@@ -230,7 +257,7 @@ export async function saveLMP(date: Date): Promise<void> {
   const lmpDate = toLocalDateString(date)
   if (existing) {
     await supabase.from('pregnancies').update({ lmp_date: lmpDate }).eq('id', existing.id)
-    invalidateCache()
+    await invalidateCache()
     return
   }
   // First time this user has ever saved an LMP — create the pregnancy row
@@ -244,7 +271,7 @@ export async function saveLMP(date: Date): Promise<void> {
   if (error || !created) return
   const seedRows = DEFAULT_CARE_ITEMS.map(item => toRow(created.id, userId, item))
   await supabase.from('care_items').insert(seedRows)
-  invalidateCache()
+  await invalidateCache()
 }
 
 export async function hasCompletedCatchUp(): Promise<boolean> {
@@ -255,7 +282,7 @@ export async function markCatchUpDone(): Promise<void> {
   const pregnancy = await currentPregnancy()
   if (!pregnancy) return
   await supabase.from('pregnancies').update({ catchup_done: true }).eq('id', pregnancy.id)
-  invalidateCache()
+  await invalidateCache()
 }
 
 export async function hasCompletedBooked(): Promise<boolean> {
@@ -266,7 +293,7 @@ export async function markBookedDone(): Promise<void> {
   const pregnancy = await currentPregnancy()
   if (!pregnancy) return
   await supabase.from('pregnancies').update({ booked_done: true }).eq('id', pregnancy.id)
-  invalidateCache()
+  await invalidateCache()
 }
 
 // No remote data to clear (server-side, cascade-deleted on account
@@ -274,7 +301,7 @@ export async function markBookedDone(): Promise<void> {
 // leak across accounts, but clearing it here avoids holding onto a signed-out
 // session's data in memory any longer than necessary.
 export async function clearCarePlanData(): Promise<void> {
-  invalidateCache()
+  await invalidateCache()
 }
 
 /** Weeks-since-LMP for a plain calendar date — lets a user-picked date slot into the same window math. */
