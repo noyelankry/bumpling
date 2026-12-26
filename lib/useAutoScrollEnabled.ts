@@ -17,7 +17,9 @@ export function useAutoScrollEnabled() {
   // right as the collapse it caused. Whether a page needs scrolling shouldn't
   // depend on a state the scrolling itself triggers.
   const onLayout = useCallback((e: LayoutChangeEvent) => {
-    setContainerHeight(prev => prev || e.nativeEvent.layout.height)
+    // Read now: React Native clears the event before a state updater runs.
+    const { height } = e.nativeEvent.layout
+    setContainerHeight(prev => prev || height)
   }, [])
 
   const onContentSizeChange = useCallback((_width: number, height: number) => {
