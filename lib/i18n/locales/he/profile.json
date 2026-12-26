@@ -56,5 +56,7 @@
   "unsavedChangesTitle": "שינויים שלא נשמרו",
   "unsavedChangesBody": "יש לך שינויים שעדיין לא נשמרו.",
   "unsavedChangesConfirmWeb": "יש לך שינויים שלא נשמרו. לצאת בלי לשמור?",
-  "discard": "לצאת בלי לשמור"
+  "discard": "לצאת בלי לשמור",
+  "bumpPhotos": "תמונות בטן",
+  "vitals": "משקל ולחץ דם"
 }

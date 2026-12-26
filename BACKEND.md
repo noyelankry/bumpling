@@ -392,3 +392,11 @@ An owner can let her linked partner follow the contraction timer live.
 - **`lib/contractionShare.ts`**: every change marks the phone's copy as pending and sends the whole snapshot, retrying every 10 seconds. A stop made offline is remembered and also retried from Today.
 - **Partner side**: a Today card while sharing is on, and `app/contractions-live.tsx`. Realtime, plus a refresh every 15 seconds.
 - **Not built**: a push notification when contractions start, and starting or stopping the timer from the partner's phone.
+
+## 19. Bump photos and the end of the Health tab (built, no backend change)
+
+- **Bump photos** (`lib/bumpPhotos.ts`, `app/bump-photos.tsx`, `app/bump-camera.tsx`): files in the app's documents folder, one folder per user, named by the time they were taken. There is no index and no table; the week is worked out from the name and her dates, so changing the LMP moves photos to the right week. Imported photos are re-encoded, which also strips their location. Account deletion removes the folder; signing out keeps it. Native only.
+- **Health tab removed**: `app/vitals.tsx` (from Profile) reads and writes only `weight` and `blood_pressure` in `health_logs`, so older mood and symptom check-ins stay in the table and in the data export.
+- **Tab bar**: `components/TabBar.tsx` replaces `RadialTabBar`; owner and partner now have the same three tabs.
+- **"Next up"**: `nextUp()` in `lib/pregnancy.ts` is shared by Today and Plan. It includes booked appointments by their date and drops ones from past days.
+- **Not built**: exporting a time-lapse video, and photos in "Download my data".

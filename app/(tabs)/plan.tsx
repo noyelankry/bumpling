@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { BabyMark } from '../../components/illustrations'
 import { ItemIcon } from '../../components/ItemIcon'
-import { formatDate, formatDateRange, formatWeekday, gestationalAge } from '../../lib/pregnancy'
+import { formatDate, formatDateRange, formatWeekday, gestationalAge, nextUp } from '../../lib/pregnancy'
 import { TODAY, DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, computeCareItems, getItemTitle, currentRole, type CareItemWithCustom } from '../../lib/carePlan'
 import { useAutoScrollEnabled } from '../../lib/useAutoScrollEnabled'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
@@ -113,12 +113,10 @@ export default function PlanScreen() {
   // list (that's what the sections above and the appointment detail are for).
   const firstUltrasoundItem = computed.find(i => i.id === 'first-ultrasound')
   const ntScanItem = computed.find(i => i.id === 'nuchal-translucency')
-  // Same ranking as "What needs your attention" above (by bookBy, most
-  // urgent first) rather than raw window order — the earliest *window*
-  // is often a long-overdue first-trimester item once further along.
-  const nextMajorItem = [...scheduled, ...upcoming]
-    .filter(i => i.id !== 'first-ultrasound' && i.id !== 'nuchal-translucency')
-    .sort((a, b) => (a.scheduledAt ?? a.bookBy).getTime() - (b.scheduledAt ?? b.bookBy).getTime())[0]
+  const nextMajorItem = nextUp(
+    computed.filter(i => i.id !== 'first-ultrasound' && i.id !== 'nuchal-translucency'),
+    new Date(),
+  )
 
   const journeyNodes = useMemo(() => {
     const nodes: JourneyNode[] = []

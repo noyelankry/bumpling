@@ -8,13 +8,13 @@ ios
 
 ## Users
 
-Primary: the pregnant person using Bumpling to track their pregnancy day-to-day — their care plan, appointments, symptoms/mood, birth preferences, and free-form notes.
+Primary: the pregnant person using Bumpling to track their pregnancy day-to-day — their care plan, appointments, birth preferences, and free-form notes.
 
 Secondary (confirmed direction, not yet fully built): a partner/co-parent as a genuine in-app user with their own access, not just a PDF/email recipient. Today, partner involvement is implemented as share-out only (appointment details sent to a partner's saved email); full partner in-app access is confirmed as the intended direction but is not yet implemented — see Capabilities and Constraints.
 
 ## Product Purpose
 
-Bumpling turns the generic pregnancy timeline into a personal, trimester-by-trimester action list: it auto-schedules the tests, scans, and appointments relevant to the user's own stage of pregnancy and surfaces booking deadlines before they're missed, alongside day-to-day logging (symptoms/mood/vitals), free-form "brain dump" notes, and a guided flow for producing a shareable birth plan. Success means the user never misses a booking window and has one calm place for everything pregnancy-related, instead of juggling a generic timeline app, a notes app, and separate appointment reminders.
+Bumpling turns the generic pregnancy timeline into a personal, trimester-by-trimester action list: it auto-schedules the tests, scans, and appointments relevant to the user's own stage of pregnancy and surfaces booking deadlines before they're missed, alongside free-form "brain dump" notes, and a guided flow for producing a shareable birth plan. Success means the user never misses a booking window and has one calm place for everything pregnancy-related, instead of juggling a generic timeline app, a notes app, and separate appointment reminders.
 
 ## Positioning
 
@@ -22,11 +22,13 @@ Care-plan automation is the mechanism competitors (BabyCenter, Ovia, What to Exp
 
 ## Operating Context
 
-- Onboarding opens with a 5-slide carousel (plan / today / health / all-in-one / medical disclaimer) before account creation, then captures the LMP (last menstrual period) date to compute gestational age; separate flows exist for users who are mid-pregnancy and already have appointments booked ("booked") versus users who need to catch up on tracking from where they are ("catch-up").
-- Daily/weekly use: checking the Today view (current week, next care item, weekly tip), logging to Health (mood/symptoms/vitals) and Brain dump, reviewing/updating the Plan (trimester care-item list).
+- Onboarding opens with a 5-slide carousel (plan / today / bump photos / all-in-one / medical disclaimer) before account creation, then captures the LMP (last menstrual period) date to compute gestational age; separate flows exist for users who are mid-pregnancy and already have appointments booked ("booked") versus users who need to catch up on tracking from where they are ("catch-up").
+- Daily/weekly use: checking the Today view (current week, next care item, weekly tip), writing in Brain dump, reviewing/updating the Plan (trimester care-item list).
 - Appointment-specific flow: viewing an appointment, adding visit notes, sharing details with a partner via saved email/share sheet.
 - Ongoing plan maintenance: a separate "catch-up review" screen (reachable from Plan, distinct from onboarding's one-time catch-up step) surfaces any care item whose booking window has since closed unactioned ("missed") and lets the user resolve the whole backlog in one pass — mark done or skip — rather than leaving it to linger.
 - Later-pregnancy flow: "Prepare for birth" guided flow producing birth preferences, with a summary screen and a shareable PDF birth plan.
+- Bump photos (optional): Today invites her once from week 12 with "Start" / "Not for me"; Profile always has the way in. One photo a week with last week's photo as a faint guide, then side-by-side and play-through. Photos live only on the phone, are never uploaded, and a partner sees only what she sends.
+- Weight and blood pressure: an optional log in Profile, shown without interpretation. There is deliberately no daily mood/symptom check-in and no Health tab.
 - Labor: a contraction timer (Today from week 36, and "Prepare for birth"). It shows results next to the doctor's own instructions and gives **no timing thresholds of its own**; the only timing prompt is an optional reminder at numbers the doctor gave her. A fixed "Don't wait if…" list covers urgent signs and needs clinician review before release. A partner can be messaged with a prefilled summary (WhatsApp, or the share sheet without it); the app never dials. Works offline; stored on the phone only unless she turns on live sharing, which is off by default and shows a linked partner the current contractions, read-only.
 - Backed by Supabase (auth + data); calendar integration via expo-calendar for adding appointments to the device calendar.
 - Localized into English and Hebrew (full RTL layout), switchable from Profile; not just translated strings — layout, icons, and carousel direction all mirror for RTL.
@@ -49,7 +51,7 @@ Care-plan automation is the mechanism competitors (BabyCenter, Ovia, What to Exp
 
 ## Brand Commitments
 
-- Name: Bumpling (bundle id `com.bumpling.app`). Custom illustrated brand marks: BabyMark, FetusIllustration, MoodFace.
+- Name: Bumpling (bundle id `com.bumpling.app`). Custom illustrated brand marks: BabyMark, FetusIllustration, BumpGrowth.
 - Voice: warm and calm, explicitly positioned against anxiety/overwhelm ("all in one calm, simple place"); onboarding copy avoids clinical tone.
 - Confirmed palette in active use: warm peach/terracotta primary (`#E8927C` family) with sage and lavender accents on a cream background — see Evidence on Hand.
 
@@ -66,5 +68,5 @@ Care-plan automation is the mechanism competitors (BabyCenter, Ovia, What to Exp
 
 - Automate the pregnancy timeline into a personal, deadline-aware action list — don't just display generic week-by-week content.
 - Keep the tone calm and low-anxiety; reminders and health flags should inform, never alarm.
-- One place for everything pregnancy-related (plan, health log, notes, birth plan) beats stitching together separate single-purpose apps.
+- One place for everything pregnancy-related (plan, notes, birth plan, labor) beats stitching together separate single-purpose apps.
 - Treat partner involvement as a real product surface to grow into, not an afterthought bolted onto sharing.

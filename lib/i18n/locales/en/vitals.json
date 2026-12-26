@@ -1,0 +1,15 @@
+{
+  "title": "Weight and blood pressure",
+  "intro": "Optional. Keep these here if your doctor or midwife asked you to, or if you'd like to.",
+  "today": "Today",
+  "weight": "Weight",
+  "weightPlaceholder": "e.g. 68 kg",
+  "bloodPressure": "Blood pressure",
+  "bloodPressurePlaceholder": "e.g. 118/76",
+  "save": "Save",
+  "history": "Earlier",
+  "empty": "Nothing saved yet.",
+  "error": "Something went wrong",
+  "saveFailed": "Couldn't save. Check your connection and try again.",
+  "loadFailed": "Couldn't load your readings. Check your connection and try again."
+}

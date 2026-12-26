@@ -1,4 +1,5 @@
-import Svg, { Circle, Path, Ellipse, G } from 'react-native-svg'
+import { useLanguage } from '../lib/i18n/LanguageProvider'
+import Svg, { Circle, Path, Ellipse, G, Rect } from 'react-native-svg'
 import { colors } from '../lib/theme'
 
 export function BabyMark({ size = 36 }: { size?: number }) {
@@ -91,29 +92,23 @@ export function BellyMark({ size = 22, color = colors.primary }: { size?: number
   )
 }
 
-type Mood = 'happy' | 'calm' | 'okay' | 'tired' | 'anxious'
-
-export function MoodFace({ mood, size = 26, color }: { mood: Mood; size?: number; color: string }) {
-  const mouth: Record<Mood, string> = {
-    happy: 'M8 15c1.6 2.4 6.4 2.4 8 0',
-    calm: 'M8 15.5c1.6 1.6 6.4 1.6 8 0',
-    okay: 'M8 15.5h8',
-    tired: 'M8 16c1.6 -1.4 6.4 -1.4 8 0',
-    anxious: 'M8 17c1.6 -2.4 6.4 -2.4 8 0',
-  }
-  const eyes = mood === 'tired'
-    ? <Path d="M7.5 10.5h3M13.5 10.5h3" stroke={color} strokeWidth={1.4} strokeLinecap="round" />
-    : (
-      <>
-        <Circle cx={9} cy={10.5} r={1.1} fill={color} />
-        <Circle cx={15} cy={10.5} r={1.1} fill={color} />
-      </>
-    )
+/** The same torso side-on at three stages, growing in reading direction. */
+export function BumpGrowth({ width }: { width: number }) {
+  const { isRTL } = useLanguage()
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Circle cx={12} cy={12} r={10} stroke={color} strokeWidth={1.6} fill="none" />
-      {eyes}
-      <Path d={mouth[mood]} stroke={color} strokeWidth={1.6} strokeLinecap="round" fill="none" />
+    <Svg width={width} height={width * 0.5} viewBox="0 0 240 120" style={isRTL && { transform: [{ scaleX: -1 }] }}>
+      {[4, 16, 30].map((bump, i) => {
+        const x = i * 82
+        return (
+          <G key={bump}>
+            <Rect x={x} y={0} width={76} height={120} rx={16} fill={['#F3EAD8', '#EAE3F5', '#F3B7A4'][i]} />
+            <Path
+              d={`M${x + 22} 120 C${x + 18} 96 ${x + 26} 84 ${x + 23} 66 C${x + 20} 48 ${x + 18} 34 ${x + 24} 20 L${x + 40} 20 C${x + 39} 28 ${x + 46} 34 ${x + 46} 42 C${x + 46} 48 ${x + 42} 50 ${x + 42} 54 C${x + 42 + bump} 60 ${x + 42 + bump} 88 ${x + 44} 96 C${x + 46} 104 ${x + 46} 112 ${x + 46} 120 Z`}
+              fill={['#F2CDB4', '#E8927C', '#DD7C63'][i]}
+            />
+          </G>
+        )
+      })}
     </Svg>
   )
 }

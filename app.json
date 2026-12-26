@@ -50,16 +50,29 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Bumpling uses your photos to let you choose a profile picture."
+          "photosPermission": "Bumpling uses the photos you choose for your profile picture and bump photos.",
+          "cameraPermission": "Bumpling uses the camera to take your bump photos.",
+          "microphonePermission": false
         }
       ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Bumpling uses the camera to take your bump photos.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
+      ],
+      "expo-image",
       [
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
           "color": "#E8927C"
         }
-      ]
+      ],
+      "expo-image"
     ],
     "extra": {
       "eas": {

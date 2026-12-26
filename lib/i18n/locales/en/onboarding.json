@@ -9,15 +9,15 @@
     "titleGreen": "at a glance",
     "body": "See exactly how far along you are, what's coming up next, and what matters this week."
   },
-  "slideHealth": {
-    "titleBlack": "Track how",
-    "titleGreen": "you're feeling",
-    "body": "Log your mood, symptoms and vitals in seconds, and see how things change over time."
+  "slideBump": {
+    "titleBlack": "Watch your bump",
+    "titleGreen": "grow, if you like",
+    "body": "Take one photo a week and see them side by side. They stay on your phone, and you can skip this completely."
   },
   "slideAllInOne": {
     "titleBlack": "Everything you need,",
     "titleGreen": "all for you",
-    "body": "Your plan, your health, and your profile, all in one calm, simple place."
+    "body": "Your plan, your notes, and your partner, all in one calm, simple place."
   },
   "slideDisclaimer": {
     "titleBlack": "A place to stay organized,",
@@ -35,14 +35,11 @@
     "weeks": "weeks",
     "plusDays": "+ 4 days",
     "weeklyTip": "This week: tiny fingers are forming.",
-    "howFeeling": "How are you feeling?",
-    "nausea": "Nausea",
-    "fatigue": "Fatigue",
-    "backache": "Backache",
     "thingsNeedAttention": "2 things need your attention",
     "earlyAnatomyScan": "Early anatomy scan",
     "notADoctor": "A tool, not a doctor",
-    "alwaysAsk": "Always check anything important with your care provider."
+    "alwaysAsk": "Always check anything important with your care provider.",
+    "bumpWeeks": "Week 12, 20, 30"
   },
   "tagline": "We help you book the right tests on time.",
   "getStarted": "Get Started",

@@ -10,7 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
-import { BabyMark, FetusIllustration, MoodFace } from '../../components/illustrations'
+import { BabyMark, BumpGrowth, FetusIllustration } from '../../components/illustrations'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useViewportSize } from '../../components/DesktopWebFrame'
@@ -34,11 +34,11 @@ function getSlides(t: TFunction<'onboarding'>) {
       Preview: TodayPreview,
     },
     {
-      key: 'health',
-      titleBlack: t('slideHealth.titleBlack'),
-      titleGreen: t('slideHealth.titleGreen'),
-      body: t('slideHealth.body'),
-      Preview: HealthPreview,
+      key: 'bump',
+      titleBlack: t('slideBump.titleBlack'),
+      titleGreen: t('slideBump.titleGreen'),
+      body: t('slideBump.body'),
+      Preview: BumpPreview,
     },
     {
       key: 'allinone',
@@ -108,27 +108,12 @@ function TodayPreview() {
   )
 }
 
-function HealthPreview() {
+function BumpPreview() {
   const { t } = useTranslation('onboarding')
-  const moods: Array<'happy' | 'calm' | 'okay' | 'tired' | 'anxious'> = ['happy', 'calm', 'okay', 'tired', 'anxious']
-  const symptoms = [t('preview.nausea'), t('preview.fatigue'), t('preview.backache')]
   return (
-    <View style={preview.card}>
-      <Text style={preview.cardTitle}>{t('preview.howFeeling')}</Text>
-      <View style={preview.moodRow}>
-        {moods.map((m, i) => (
-          <View key={m} style={[preview.moodChip, i === 1 && preview.moodChipActive]}>
-            <MoodFace mood={m} size={20} color={i === 1 ? '#fff' : colors.textSecondary} />
-          </View>
-        ))}
-      </View>
-      <View style={preview.symptomRow}>
-        {symptoms.map((s, i) => (
-          <View key={s} style={[preview.symptomChip, i === 0 && preview.symptomChipActive]}>
-            <Text style={[preview.symptomChipText, i === 0 && preview.symptomChipTextActive]}>{s}</Text>
-          </View>
-        ))}
-      </View>
+    <View style={[preview.card, { alignItems: 'center' }]}>
+      <BumpGrowth width={220} />
+      <Text style={[preview.cardTitle, { marginTop: 12, textAlign: 'center' }]}>{t('preview.bumpWeeks')}</Text>
     </View>
   )
 }
@@ -151,7 +136,7 @@ function AllInOnePreview() {
         <Text style={preview.planRowTitle}>{t('preview.earlyAnatomyScan')}</Text>
       </View>
       <View style={preview.miniNav}>
-        {(['calendar-outline', 'leaf-outline', 'person-outline'] as const).map((icon, i) => (
+        {(['calendar-outline', 'bulb-outline', 'person-outline'] as const).map((icon, i) => (
           <View key={icon} style={[preview.miniNavDot, i === 0 && preview.miniNavDotActive]}>
             <Ionicons name={icon} size={13} color={i === 0 ? '#fff' : colors.textSecondary} />
           </View>
@@ -311,14 +296,6 @@ const preview = StyleSheet.create({
   tipRow:    { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.lavender, borderRadius: radius.sm, padding: 8 },
   tipText:   { flex: 1, fontSize: 11, color: colors.textPrimary },
 
-  moodRow:   { flexDirection: 'row', gap: 6, marginBottom: 10 },
-  moodChip:  { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.neutralChip, alignItems: 'center', justifyContent: 'center' },
-  moodChipActive: { backgroundColor: colors.primary },
-  symptomRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
-  symptomChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: colors.neutralChip },
-  symptomChipActive: { backgroundColor: colors.sage },
-  symptomChipText: { fontSize: 10.5, fontWeight: '600', color: colors.textSecondary },
-  symptomChipTextActive: { color: colors.sageDeep },
 
   miniHeader:     { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   miniHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 4 },

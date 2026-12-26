@@ -20,8 +20,8 @@ export type Entry = {
   sharedWithPartner: boolean
 }
 
-// Stored lowercase (see SYMPTOMS in app/(tabs)/health.tsx for the same
-// pattern) — display labels are resolved through t('tag.<key>') at render.
+// Stored lowercase so a saved entry survives a language
+// switch — display labels are resolved through t('tag.<key>') at render.
 export const SUGGESTED_TAGS = ['sleep', 'energy', 'symptoms', 'nutrition']
 
 /** "Ask doctor" entries get their own filter; everything else (including cravings) is "Personal". */

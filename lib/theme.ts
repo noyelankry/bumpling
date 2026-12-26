@@ -17,11 +17,7 @@ export const colors = {
   cream: '#F3EAD8',
   creamDeep: '#D8B978',
 
-  moodHappy: '#E8927C',
-  moodCalm: '#7FAE84',
   moodOkay: '#CDA23A',
-  moodTired: '#9C82C4',
-  moodAnxious: '#D96E5C',
 
   border: '#EFE4D8',
 

@@ -1,13 +1,14 @@
 import { useCallback, useState } from 'react'
 import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from 'react-native'
+import { Image } from 'expo-image'
 import { Text } from '../../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter, useFocusEffect } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
-import { BabyMark, FetusIllustration } from '../../components/illustrations'
-import { gestationalAge, formatDate } from '../../lib/pregnancy'
+import { BabyMark, BumpGrowth, FetusIllustration } from '../../components/illustrations'
+import { gestationalAge, formatDate, nextUp } from '../../lib/pregnancy'
 import { getDateLocale } from '../../lib/i18n/dateLocale'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
@@ -17,11 +18,13 @@ import { useAutoScrollEnabled } from '../../lib/useAutoScrollEnabled'
 import { type Entry, loadEntries, formatRelativeTime } from '../../lib/brainDump'
 import { syncShare, useSharedContractions } from '../../lib/contractionShare'
 import { currentSession } from '../../lib/contractionRules'
+import { bumpPhotosSupported, FIRST_BUMP_WEEK, loadBumpPhotos, loadBumpSettings, saveBumpSettings, type BumpPhoto } from '../../lib/bumpPhotos'
 import { getWeeklyFact } from '../../lib/pregnancyContent'
 
 export default function HomeScreen() {
   const { t } = useTranslation('home')
   const { t: tContractions } = useTranslation('contractions')
+  const { t: tBump } = useTranslation('bumpPhotos')
   const { isRTL, mirrorStyles, language } = useLanguage()
   const { forward } = useDirectionalIcon()
   const [items, setItems] = useState<CareItemWithCustom[]>([])
@@ -31,6 +34,8 @@ export default function HomeScreen() {
   // See plan.tsx for why: avoids flashing placeholder (0-week, empty) state
   // before the real data loads, on a fresh mount.
   const [loaded, setLoaded] = useState(false)
+  const [bumpWanted, setBumpWanted] = useState<boolean | null>(false)
+  const [lastBump, setLastBump] = useState<BumpPhoto | null>(null)
   const { shared } = useSharedContractions(isPartnerView)
   const router = useRouter()
   const autoScroll = useAutoScrollEnabled()
@@ -43,18 +48,21 @@ export default function HomeScreen() {
       setIsPartnerView(role === 'partner')
       if (role !== 'partner') syncShare()
     })
+    loadBumpSettings().then(s => setBumpWanted(s.wanted))
+    loadBumpPhotos().then(all => setLastBump(all[all.length - 1] ?? null))
     const lists = Promise.all([loadCareItems().then(setItems), loadEntries().then(setBrainDumpEntries)])
     // Lists fill in late on a bad connection rather than holding up the contraction timer.
     Promise.all([pregnancy, orWhenOffline(lists, null, 1500)]).then(() => setLoaded(true))
   }, []))
 
   const computed = computeCareItems(items, lmp, TODAY)
-  // Only items that are still genuinely achievable (or not yet due) — a
-  // 'missed' item's window has already closed, so it shouldn't keep winning
-  // this sort on its now-meaningless (and ever more negative) bookBy date.
-  const nextItem = computed
-    .filter(i => i.status === 'actionable' || i.status === 'future')
-    .sort((a, b) => a.bookBy.getTime() - b.bookBy.getTime())[0]
+  const nextItem = nextUp(computed, new Date())
+
+  function answerBumpInvite(wanted: boolean) {
+    setBumpWanted(wanted)
+    saveBumpSettings({ wanted })
+    if (wanted) router.push('/bump-photos')
+  }
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -174,6 +182,39 @@ export default function HomeScreen() {
           </TouchableOpacity>
         )}
 
+        {!isPartnerView && bumpPhotosSupported && bumpWanted === null && age.weeks >= FIRST_BUMP_WEEK && (
+          <View style={styles.bumpInvite}>
+            <BumpGrowth width={150} />
+            <Text style={styles.bumpTitle}>{tBump('inviteTitle')}</Text>
+            <Text style={styles.bumpBody}>{tBump('inviteBody')}</Text>
+            <View style={styles.bumpButtons}>
+              <TouchableOpacity style={styles.bumpNo} activeOpacity={0.8} accessibilityRole="button" onPress={() => answerBumpInvite(false)}>
+                <Text style={styles.bumpNoText}>{tBump('inviteNo')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.bumpYes} activeOpacity={0.85} accessibilityRole="button" onPress={() => answerBumpInvite(true)}>
+                <Text style={styles.bumpYesText}>{tBump('inviteYes')}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
+        {!isPartnerView && bumpPhotosSupported && bumpWanted && (
+          <TouchableOpacity style={styles.brainDumpCard} activeOpacity={0.7} accessibilityRole="button" onPress={() => router.push('/bump-photos')}>
+            {lastBump ? <Image source={lastBump.uri} style={styles.bumpThumb} contentFit="cover" /> : (
+              <View style={styles.iconChip}>
+                <Ionicons name="camera-outline" size={22} color={colors.primaryDark} />
+              </View>
+            )}
+            <View style={{ flex: 1 }}>
+              <Text style={styles.brainDumpTitle}>{tBump('title')}</Text>
+              <Text style={styles.brainDumpSub}>
+                {tBump(lastBump && gestationalAge(lmp, new Date(lastBump.takenAt)).weeks >= age.weeks ? 'cardDone' : 'cardDue', { week: age.weeks })}
+              </Text>
+            </View>
+            <Ionicons name={forward} size={18} color={colors.textSecondary} />
+          </TouchableOpacity>
+        )}
+
         {brainDumpEntries.length > 0 && (
           <TouchableOpacity
             style={styles.brainDumpCard}
@@ -242,6 +283,16 @@ const styles = StyleSheet.create({
   brainDumpCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: colors.card, borderRadius: radius.xl, padding: spacing.sm, marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.border, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
   brainDumpTitle: { fontFamily: fonts.headline, fontSize: 15, color: colors.textPrimary },
   brainDumpSub:   { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+
+  bumpInvite:  { backgroundColor: colors.peach, borderRadius: radius.xl, padding: spacing.md, marginBottom: spacing.sm, alignItems: 'center' },
+  bumpTitle:   { fontFamily: fonts.headline, fontSize: 18, lineHeight: 25, color: colors.textPrimary, textAlign: 'center', marginTop: spacing.sm },
+  bumpBody:    { fontSize: 14, lineHeight: 20, color: colors.textPrimary, textAlign: 'center', marginTop: 4 },
+  bumpButtons: { flexDirection: 'row', gap: spacing.xs, marginTop: spacing.sm },
+  bumpNo:      { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.card },
+  bumpNoText:  { fontSize: 14, fontWeight: '700', color: colors.textPrimary, textAlign: 'center' },
+  bumpYes:     { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.textPrimary },
+  bumpYesText: { fontSize: 14, fontWeight: '700', color: '#fff', textAlign: 'center' },
+  bumpThumb:   { width: 44, height: 56, borderRadius: radius.sm, backgroundColor: colors.peach },
 
   nextUpCard:    { backgroundColor: colors.card, borderRadius: radius.xl, padding: spacing.md, marginBottom: spacing.lg, borderWidth: 1, borderColor: colors.border, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
   nextUpTopRow:  { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

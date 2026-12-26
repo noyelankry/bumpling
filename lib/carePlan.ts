@@ -15,7 +15,7 @@ const FALLBACK_LMP = addDays(TODAY, -(11 * 7 + 3))
 // or timezone) — toISOString()/`new Date(string)` both convert through UTC,
 // which silently shifts the day in any timezone behind UTC. Serialize and
 // parse using local date components instead.
-function toLocalDateString(date: Date): string {
+export function toLocalDateString(date: Date): string {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')

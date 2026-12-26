@@ -17,13 +17,13 @@ import { DEV_BYPASS_KEY } from '../lib/devBypass'
 import { ONBOARDING_KEY } from '../lib/onboarding'
 import { goBack } from '../lib/navigation'
 import { showAlert } from '../lib/alert'
-import { clearHealthData } from './(tabs)/health'
 import { clearBrainDumpData } from '../lib/brainDump'
 import { type Partner, loadPartner, savePartner, clearPartnerData } from '../lib/partner'
 import { clearBirthPrefsData } from '../lib/birthPrefs'
 import { loadMomPhone, saveMomPhone, clearMomContactData } from '../lib/momContact'
 import { clearContractionData } from '../lib/contractions'
 import { clearShare } from '../lib/contractionShare'
+import { bumpPhotosSupported, clearBumpPhotos } from '../lib/bumpPhotos'
 import { exportMyData } from '../lib/dataExport'
 import { loadProfile, setCachedProfile, clearProfileCache } from '../lib/profileData'
 import { unregisterPushToken } from '../lib/pushNotifications'
@@ -214,12 +214,11 @@ export default function ProfileScreen() {
       showAlert(t('error'), error.message)
       return
     }
-    await Promise.all([clearContractionData(), clearShare()])
+    await Promise.all([clearContractionData(), clearShare(), clearBumpPhotos()])
     await supabase.auth.signOut()
     clearProfileCache()
     await Promise.all([
       clearCarePlanData(),
-      clearHealthData(),
       clearBrainDumpData(),
       clearPartnerData(),
       clearBirthPrefsData(),
@@ -247,8 +246,7 @@ export default function ProfileScreen() {
       clearProfileCache()
       await Promise.all([
         clearCarePlanData(),
-        clearHealthData(),
-        clearBrainDumpData(),
+          clearBrainDumpData(),
         clearPartnerData(),
         clearBirthPrefsData(),
         clearMomContactData(),
@@ -453,6 +451,20 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.list}>
+          {!isPartnerView && bumpPhotosSupported && (
+            <TouchableOpacity style={styles.subRow} onPress={() => router.push('/bump-photos')} activeOpacity={0.6} accessibilityRole="button" accessibilityLabel={t('bumpPhotos')}>
+              <Text style={styles.subRowTitle}>{t('bumpPhotos')}</Text>
+              <Ionicons name={forward} size={16} color={colors.textSecondary} />
+            </TouchableOpacity>
+          )}
+
+          {!isPartnerView && (
+            <TouchableOpacity style={styles.subRow} onPress={() => router.push('/vitals')} activeOpacity={0.6} accessibilityRole="button" accessibilityLabel={t('vitals')}>
+              <Text style={styles.subRowTitle}>{t('vitals')}</Text>
+              <Ionicons name={forward} size={16} color={colors.textSecondary} />
+            </TouchableOpacity>
+          )}
+
           <TouchableOpacity style={styles.subRow} onPress={replayOnboarding} activeOpacity={0.6}>
             <Text style={styles.subRowTitle}>{t('viewOnboardingAgain')}</Text>
             <Ionicons name={forward} size={16} color={colors.textSecondary} />
