@@ -5,6 +5,7 @@
 import { supabase } from './supabase'
 import { currentPregnancyId, currentRole } from './carePlan'
 import { currentUserId } from './session'
+import { setShare } from './contractionShare'
 
 // Shared with app/_layout.tsx — while this is set, the layout's own
 // auth-state-driven redirect check skips itself entirely, so it can't race
@@ -71,6 +72,7 @@ export async function hasAcceptedPartner(): Promise<boolean> {
 export async function removePartnerAccess(): Promise<void> {
   const pregnancyId = await currentPregnancyId()
   if (!pregnancyId) return
+  await setShare(null)
   await supabase.from('pregnancy_members').delete().eq('pregnancy_id', pregnancyId).eq('role', 'partner')
   await supabase.from('pregnancy_invites').delete().eq('pregnancy_id', pregnancyId).is('redeemed_at', null)
 }

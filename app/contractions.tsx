@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
-import { View, TouchableOpacity, StyleSheet, ScrollView, Modal, Alert, Animated, Platform, Share } from 'react-native'
+import { View, TouchableOpacity, StyleSheet, ScrollView, Alert, Animated, Linking, Platform, Share, Switch } from 'react-native'
 import { Text } from '../components/Text'
+import { clock, LastHour, timeOfDay as time, UrgentSheet } from '../components/contractions'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter, useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -8,7 +9,6 @@ import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { goBack } from '../lib/navigation'
 import { showAlert } from '../lib/alert'
-import { getDateLocale } from '../lib/i18n/dateLocale'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import { useBreathing } from '../lib/useBreathing'
 import {
@@ -16,18 +16,11 @@ import {
   loadContractions, saveContractions, loadContractionPlan, savedPartner, refreshPartner,
   type Contraction, type LinkedPartner, type Rule,
 } from '../lib/contractions'
+import { loadShare, onShareChange, setShare, shareChanged, syncShare, type ShareState } from '../lib/contractionShare'
 
-const URGENT = ['water', 'bleeding', 'movement', 'preterm', 'long', 'feeling'] as const
 const DOUBLE_TAP_MS = 1000
 // Long enough to offer "I forgot to stop it".
 const FORGOTTEN_MS = 2 * 60_000
-
-function clock(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000))
-  const two = (n: number) => String(n).padStart(2, '0')
-  const h = Math.floor(total / 3600), m = Math.floor(total / 60) % 60, s = total % 60
-  return h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`
-}
 
 const approxMinutes = (ms: number) => String(Math.max(1, Math.round(ms / 60_000)))
 
@@ -42,14 +35,22 @@ export default function ContractionsScreen() {
   const [now, setNow] = useState(Date.now())
   const [editing, setEditing] = useState<string | null>(null)
   const [showWhen, setShowWhen] = useState(false)
+  const [share, setShareState] = useState<ShareState | null>(null)
 
   // Everything is computed from saved timestamps, so time spent closed or locked still counts.
   useFocusEffect(useCallback(() => {
     loadContractions().then(setList)
     loadContractionPlan().then(setPlan)
-    savedPartner().then(setPartner).then(refreshPartner).then(setPartner)
+    savedPartner().then(setPartner).then(refreshPartner).then(async found => {
+      setPartner(found)
+      const { partnerId } = await loadShare()
+      if (partnerId && found?.id !== partnerId) setShare(null)
+    })
+    loadShare().then(setShareState)
+    const stopListening = onShareChange(setShareState)
+    syncShare()
     const timer = setInterval(() => setNow(Date.now()), 500)
-    return () => clearInterval(timer)
+    return () => { clearInterval(timer); stopListening() }
   }, []))
 
   const active = list?.find(c => c.end === null)
@@ -63,13 +64,12 @@ export default function ContractionsScreen() {
   const inSession = new Set(session.map(c => c.id))
   const earlier = list.filter(c => !inSession.has(c.id))
   const runningLong = !!active && now - active.start > FORGOTTEN_MS
-  const time = (at: number) => new Date(at).toLocaleTimeString(getDateLocale(), { hour: '2-digit', minute: '2-digit' })
 
   function commit(next: Contraction[]) {
     const sorted = [...next].sort((a, b) => a.start - b.start)
     setList(sorted)
     setNow(Date.now())
-    saveContractions(sorted).catch(() => showAlert(t('error'), t('plan.saveFailed')))
+    saveContractions(sorted).then(shareChanged).catch(() => showAlert(t('error'), t('plan.saveFailed')))
   }
 
   function toggle() {
@@ -127,8 +127,15 @@ export default function ContractionsScreen() {
     if (stats.lastStart !== null) lines.push(t('message.last', { time: time(stats.lastStart) }))
     if (reached) lines.push(t('message.reached'))
     if (reached && plan.wardPhone) lines.push(t('wardNumber', { phone: plan.wardPhone }))
+    const message = lines.join('\n')
+    const whatsApp = Platform.OS === 'web' ? 'https://wa.me/' : 'whatsapp://send'
     try {
-      await Share.share({ message: lines.join('\n') })
+      // Rejects when WhatsApp isn't installed.
+      await Linking.openURL(`${whatsApp}?text=${encodeURIComponent(message)}`)
+      return
+    } catch {}
+    try {
+      await Share.share({ message })
     } catch (error) {
       if ((error as Error)?.name !== 'AbortError') showAlert(t('error'), t('messageFailed'))
     }
@@ -156,6 +163,8 @@ export default function ContractionsScreen() {
   const messageLabel = partner?.name
     ? t('messageName', { name: partner.name, to: (/^[\u0590-\u05FF]/.test(partner.name) ? 'ל' : 'ל-') + partner.name })
     : t('messagePartner')
+  const sharing = !!share?.partnerId
+  const shareTitle = partner?.name ? t('share.title', { name: partner.name }) : t('share.titleUnnamed')
   const value = (ms: number | null) => (ms === null ? t('none') : clock(ms))
 
   function row(item: Contraction, previous?: Contraction) {
@@ -206,14 +215,7 @@ export default function ContractionsScreen() {
         <View style={[styles.status, reached && styles.statusReached]} accessibilityLiveRegion="polite">
           {reached && <Text style={styles.statusTitle}>{t('reachedTitle')}</Text>}
           {session.length > 0 ? (
-            <>
-              <Text style={styles.statusLabel}>{t('lastHour')}</Text>
-              <View style={styles.stats}>
-                <Stat label={t('count', { count: stats.count })} value={String(stats.count)} />
-                <Stat label={t('averageGap')} value={value(stats.averageGap)} />
-                <Stat label={t('averageLength')} value={value(stats.averageLength)} />
-              </View>
-            </>
+            <LastHour stats={stats} />
           ) : (
             <>
               <Text style={styles.statusTitle}>{t('emptyTitle')}</Text>
@@ -273,6 +275,28 @@ export default function ContractionsScreen() {
           </View>
         )}
 
+        {partner?.id && share && (
+          <View style={styles.share}>
+            <View style={styles.shareText}>
+              <Text style={styles.shareTitle}>{shareTitle}</Text>
+              <Text style={styles.shareSub}>
+                {t(!sharing ? 'share.off' : share.pending ? 'share.waiting' : 'share.on')}
+              </Text>
+            </View>
+            <Switch
+              value={sharing}
+              onValueChange={on => { setShare(on ? partner.id! : null) }}
+              trackColor={{ true: colors.lavenderDeep, false: colors.border }}
+              accessibilityLabel={shareTitle}
+            />
+          </View>
+        )}
+        {partner && !partner.id && (
+          <TouchableOpacity style={styles.textBtn} accessibilityRole="button" onPress={() => router.push('/profile')}>
+            <Text style={styles.textBtnLabel}>{t('share.invite')}</Text>
+          </TouchableOpacity>
+        )}
+
         {session.length > 0 && <Text style={styles.sectionTitle}>{t('history')}</Text>}
         {rows(session)}
         {earlier.length > 0 && <Text style={styles.sectionTitle}>{t('earlier')}</Text>}
@@ -297,43 +321,14 @@ export default function ContractionsScreen() {
         </TouchableOpacity>
         {partner && (
           <TouchableOpacity style={styles.messageBtn} activeOpacity={0.85} onPress={messagePartner} accessibilityRole="button" accessibilityLabel={messageLabel}>
-            <Ionicons name="chatbubble-ellipses-outline" size={18} color="#fff" />
+            <Ionicons name="logo-whatsapp" size={18} color="#fff" />
             <Text style={styles.messageBtnText}>{messageLabel}</Text>
           </TouchableOpacity>
         )}
       </View>
 
-      <Modal visible={showWhen} transparent animationType="slide" onRequestClose={() => setShowWhen(false)}>
-        <View style={styles.backdrop}>
-          <SafeAreaView edges={['bottom']} style={styles.sheet}>
-            <ScrollView contentContainerStyle={styles.sheetContent}>
-              <Text style={styles.sheetTitle}>{t('urgentTitle')}</Text>
-              <Text style={styles.sheetIntro}>{t('urgentIntro')}</Text>
-              {URGENT.map(key => (
-                <View key={key} style={styles.sign}>
-                  <Ionicons name="ellipse" size={8} color={colors.lavenderDeep} style={styles.bullet} />
-                  <Text style={styles.signText}>{t(`urgent.${key}`)}</Text>
-                </View>
-              ))}
-              <Text style={styles.emergency}>{t('urgent.emergency')}</Text>
-              {!!plan.wardPhone && <Text style={styles.signText} selectable>{t('wardNumber', { phone: plan.wardPhone })}</Text>}
-              <TouchableOpacity style={styles.textBtn} accessibilityRole="button" onPress={() => setShowWhen(false)}>
-                <Text style={styles.textBtnLabel}>{t('close')}</Text>
-              </TouchableOpacity>
-            </ScrollView>
-          </SafeAreaView>
-        </View>
-      </Modal>
+      <UrgentSheet visible={showWhen} onClose={() => setShowWhen(false)} wardPhone={plan.wardPhone} />
     </SafeAreaView>
-  )
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.stat}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
   )
 }
 
@@ -382,11 +377,10 @@ const styles = StyleSheet.create({
   sinceLabel:    { fontSize: 13, color: colors.textSecondary, textAlign: 'center' },
   sinceClock:    { fontFamily: fonts.headline, fontSize: 26, lineHeight: 38, color: colors.textPrimary, fontVariant: ['tabular-nums'], textAlign: 'center' },
 
-  stats:     { flexDirection: 'row', gap: spacing.xs, marginTop: 4 },
-  stat:      { flex: 1 },
-  statValue: { fontFamily: fonts.headline, fontSize: 26, lineHeight: 38, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
-  statLabel: { fontSize: 12.5, color: colors.textPrimary },
-
+  share:      { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md, padding: 16, backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
+  shareText:  { flex: 1, gap: 2 },
+  shareTitle: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
+  shareSub:   { fontSize: 13, lineHeight: 18, color: colors.textSecondary },
 
   sectionTitle: { fontFamily: fonts.headline, fontSize: 15, color: colors.textPrimary, marginTop: spacing.md, marginBottom: 4 },
   row:       { borderBottomWidth: 1, borderBottomColor: colors.border },
@@ -410,14 +404,4 @@ const styles = StyleSheet.create({
   whenBtnText:    { fontSize: 14, fontWeight: '700', color: colors.textPrimary, textAlign: 'center' },
   messageBtn:    { flex: 1, minHeight: 52, flexDirection: 'row', gap: spacing.xs, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.textPrimary, paddingHorizontal: spacing.sm },
   messageBtnText: { flexShrink: 1, fontSize: 14, fontWeight: '700', color: '#fff', textAlign: 'center' },
-
-  backdrop:     { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(43,36,32,0.45)' },
-  sheet:        { maxHeight: '88%', backgroundColor: colors.background, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
-  sheetContent: { padding: spacing.md, gap: spacing.sm },
-  sheetTitle:   { fontFamily: fonts.headlineBold, fontSize: 22, lineHeight: 30, color: colors.textPrimary },
-  sheetIntro:   { fontSize: 14, color: colors.textSecondary },
-  sign:         { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
-  bullet:       { marginTop: 7 },
-  signText:     { flex: 1, fontSize: 15.5, color: colors.textPrimary, lineHeight: 21 },
-  emergency:    { fontSize: 15, fontWeight: '700', color: colors.textPrimary, lineHeight: 21, backgroundColor: colors.peach, borderRadius: radius.md, padding: 14, overflow: 'hidden' },
 })

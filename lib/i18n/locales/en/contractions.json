@@ -102,5 +102,40 @@
   "suggestUpdate": "You could let {{name}} know.",
   "suggestUpdateUnnamed": "You could let your partner know.",
   "dontWait": "Don't wait if…",
-  "doctorNumbers": "Contractions {{rule}}"
+  "doctorNumbers": "Contractions {{rule}}",
+  "share": {
+    "title": "Share live with {{name}}",
+    "titleUnnamed": "Share live with my partner",
+    "off": "Off. Only you can see your contractions.",
+    "on": "On. Your partner sees each one as you time it, until you turn this off.",
+    "waiting": "Waiting for a connection. It will update by itself.",
+    "invite": "Invite your partner to the app to share live"
+  },
+  "live": {
+    "title": "Live contractions",
+    "homeTitle": "Follow the contractions",
+    "homeActive": "Your partner is timing them now",
+    "homeQuiet": "Shared with you. None timed yet.",
+    "now": "Contraction now",
+    "since": "Since the last one started",
+    "emptyTitle": "Nothing timed yet",
+    "emptyBody": "When your partner times a contraction, you'll see it here.",
+    "offTitle": "Not shared right now",
+    "offBody": "Your partner can turn on live sharing from the contraction timer.",
+    "reachedTitle": "She's reached the numbers her doctor gave her",
+    "follow": "Follow what her doctor or midwife said. Not sure? Call the delivery ward.",
+    "updated": "Last update from her phone: {{time}}",
+    "updatedNote": "If it's been a while, her phone may be offline. Check with her.",
+    "offline": "You're offline. This will update when you're connected.",
+    "urgent": {
+      "water": "Her waters break, or she's leaking fluid",
+      "bleeding": "She's bleeding",
+      "movement": "The baby is moving less than usual",
+      "preterm": "She's less than 37 weeks and thinks labor may be starting",
+      "long": "A contraction lasts more than 2 minutes, or she has 6 or more in 10 minutes",
+      "feeling": "She feels unwell, or something doesn't feel right to her",
+      "emergency": "If she feels a strong urge to push, or you think the baby is coming now, stay where you are and call an ambulance (101 in Israel)."
+    },
+    "disclaimer": "A timing tool, not medical advice. Her care team's advice always comes first."
+  }
 }

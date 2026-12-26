@@ -15,6 +15,8 @@ import { TODAY, loadCareItems, loadLMP, computeCareItems, getItemTitle, currentR
 import { orWhenOffline } from '../../lib/session'
 import { useAutoScrollEnabled } from '../../lib/useAutoScrollEnabled'
 import { type Entry, loadEntries, formatRelativeTime } from '../../lib/brainDump'
+import { syncShare, useSharedContractions } from '../../lib/contractionShare'
+import { currentSession } from '../../lib/contractionRules'
 import { getWeeklyFact } from '../../lib/pregnancyContent'
 
 export default function HomeScreen() {
@@ -29,6 +31,7 @@ export default function HomeScreen() {
   // See plan.tsx for why: avoids flashing placeholder (0-week, empty) state
   // before the real data loads, on a fresh mount.
   const [loaded, setLoaded] = useState(false)
+  const { shared } = useSharedContractions(isPartnerView)
   const router = useRouter()
   const autoScroll = useAutoScrollEnabled()
   const age = gestationalAge(lmp, TODAY)
@@ -38,6 +41,7 @@ export default function HomeScreen() {
     const pregnancy = Promise.all([loadLMP(), currentRole()]).then(([lmpDate, role]) => {
       setLmp(lmpDate)
       setIsPartnerView(role === 'partner')
+      if (role !== 'partner') syncShare()
     })
     const lists = Promise.all([loadCareItems().then(setItems), loadEntries().then(setBrainDumpEntries)])
     // Lists fill in late on a bad connection rather than holding up the contraction timer.
@@ -103,6 +107,19 @@ export default function HomeScreen() {
             <View style={{ flex: 1 }}>
               <Text style={styles.brainDumpTitle}>{tContractions('homeTitle')}</Text>
               <Text style={styles.brainDumpSub}>{tContractions('homeSub')}</Text>
+            </View>
+            <Ionicons name={forward} size={18} color={colors.textSecondary} />
+          </TouchableOpacity>
+        )}
+
+        {isPartnerView && shared && (
+          <TouchableOpacity style={styles.brainDumpCard} activeOpacity={0.7} onPress={() => router.push('/contractions-live')} accessibilityRole="button">
+            <View style={styles.iconChip}>
+              <Ionicons name="timer-outline" size={22} color={colors.primaryDark} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.brainDumpTitle}>{tContractions('live.homeTitle')}</Text>
+              <Text style={styles.brainDumpSub}>{tContractions(currentSession(shared.contractions, Date.now()).length ? 'live.homeActive' : 'live.homeQuiet')}</Text>
             </View>
             <Ionicons name={forward} size={18} color={colors.textSecondary} />
           </TouchableOpacity>

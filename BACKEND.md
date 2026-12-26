@@ -381,3 +381,14 @@ When the owner adds a craving, the accepted partner gets a push notification.
 - **Deployed 2026-12-25**: the migration and the `notify-craving` function.
 - **Still to do**: `expo prebuild -p ios` and a rebuild. Real iPhones also need a paid Apple Developer account and an APNs key uploaded through `eas credentials`.
 - **Not built**: notifications for edited entries or notes shared later, and checking Expo's delayed delivery receipts.
+
+## 18. Live contraction sharing (built, migration deployed 2026-12-26)
+
+An owner can let her linked partner follow the contraction timer live.
+
+- **Source of truth**: her phone. `contraction_shares` holds one row per pregnancy with a copy of the current run and whether the doctor's numbers were reached. Doctor's notes, the numbers and the ward phone are never uploaded.
+- **Access**: she turns it on for one person. A partner reads the row only if they are its `partner_id` and still an accepted member, so unlinking cuts access and a later partner inherits nothing.
+- **Stopping** empties the row (enforced by a check constraint) instead of deleting it, so the partner's screen is told.
+- **`lib/contractionShare.ts`**: every change marks the phone's copy as pending and sends the whole snapshot, retrying every 10 seconds. A stop made offline is remembered and also retried from Today.
+- **Partner side**: a Today card while sharing is on, and `app/contractions-live.tsx`. Realtime, plus a refresh every 15 seconds.
+- **Not built**: a push notification when contractions start, and starting or stopping the timer from the partner's phone.

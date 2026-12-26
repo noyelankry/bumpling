@@ -11,6 +11,7 @@ import { showAlert } from '../lib/alert'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
 import { loadContractionPlan, saveContractionPlan, type ContractionPlan, type Rule } from '../lib/contractions'
+import { shareChanged } from '../lib/contractionShare'
 
 // No defaults: preselected numbers would look like the app's own advice.
 type RuleDraft = { [K in keyof Rule]: number | null }
@@ -40,6 +41,7 @@ export default function ContractionPlanScreen() {
     }
     try {
       await saveContractionPlan({ doctorRule: rule as Rule | null, wardPhone: plan.wardPhone.trim(), doctorNotes: plan.doctorNotes.trim() })
+      shareChanged()
       back()
     } catch {
       showAlert(t('error'), t('plan.saveFailed'))

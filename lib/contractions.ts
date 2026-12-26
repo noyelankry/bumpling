@@ -40,8 +40,8 @@ export async function saveContractionPlan(plan: ContractionPlan): Promise<void> 
   await AsyncStorage.setItem(await planKey(), JSON.stringify(plan))
 }
 
-/** `name` is empty for a linked partner whose name wasn't filled in. */
-export type LinkedPartner = { name: string }
+/** `id` is set once the partner has joined the app; `name` is empty if it wasn't filled in. */
+export type LinkedPartner = { name: string; id?: string }
 
 const partnerKey = async () => `bumpling_contraction_partner_${(await lastUserId()) ?? 'local'}`
 
@@ -60,7 +60,7 @@ export async function refreshPartner(): Promise<LinkedPartner | null> {
   ])
   if (member.error || contact.error) return savedPartner()
   const name = contact.data?.name?.trim().split(/\s+/)[0] ?? ''
-  const partner = member.data || name ? { name } : null
+  const partner = member.data || name ? { name, id: member.data?.user_id } : null
   await AsyncStorage.setItem(await partnerKey(), JSON.stringify(partner))
   return partner
 }
