@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native'
+import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native'
+import { Text } from '../../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -14,7 +15,7 @@ import { useLanguage } from '../../lib/i18n/LanguageProvider'
 export default function CatchUpScreen() {
   const router = useRouter()
   const { t } = useTranslation('catchUp')
-  const { isRTL } = useLanguage()
+  const { mirrorStyles } = useLanguage()
   const { forward, arrowForward } = useDirectionalIcon()
   const TRIMESTER_LABELS = [t('trimester1'), t('trimester2'), t('trimester3')]
   const trimesterFor = (weeks: number) => TRIMESTER_LABELS[weeks < 14 ? 0 : weeks < 28 ? 1 : 2]
@@ -81,7 +82,7 @@ export default function CatchUpScreen() {
             <Text style={styles.heroTitle}>{trimester}</Text>
             <Text style={styles.heroSub}>{t('thingsToReview', { count: eligible.length })}</Text>
           </View>
-          <View style={[styles.heroIllustration, isRTL && styles.heroIllustrationRTL]} pointerEvents="none">
+          <View style={[styles.heroIllustration, mirrorStyles && styles.heroIllustrationRTL]} pointerEvents="none">
             <FetusIllustration size={100} />
           </View>
         </View>

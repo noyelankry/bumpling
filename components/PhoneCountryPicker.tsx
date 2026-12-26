@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Text, TouchableOpacity, StyleSheet, Modal, ScrollView } from 'react-native'
+import { TouchableOpacity, StyleSheet, Modal, ScrollView } from 'react-native'
+import { Text } from './Text'
 import { Ionicons } from '@expo/vector-icons'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { useLanguage } from '../lib/i18n/LanguageProvider'

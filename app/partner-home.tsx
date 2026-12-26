@@ -2,7 +2,8 @@
 // hasn't finished her own onboarding) — once she has, the root layout sends
 // a partner straight into the real (tabs) navigator like any owner; there's
 // no separate partner screen for the normal case anymore.
-import { View, Text, StyleSheet, TouchableOpacity, Alert, Platform } from 'react-native'
+import { View, StyleSheet, TouchableOpacity, Alert, Platform } from 'react-native'
+import { Text } from '../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'

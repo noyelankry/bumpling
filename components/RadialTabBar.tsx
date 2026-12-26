@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, LayoutChangeEvent } from 'react-native'
+import { View, StyleSheet, TouchableOpacity, LayoutChangeEvent } from 'react-native'
+import { Text } from './Text'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs'
@@ -35,7 +36,7 @@ const FAN_OFFSETS = [
 
 export default function RadialTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets()
-  const { isRTL } = useLanguage()
+  const { mirrorStyles } = useLanguage()
   const [width, setWidth] = useState(0)
   const [isPartner, setIsPartner] = useState(false)
 
@@ -69,7 +70,7 @@ export default function RadialTabBar({ state, descriptors, navigation }: BottomT
   const offsetFor = (i: number) => fanRoutes.length === 2 ? [FAN_OFFSETS[0], FAN_OFFSETS[2]][i] : FAN_OFFSETS[i]
   const positions = fanRoutes.map((route, i) => ({
     route,
-    cx: centerX + (isRTL ? -offsetFor(i).dx : offsetFor(i).dx),
+    cx: centerX + (mirrorStyles ? -offsetFor(i).dx : offsetFor(i).dx),
     cy: STAGE_HEIGHT + offsetFor(i).dy,
   }))
 
@@ -81,16 +82,19 @@ export default function RadialTabBar({ state, descriptors, navigation }: BottomT
     const label = options.title ?? route.name
     const focused = route.key === activeKey
     return (
-      <View style={{ width: LABEL_WIDTH, alignItems: 'center' }}>
-        <TouchableOpacity
-          style={[styles.bubble, focused && { backgroundColor: icon.color, borderColor: icon.color }]}
-          activeOpacity={0.8}
-          onPress={() => goTo(route.key, route.name)}
-        >
+      <TouchableOpacity
+        style={{ width: LABEL_WIDTH, alignItems: 'center' }}
+        activeOpacity={0.8}
+        onPress={() => goTo(route.key, route.name)}
+        accessibilityRole="tab"
+        accessibilityLabel={label}
+        accessibilityState={{ selected: focused }}
+      >
+        <View style={[styles.bubble, focused && { backgroundColor: icon.color, borderColor: icon.color }]}>
           <Ionicons name={icon.name} size={17} color={focused ? '#fff' : icon.color} />
-        </TouchableOpacity>
+        </View>
         <Text style={[styles.bubbleLabel, focused && { color: icon.color, fontWeight: '700' }]}>{label}</Text>
-      </View>
+      </TouchableOpacity>
     )
   }
 
@@ -111,11 +115,8 @@ export default function RadialTabBar({ state, descriptors, navigation }: BottomT
   // three equal destinations, not an anchor hub with two satellites, so
   // Today renders as a Bubble here too rather than the larger pill shape.
   if (fanRoutes.length === 2) {
-    // Today first (Plan, then Brain Dump), not anchored in the middle —
-    // mirrored for RTL so "first" still reads as first in either direction.
-    const ordered = isRTL
-      ? [fanRoutes[1], fanRoutes[0], pillRoute]
-      : [pillRoute, fanRoutes[0], fanRoutes[1]]
+    // Today first, then Plan and Brain Dump; the row itself mirrors in RTL.
+    const ordered = [pillRoute, ...fanRoutes]
     return (
       <View style={[styles.root, styles.flatRow, { paddingBottom: insets.bottom + PILL_ROW_BOTTOM_PADDING }]}>
         {ordered.map(route => <Bubble key={route.key} route={route} />)}
@@ -148,7 +149,7 @@ export default function RadialTabBar({ state, descriptors, navigation }: BottomT
 
 const styles = StyleSheet.create({
   root: { backgroundColor: colors.background, position: 'relative' },
-  flatRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingTop: 10 },
+  flatRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start', gap: 8, paddingTop: 10 },
   fanOverlay: { position: 'absolute', left: 0, right: 0 },
 
   bubble: {

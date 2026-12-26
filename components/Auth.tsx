@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, KeyboardAvoidingView, ScrollView, Platform } from 'react-native'
+import { View, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, KeyboardAvoidingView, ScrollView, Platform } from 'react-native'
+import { Text } from './Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
@@ -27,7 +28,7 @@ function Checkbox({ checked, onPress, children }: { checked: boolean; onPress: (
 
 export default function Auth() {
   const { t } = useTranslation('auth')
-  const { isRTL } = useLanguage()
+  const { mirrorStyles } = useLanguage()
   const router = useRouter()
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [email, setEmail] = useState('')
@@ -152,9 +153,9 @@ export default function Auth() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={[styles.blobTopLeft, isRTL && styles.blobTopLeftRTL]} />
-      <View style={[styles.blobBottomLeft, isRTL && styles.blobBottomLeftRTL]} />
-      <View style={[styles.blobBottomRight, isRTL && styles.blobBottomRightRTL]} />
+      <View style={[styles.blobTopLeft, mirrorStyles && styles.blobTopLeftRTL]} />
+      <View style={[styles.blobBottomLeft, mirrorStyles && styles.blobBottomLeftRTL]} />
+      <View style={[styles.blobBottomRight, mirrorStyles && styles.blobBottomRightRTL]} />
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
@@ -162,7 +163,7 @@ export default function Auth() {
           <View style={styles.logoArea}>
             <View style={styles.mascotWrap}>
               <BabyMark size={130} />
-              <View style={[styles.heartAccent, isRTL && styles.heartAccentRTL]}>
+              <View style={[styles.heartAccent, mirrorStyles && styles.heartAccentRTL]}>
                 <Ionicons name="heart" size={22} color={colors.primary} />
               </View>
             </View>

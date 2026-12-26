@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, KeyboardAvoidingView, ScrollView, Platform } from 'react-native'
+import { View, StyleSheet, TouchableOpacity, KeyboardAvoidingView, ScrollView, Platform } from 'react-native'
+import { Text } from '../../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -19,7 +20,7 @@ type ErrorKind = 'missing' | 'tooOld' | 'saveFailed'
 export default function LmpScreen() {
   const router = useRouter()
   const { t } = useTranslation('lmp')
-  const { isRTL } = useLanguage()
+  const { mirrorStyles } = useLanguage()
   const [date, setDate] = useState<Date | null>(null)
   const [error, setError] = useState<ErrorKind | null>(null)
 
@@ -43,9 +44,9 @@ export default function LmpScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={[styles.blobTopLeft, isRTL && styles.blobTopLeftRTL]} />
-      <View style={[styles.blobBottomLeft, isRTL && styles.blobBottomLeftRTL]} />
-      <View style={[styles.blobBottomRight, isRTL && styles.blobBottomRightRTL]} />
+      <View style={[styles.blobTopLeft, mirrorStyles && styles.blobTopLeftRTL]} />
+      <View style={[styles.blobBottomLeft, mirrorStyles && styles.blobBottomLeftRTL]} />
+      <View style={[styles.blobBottomRight, mirrorStyles && styles.blobBottomRightRTL]} />
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
@@ -53,7 +54,7 @@ export default function LmpScreen() {
           <View style={styles.logoArea}>
             <View style={styles.mascotWrap}>
               <BabyMark size={110} />
-              <View style={[styles.heartAccent, isRTL && styles.heartAccentRTL]}>
+              <View style={[styles.heartAccent, mirrorStyles && styles.heartAccentRTL]}>
                 <Ionicons name="heart" size={18} color={colors.primary} />
               </View>
             </View>

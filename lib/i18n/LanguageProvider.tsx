@@ -8,6 +8,8 @@ import { loadLanguage, saveLanguage, type Language } from './languageStorage'
 type LanguageContextValue = {
   language: Language
   isRTL: boolean
+  /** RTL on web only: native already mirrors left/right styles, so mirroring them by hand flips them back. */
+  mirrorStyles: boolean
   setLanguage: (lang: Language) => Promise<void>
 }
 
@@ -69,7 +71,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <LanguageContext.Provider value={{ language, isRTL, setLanguage }}>
+    <LanguageContext.Provider value={{ language, isRTL, mirrorStyles: isRTL && Platform.OS === 'web', setLanguage }}>
       {children}
     </LanguageContext.Provider>
   )

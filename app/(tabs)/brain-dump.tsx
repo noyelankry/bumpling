@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, Alert, Platform } from 'react-native'
+import { View, StyleSheet, TouchableOpacity, TextInput, ScrollView, Alert, Platform } from 'react-native'
+import { Text } from '../../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter, useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -30,7 +31,7 @@ const KIND_ICON: Record<EntryKind, { icon: IoniconsName; color: string }> = {
 export default function BrainDumpScreen() {
   const router = useRouter()
   const { t } = useTranslation('brainDump')
-  const { isRTL } = useLanguage()
+  const { isRTL, mirrorStyles } = useLanguage()
   const KIND_META: Record<EntryKind, { icon: IoniconsName; color: string; label: string }> = {
     thought: { ...KIND_ICON.thought, label: t('kindThought') },
     doctor: { ...KIND_ICON.doctor, label: t('kindDoctor') },
@@ -275,7 +276,7 @@ export default function BrainDumpScreen() {
                   })}
                 </View>
                 <TouchableOpacity
-                  style={[styles.addBtn, !text.trim() && styles.addBtnDisabled, isRTL && styles.addBtnRTL]}
+                  style={[styles.addBtn, !text.trim() && styles.addBtnDisabled, mirrorStyles && styles.addBtnRTL]}
                   onPress={quickAdd}
                   disabled={!text.trim()}
                   accessibilityLabel={t('addEntry')}
@@ -305,7 +306,7 @@ export default function BrainDumpScreen() {
                   placeholderTextColor={colors.textSecondary}
                 />
                 <TouchableOpacity
-                  style={[styles.addBtn, styles.addBtnCraving, !cravingText.trim() && styles.addBtnDisabled, isRTL && styles.addBtnRTL]}
+                  style={[styles.addBtn, styles.addBtnCraving, !cravingText.trim() && styles.addBtnDisabled, mirrorStyles && styles.addBtnRTL]}
                   onPress={quickAddCraving}
                   disabled={!cravingText.trim()}
                   accessibilityLabel={t('addEntry')}

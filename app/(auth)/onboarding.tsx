@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import {
-  View, Text, StyleSheet, TouchableOpacity, Animated,
+  View, StyleSheet, TouchableOpacity, Animated,
   SafeAreaView,
 } from 'react-native'
+import { Text } from '../../components/Text'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -58,8 +59,8 @@ function getSlides(t: TFunction<'onboarding'>) {
 
 function PlanPreview() {
   const { t } = useTranslation('onboarding')
-  const { isRTL } = useLanguage()
-  const side = (pct: `${number}%`) => ({ left: isRTL ? undefined : pct, right: isRTL ? pct : undefined })
+  const { mirrorStyles } = useLanguage()
+  const side = (pct: `${number}%`) => ({ left: mirrorStyles ? undefined : pct, right: mirrorStyles ? pct : undefined })
   return (
     <View style={preview.card}>
       <Text style={preview.cardTitle}>{t('preview.needsAttention')}</Text>
@@ -186,9 +187,8 @@ export default function OnboardingScreen() {
   // A manually-animated track instead of FlatList.scrollToIndex: react-native-web's
   // RTL scroll handling doesn't reliably move the underlying scroll position when
   // the document direction is rtl (scrollToIndex becomes a silent no-op). Each
-  // slide is positioned with a literal `left` offset — never auto-mirrored — and
-  // the whole track slides via `transform`, which RN also never flips for RTL, so
-  // the same math works unchanged in both reading directions.
+  // slide and the track itself are placed with `transform`, which RN never flips
+  // for RTL (unlike `left`), so the same math works in both reading directions.
   const translateX = useRef(new Animated.Value(0)).current
   const SLIDES = getSlides(t)
 
@@ -250,7 +250,7 @@ export default function OnboardingScreen() {
           {SLIDES.map((item, i) => {
             const Preview = item.Preview
             return (
-              <View key={item.key} style={[styles.slide, { width, left: i * width }]}>
+              <View key={item.key} style={[styles.slide, { width, transform: [{ translateX: i * width }] }]}>
                 <Text style={styles.slideTitle}>
                   {item.titleBlack}{'\n'}
                   <Text style={styles.slideTitleGreen}>{item.titleGreen}</Text>
@@ -305,7 +305,7 @@ const preview = StyleSheet.create({
 
   eyebrow:   { fontSize: 10, fontWeight: '700', color: colors.textSecondary, textTransform: 'uppercase', letterSpacing: 0.6 },
   heroRow:   { flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginTop: 4, marginBottom: 10 },
-  heroNum:   { fontFamily: fonts.headlineBold, fontSize: 40, color: colors.textPrimary, lineHeight: 40 },
+  heroNum:   { fontFamily: fonts.headlineBold, fontSize: 40, color: colors.textPrimary, lineHeight: 56, marginVertical: -8 },
   heroWeeks: { fontFamily: fonts.headline, fontSize: 14, color: colors.textPrimary },
   heroDays:  { fontFamily: fonts.headline, fontSize: 12, color: colors.primaryDark },
   tipRow:    { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.lavender, borderRadius: radius.sm, padding: 8 },

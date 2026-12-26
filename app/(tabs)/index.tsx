@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native'
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from 'react-native'
+import { Text } from '../../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter, useFocusEffect } from 'expo-router'
@@ -17,7 +18,7 @@ import { getWeeklyFact } from '../../lib/pregnancyContent'
 
 export default function HomeScreen() {
   const { t } = useTranslation('home')
-  const { isRTL, language } = useLanguage()
+  const { isRTL, mirrorStyles, language } = useLanguage()
   const { forward } = useDirectionalIcon()
   const [items, setItems] = useState<CareItemWithCustom[]>(DEFAULT_CARE_ITEMS)
   const [lmp, setLmp] = useState<Date>(TODAY)
@@ -82,7 +83,7 @@ export default function HomeScreen() {
             <Text style={styles.eyebrow}>{t(isPartnerView ? 'partnerPregnant' : 'pregnant')}</Text>
             <Text style={[styles.heroNumber, isRTL && styles.heroNumberRTL]}>{age.weeks}</Text>
             <Text style={[styles.heroWeeksLabel, isRTL && styles.heroWeeksLabelRTL]}>{t('week', { count: age.weeks })}</Text>
-            <View style={[styles.heroDaysLine, isRTL && styles.heroDaysLineRTL]}>
+            <View style={[styles.heroDaysLine, mirrorStyles && styles.heroDaysLineRTL]}>
               <Text>
                 <Text style={styles.heroDaysAccent}>+{age.days}</Text>
                 <Text style={styles.heroDaysText}> {t('day', { count: age.days })}</Text>
@@ -165,6 +166,11 @@ export default function HomeScreen() {
   )
 }
 
+// iOS clips glyphs taller than their line, so native needs a roomier box pulled back into place.
+const HERO_NUMBER_BOX = Platform.OS === 'web'
+  ? { lineHeight: 92, marginTop: 4 }
+  : { lineHeight: 134, marginTop: -17, marginBottom: -12 }
+
 const styles = StyleSheet.create({
   safe:   { flex: 1, backgroundColor: colors.background },
   scroll: { paddingHorizontal: spacing.md, paddingTop: 28, paddingBottom: 56 },
@@ -184,7 +190,7 @@ const styles = StyleSheet.create({
   // Digits have no inherent text direction, so "17" doesn't auto-align with
   // its Hebrew siblings the way real Hebrew letters do — needs an explicit
   // nudge or it sits flush left while "שבועות" sits flush right beside it.
-  heroNumber:     { fontFamily: fonts.headlineBold, fontSize: 96, color: colors.textPrimary, lineHeight: 92, marginTop: 4 },
+  heroNumber:     { fontFamily: fonts.headlineBold, fontSize: 96, color: colors.textPrimary, ...HERO_NUMBER_BOX },
   heroNumberRTL:  { textAlign: 'right' },
   heroWeeksLabel: { fontFamily: fonts.headline, fontSize: 20, color: colors.textPrimary, marginTop: -10 },
   heroWeeksLabelRTL: { textAlign: 'right' },

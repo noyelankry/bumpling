@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert, Platform, ActivityIndicator, Share, Image } from 'react-native'
+import { View, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert, Platform, ActivityIndicator, Share, Image } from 'react-native'
+import { Text } from '../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useNavigation } from '@react-navigation/native'
@@ -40,7 +41,7 @@ export default function ProfileScreen() {
   const navigation = useNavigation()
   const { t } = useTranslation('profile')
   const { t: tCommon } = useTranslation('common')
-  const { language, isRTL, setLanguage } = useLanguage()
+  const { language, isRTL, mirrorStyles, setLanguage } = useLanguage()
   const { back: backIcon, forward } = useDirectionalIcon()
   const back = () => goBack(router, '/(tabs)')
   const [form, setForm] = useState<Profile>({ full_name: '', username: '' })
@@ -289,7 +290,7 @@ export default function ProfileScreen() {
               <BabyMark size={60} />
             )}
             <TouchableOpacity
-              style={[styles.cameraBtn, isRTL && styles.cameraBtnRTL]}
+              style={[styles.cameraBtn, mirrorStyles && styles.cameraBtnRTL]}
               activeOpacity={0.8}
               onPress={pickAvatar}
               disabled={avatarUploading}

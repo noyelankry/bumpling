@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native'
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native'
+import { Text } from '../../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter, useFocusEffect } from 'expo-router'
@@ -57,7 +58,7 @@ function shortLabel(title: string, maxChars = 16): string {
 export default function PlanScreen() {
   const router = useRouter()
   const { t } = useTranslation('plan')
-  const { isRTL } = useLanguage()
+  const { mirrorStyles } = useLanguage()
   const { forward } = useDirectionalIcon()
   const autoScroll = useAutoScrollEnabled()
   const [items, setItems] = useState<CareItemWithCustom[]>(DEFAULT_CARE_ITEMS)
@@ -221,7 +222,7 @@ export default function PlanScreen() {
             </View>
             <View style={styles.summaryIllustration}>
               <BabyMark size={52} />
-              <View style={[styles.summaryHeart, isRTL && styles.summaryHeartRTL]}>
+              <View style={[styles.summaryHeart, mirrorStyles && styles.summaryHeartRTL]}>
                 <Ionicons name="heart" size={13} color={colors.lavenderDeep} />
               </View>
             </View>

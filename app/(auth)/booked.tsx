@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native'
+import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native'
+import { Text } from '../../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter, useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -14,7 +15,7 @@ import { useLanguage } from '../../lib/i18n/LanguageProvider'
 export default function BookedScreen() {
   const router = useRouter()
   const { t } = useTranslation('booked')
-  const { isRTL } = useLanguage()
+  const { mirrorStyles } = useLanguage()
   const { arrowForward } = useDirectionalIcon()
   const [items, setItems] = useState<CareItemWithCustom[]>(DEFAULT_CARE_ITEMS)
   const [lmp, setLmp] = useState<Date | null>(null)
@@ -66,7 +67,7 @@ export default function BookedScreen() {
             <Text style={styles.heroTitle}>{t('heroCount', { booked: bookedCount, total: remaining.length })}</Text>
             <Text style={styles.heroSub}>{t('heroSub')}</Text>
           </View>
-          <View style={[styles.heroIllustration, isRTL && styles.heroIllustrationRTL]} pointerEvents="none">
+          <View style={[styles.heroIllustration, mirrorStyles && styles.heroIllustrationRTL]} pointerEvents="none">
             <FetusIllustration size={100} />
           </View>
         </View>
