@@ -3,7 +3,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { supabase } from './supabase'
 import { currentUserId, orWhenOffline } from './session'
-import { addDays, computeCareItems, gestationalAge, type CareItem } from './pregnancy'
+import { addDays, computeCareItems, type CareItem } from './pregnancy'
 import i18next from './i18n'
 
 export const TODAY = new Date()
@@ -146,12 +146,6 @@ async function queryPregnancy(userId: string, retry: boolean): Promise<Pregnancy
     .maybeSingle()
   if (partnerError) throw partnerError
   return partnerPregnancy ? { ...partnerPregnancy, role: 'partner' } : null
-}
-
-/** Days since LMP right now, or null if unknown. */
-export async function gestationDays(): Promise<number | null> {
-  const pregnancy = await currentPregnancy()
-  return pregnancy ? gestationalAge(fromLocalDateString(pregnancy.lmp_date), new Date()).totalDays : null
 }
 
 /** For other modules (health_logs, birth_preferences) that need to scope their own rows to the current pregnancy. */

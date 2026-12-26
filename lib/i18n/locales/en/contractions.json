@@ -7,52 +7,7 @@
   "tapStop": "Tap when it ends",
   "cancelCurrent": "Cancel this one",
   "sinceLast": "Since the last one started",
-  "lastLength": "Last one",
-  "averageLength": "Average length",
-  "averageGap": "Average apart",
-  "lastHour": "Averages from the last hour",
   "none": "–",
-  "status": {
-    "empty": {
-      "title": "Ready when you are",
-      "body": "Tap the button when a contraction starts, and again when it ends."
-    },
-    "tracking": {
-      "title": "Keep timing",
-      "body": "You're doing great. Your care team suggested heading in at {{rule}}. Not sure? You can always call them."
-    },
-    "trackingGeneral": {
-      "body": "You're doing great. Heading to the hospital is usually suggested at {{rule}}. Not sure? You can always call."
-    },
-    "matched": {
-      "title": "It may be time to head to the hospital",
-      "body": "Your contractions have been {{rule}}. That's when your care team suggested coming in. Not sure? You can call the delivery ward first."
-    },
-    "matchedGeneral": {
-      "body": "Your contractions have been {{rule}}. That's usually when it's suggested to go in. Not sure? You can call the delivery ward first."
-    },
-    "preterm": {
-      "title": "It's best to get checked",
-      "body": "Before 37 weeks, it's best to head to the hospital as soon as contractions start. Not sure? Call your care team now."
-    },
-    "condition": {
-      "title": "It's best to get checked",
-      "body": "For your pregnancy, it's best to head to the hospital as soon as contractions start. Not sure? Call your care team now."
-    },
-    "long": {
-      "title": "That was a long one",
-      "body": "When one lasts more than 2 minutes, it's best to head to the hospital now. If it was just a late tap, you can fix it below."
-    },
-    "longRunning": {
-      "body": "This one has passed 2 minutes. If it's still going, it's best to head to the hospital now."
-    },
-    "frequent": {
-      "title": "They're coming close together",
-      "body": "With 6 or more in 10 minutes, it's best to head to the hospital now."
-    }
-  },
-  "beforePreterm": "Before 37 weeks, it's best to get checked at the hospital as soon as contractions start.",
-  "beforeCondition": "For your pregnancy, it's best to get checked at the hospital as soon as contractions start.",
   "forgotStop": "I forgot to stop it",
   "rule": "about {{every}} min apart, {{last}} long, for {{hours}}",
   "ruleAnyLength": "about {{every}} min apart, for {{hours}}",
@@ -61,10 +16,8 @@
   "hour": "1 hour",
   "halfHour": "30 min",
   "twoHours": "2 hours",
-  "setUpTitle": "Plan when to go",
-  "setUpBody": "Ask your doctor or midwife when they'd like you to come in.",
-  "urgentTitle": "When it's best to go right away",
-  "urgentIntro": "Not sure? It's always fine to call your care team and ask.",
+  "urgentTitle": "Don't wait if…",
+  "urgentIntro": "Go in or call right away, whatever the timer shows.",
   "urgent": {
     "water": "Your waters break, or you're leaking fluid",
     "bleeding": "You have vaginal bleeding",
@@ -99,36 +52,26 @@
     "ask1": "When should I come in? Should I call first?",
     "ask2": "What if my waters break?",
     "ask3": "Which number can I call at night?",
-    "firstBirth": "Is this your first birth?",
-    "yes": "Yes",
-    "no": "No",
-    "conditions": "Does any of this apply to you?",
-    "multiples": "Twins or more",
-    "highRisk": "My doctor said it's a high-risk pregnancy",
-    "previousCesarean": "I've had a C-section",
-    "conditionsNote": "We'll suggest getting checked as soon as contractions start, unless your doctor gave you numbers.",
-    "when": "When did my doctor say to come in?",
-    "general": "Use the general guideline",
-    "doctor": "Use my doctor's numbers",
     "every": "Minutes apart",
     "last": "Each one lasts",
     "for": "For at least",
     "any": "Any",
-    "pretermNote": "Before 37 weeks, the app always suggests getting checked as soon as contractions start.",
     "phone": "Delivery ward phone",
     "phonePlaceholder": "Phone number",
-    "notes": "Notes from my doctor",
-    "notesPlaceholder": "For example: call before coming, what to do if waters break",
+    "notes": "What did my doctor say?",
+    "notesPlaceholder": "In your own words: when to come in, whether to call first, what to do if waters break",
     "saved": "Saved on this phone only.",
     "saveFailed": "Couldn't save. Please try again.",
-    "phoneNote": "Just a reminder for you. The app never calls anyone."
+    "phoneNote": "Just a reminder for you. The app never calls anyone.",
+    "reminder": "Remind me at my doctor's numbers",
+    "on": "On",
+    "off": "Off",
+    "reminderNote": "Optional. If your doctor gave you exact numbers, we'll tell you when you reach them.",
+    "reminderMissing": "Choose all three numbers your doctor gave you, or turn the reminder off."
   },
   "error": "Something went wrong",
   "suggestPartner": "You could let {{name}} know it's started.",
   "suggestPartnerUnnamed": "You could let your partner know it's started.",
-  "suggestPartnerHelp": "{{name}} can help you get there.",
-  "suggestPartnerHelpUnnamed": "Your partner can help you get there.",
-  "suggestAmbulance": "If you have no safe way to get there, call an ambulance (101 in Israel).",
   "wardNumber": "Delivery ward: {{phone}}",
   "messageName": "Message {{name}}",
   "messagePartner": "Message my partner",
@@ -136,11 +79,28 @@
   "message": {
     "start": "Hi! I think my contractions are starting.",
     "last": "The last one started at {{time}}.",
-    "pattern": "They're about {{gap}} apart and {{length}} long.",
-    "help": "I think it's time to go to the hospital. Can you come?"
+    "update": "Hi! Here's how my contractions are going.",
+    "pattern": "In the last hour: {{n}}, about {{gap}} min apart and {{length}} long.",
+    "reached": "I've reached the numbers the doctor gave me."
   },
   "messageFailed": "Couldn't open the message. You can try again.",
   "breatheIn": "Breathe in…",
   "breatheOut": "Breathe out…",
-  "whenToGo": "When to go"
+  "emptyTitle": "Ready when you are",
+  "emptyBody": "Tap the button when a contraction starts, and again when it ends.",
+  "lastHour": "In the last hour",
+  "count_one": "contraction",
+  "count_two": "contractions",
+  "count_other": "contractions",
+  "averageGap": "average gap",
+  "averageLength": "average length",
+  "reachedTitle": "You've reached the numbers your doctor gave you",
+  "doctorSaid": "What my doctor said",
+  "follow": "Follow what your doctor or midwife told you. Not sure? Call the delivery ward.",
+  "askDoctor": "Ask your doctor or midwife when to come in, and save it here. Not sure right now? Call the delivery ward.",
+  "addInstructions": "Add my doctor's instructions",
+  "suggestUpdate": "You could let {{name}} know.",
+  "suggestUpdateUnnamed": "You could let your partner know.",
+  "dontWait": "Don't wait if…",
+  "doctorNumbers": "Contractions {{rule}}"
 }

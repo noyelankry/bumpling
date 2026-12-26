@@ -12,8 +12,9 @@ import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
 import { loadContractionPlan, saveContractionPlan, type ContractionPlan, type Rule } from '../lib/contractions'
 
-const DEFAULT_DOCTOR_RULE: Rule = { everyMin: 5, lastSec: 60, forMin: 60 }
-const CONDITIONS = ['multiples', 'highRisk', 'previousCesarean'] as const
+// No defaults: preselected numbers would look like the app's own advice.
+type RuleDraft = { [K in keyof Rule]: number | null }
+const EMPTY_RULE: RuleDraft = { everyMin: null, lastSec: null, forMin: null }
 
 export default function ContractionPlanScreen() {
   const router = useRouter()
@@ -23,17 +24,22 @@ export default function ContractionPlanScreen() {
   const { isRTL } = useLanguage()
   const [plan, setPlan] = useState<ContractionPlan | null>(null)
 
-  useEffect(() => { loadContractionPlan().then(setPlan) }, [])
+  const [rule, setRule] = useState<RuleDraft | null>(null)
+
+  useEffect(() => { loadContractionPlan().then(p => { setPlan(p); setRule(p.doctorRule) }) }, [])
 
   const back = () => goBack(router, '/contractions')
   const update = (change: Partial<ContractionPlan>) => setPlan(p => p && { ...p, ...change })
-  const rule = plan?.doctorRule
-  const updateRule = (change: Partial<Rule>) => rule && update({ doctorRule: { ...rule, ...change } })
+  const updateRule = (change: Partial<RuleDraft>) => setRule(r => r && { ...r, ...change })
 
   async function save() {
     if (!plan) return
+    if (rule && Object.values(rule).includes(null)) {
+      showAlert(t('plan.reminder'), t('plan.reminderMissing'))
+      return
+    }
     try {
-      await saveContractionPlan({ ...plan, wardPhone: plan.wardPhone.trim(), doctorNotes: plan.doctorNotes.trim() })
+      await saveContractionPlan({ doctorRule: rule as Rule | null, wardPhone: plan.wardPhone.trim(), doctorNotes: plan.doctorNotes.trim() })
       back()
     } catch {
       showAlert(t('error'), t('plan.saveFailed'))
@@ -63,6 +69,36 @@ export default function ContractionPlanScreen() {
               {(['plan.ask1', 'plan.ask2', 'plan.ask3'] as const).map(key => <Text key={key} style={styles.askLine}>• {t(key)}</Text>)}
             </View>
 
+            <Text style={styles.label}>{t('plan.notes')}</Text>
+            <TextInput
+              style={[styles.input, styles.notes, isRTL && styles.inputRTL]}
+              value={plan.doctorNotes}
+              onChangeText={doctorNotes => update({ doctorNotes })}
+              placeholder={t('plan.notesPlaceholder')}
+              placeholderTextColor={colors.textSecondary}
+              multiline
+              accessibilityLabel={t('plan.notes')}
+            />
+
+            <Text style={styles.label}>{t('plan.reminder')}</Text>
+            <Chips
+              options={[false, true]}
+              selected={!!rule}
+              label={value => t(value ? 'plan.on' : 'plan.off')}
+              onSelect={value => setRule(value ? rule ?? EMPTY_RULE : null)}
+            />
+            {rule && (
+              <View style={styles.ruleCard}>
+                <Text style={styles.ruleLabel}>{t('plan.every')}</Text>
+                <Chips options={[3, 4, 5, 6, 7, 8, 10]} selected={rule.everyMin} label={String} onSelect={everyMin => updateRule({ everyMin })} />
+                <Text style={styles.ruleLabel}>{t('plan.last')}</Text>
+                <Chips options={[0, 30, 45, 60]} selected={rule.lastSec} label={lengthLabel} onSelect={lastSec => updateRule({ lastSec })} />
+                <Text style={styles.ruleLabel}>{t('plan.for')}</Text>
+                <Chips options={[30, 60, 120]} selected={rule.forMin} label={spanLabel} onSelect={forMin => updateRule({ forMin })} />
+              </View>
+            )}
+            <Text style={styles.note}>{t('plan.reminderNote')}</Text>
+
             <Text style={styles.label}>{t('plan.phone')}</Text>
             <TextInput
               style={[styles.input, isRTL && styles.inputRTL]}
@@ -74,60 +110,6 @@ export default function ContractionPlanScreen() {
               accessibilityLabel={t('plan.phone')}
             />
             <Text style={styles.note}>{t('plan.phoneNote')}</Text>
-
-            <Text style={styles.label}>{t('plan.firstBirth')}</Text>
-            <Chips
-              options={[true, false]}
-              selected={plan.firstBirth}
-              label={value => t(value ? 'plan.yes' : 'plan.no')}
-              onSelect={firstBirth => update({ firstBirth })}
-            />
-
-            <Text style={styles.label}>{t('plan.conditions')}</Text>
-            {CONDITIONS.map(key => (
-              <TouchableOpacity
-                key={key}
-                style={styles.checkRow}
-                activeOpacity={0.7}
-                onPress={() => update({ [key]: !plan[key] })}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: plan[key] }}
-              >
-                <Ionicons name={plan[key] ? 'checkbox' : 'square-outline'} size={24} color={plan[key] ? colors.primaryDark : colors.textSecondary} />
-                <Text style={styles.checkText}>{t(`plan.${key}`)}</Text>
-              </TouchableOpacity>
-            ))}
-            <Text style={styles.note}>{t('plan.conditionsNote')}</Text>
-
-            <Text style={styles.label}>{t('plan.when')}</Text>
-            <Chips
-              options={[false, true]}
-              selected={!!rule}
-              label={value => t(value ? 'plan.doctor' : 'plan.general')}
-              onSelect={value => update({ doctorRule: value ? rule ?? DEFAULT_DOCTOR_RULE : null })}
-            />
-            {rule && (
-              <View style={styles.ruleCard}>
-                <Text style={styles.ruleLabel}>{t('plan.every')}</Text>
-                <Chips options={[3, 4, 5, 7, 10]} selected={rule.everyMin} label={String} onSelect={everyMin => updateRule({ everyMin })} />
-                <Text style={styles.ruleLabel}>{t('plan.last')}</Text>
-                <Chips options={[0, 30, 45, 60]} selected={rule.lastSec} label={lengthLabel} onSelect={lastSec => updateRule({ lastSec })} />
-                <Text style={styles.ruleLabel}>{t('plan.for')}</Text>
-                <Chips options={[30, 60, 120]} selected={rule.forMin} label={spanLabel} onSelect={forMin => updateRule({ forMin })} />
-              </View>
-            )}
-            <Text style={styles.note}>{t('plan.pretermNote')}</Text>
-
-            <Text style={styles.label}>{t('plan.notes')}</Text>
-            <TextInput
-              style={[styles.input, styles.notes, isRTL && styles.inputRTL]}
-              value={plan.doctorNotes}
-              onChangeText={doctorNotes => update({ doctorNotes })}
-              placeholder={t('plan.notesPlaceholder')}
-              placeholderTextColor={colors.textSecondary}
-              multiline
-              accessibilityLabel={t('plan.notes')}
-            />
 
             <TouchableOpacity style={styles.saveBtn} activeOpacity={0.85} onPress={save}>
               <Text style={styles.saveText}>{tCommon('save')}</Text>
@@ -180,9 +162,6 @@ const styles = StyleSheet.create({
   input:    { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 14, fontSize: 16, color: colors.textPrimary },
   inputRTL: { textAlign: 'right' },
   notes:    { minHeight: 96, textAlignVertical: 'top' },
-
-  checkRow:  { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
-  checkText: { flex: 1, fontSize: 15, color: colors.textPrimary },
 
   chips:      { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip:       { minHeight: 44, minWidth: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },

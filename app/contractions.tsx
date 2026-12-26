@@ -11,15 +11,16 @@ import { showAlert } from '../lib/alert'
 import { getDateLocale } from '../lib/i18n/dateLocale'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import { useBreathing } from '../lib/useBreathing'
-import { gestationDays } from '../lib/carePlan'
 import {
-  EMPTY_PLAN, LONG_CONTRACTION_MS, currentSession, guidanceFor, statusFor, statsFor,
+  EMPTY_PLAN, currentSession, hasReached, statsFor,
   loadContractions, saveContractions, loadContractionPlan, savedPartner, refreshPartner,
   type Contraction, type LinkedPartner, type Rule,
 } from '../lib/contractions'
 
 const URGENT = ['water', 'bleeding', 'movement', 'preterm', 'long', 'feeling'] as const
 const DOUBLE_TAP_MS = 1000
+// Long enough to offer "I forgot to stop it".
+const FORGOTTEN_MS = 2 * 60_000
 
 function clock(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000))
@@ -34,10 +35,9 @@ export default function ContractionsScreen() {
   const router = useRouter()
   const { t } = useTranslation('contractions')
   const { t: tCommon } = useTranslation('common')
-  const { back: backIcon, forward } = useDirectionalIcon()
+  const { back: backIcon } = useDirectionalIcon()
   const [list, setList] = useState<Contraction[] | null>(null)
   const [plan, setPlan] = useState(EMPTY_PLAN)
-  const [days, setDays] = useState<number | null>(null)
   const [partner, setPartner] = useState<LinkedPartner | null>(null)
   const [now, setNow] = useState(Date.now())
   const [editing, setEditing] = useState<string | null>(null)
@@ -47,7 +47,6 @@ export default function ContractionsScreen() {
   useFocusEffect(useCallback(() => {
     loadContractions().then(setList)
     loadContractionPlan().then(setPlan)
-    gestationDays().then(setDays)
     savedPartner().then(setPartner).then(refreshPartner).then(setPartner)
     const timer = setInterval(() => setNow(Date.now()), 500)
     return () => clearInterval(timer)
@@ -58,13 +57,12 @@ export default function ContractionsScreen() {
 
   if (!list) return <SafeAreaView style={styles.container} />
 
-  const guidance = guidanceFor(plan, days)
-  const status = statusFor(list, guidance, now)
+  const reached = hasReached(list, plan.doctorRule, now)
   const stats = statsFor(list, now)
   const session = currentSession(list, now)
   const inSession = new Set(session.map(c => c.id))
   const earlier = list.filter(c => !inSession.has(c.id))
-  const runningLong = !!active && now - active.start > LONG_CONTRACTION_MS
+  const runningLong = !!active && now - active.start > FORGOTTEN_MS
   const time = (at: number) => new Date(at).toLocaleTimeString(getDateLocale(), { hour: '2-digit', minute: '2-digit' })
 
   function commit(next: Contraction[]) {
@@ -121,15 +119,14 @@ export default function ContractionsScreen() {
   }
 
   async function messagePartner() {
-    const lines = [t('message.start')]
+    const lines = [t(stats.count > 2 ? 'message.update' : 'message.start')]
     if (stats.averageGap !== null && stats.averageLength !== null) {
-      lines.push(t('message.pattern', { gap: approxMinutes(stats.averageGap), length: approxLength(stats.averageLength) }))
+      const n = `${stats.count} ${t('count', { count: stats.count })}`
+      lines.push(t('message.pattern', { n, gap: approxMinutes(stats.averageGap), length: approxLength(stats.averageLength) }))
     }
     if (stats.lastStart !== null) lines.push(t('message.last', { time: time(stats.lastStart) }))
-    if (advise) {
-      lines.push(t('message.help'))
-      if (plan.wardPhone) lines.push(t('wardNumber', { phone: plan.wardPhone }))
-    }
+    if (reached) lines.push(t('message.reached'))
+    if (reached && plan.wardPhone) lines.push(t('wardNumber', { phone: plan.wardPhone }))
     try {
       await Share.share({ message: lines.join('\n') })
     } catch (error) {
@@ -148,41 +145,14 @@ export default function ContractionsScreen() {
     return t('rule', { every: everyMin, last: lastSec === 60 ? t('minute') : t('seconds', { n: lastSec }), hours })
   }
 
-  function message(): { title: string; body: string; advise: boolean } {
-    const general = guidance.kind === 'rule' && guidance.source === 'general'
-    const rule = guidance.kind === 'rule' ? describe(guidance.rule) : ''
-    switch (status.kind) {
-      case 'urgent':
-        return status.reason === 'long'
-          ? { title: t('status.long.title'), body: t(runningLong ? 'status.longRunning.body' : 'status.long.body'), advise: true }
-          : { title: t('status.frequent.title'), body: t('status.frequent.body'), advise: true }
-      case 'firstSigns': {
-        const reason = guidance.kind === 'firstSigns' ? guidance.reason : 'condition'
-        return { title: t(`status.${reason}.title`), body: t(`status.${reason}.body`), advise: true }
-      }
-      case 'matched':
-        return { title: t('status.matched.title'), body: t(general ? 'status.matchedGeneral.body' : 'status.matched.body', { rule }), advise: true }
-      case 'tracking':
-        return { title: t('status.tracking.title'), body: t(general ? 'status.trackingGeneral.body' : 'status.tracking.body', { rule }), advise: false }
-      case 'empty':
-        return {
-          title: t('status.empty.title'),
-          body: guidance.kind === 'firstSigns' ? t(guidance.reason === 'preterm' ? 'beforePreterm' : 'beforeCondition') : t('status.empty.body'),
-          advise: false,
-        }
-    }
-  }
-
-  // The partner is offered as company and help, never instead of the care team.
   function suggest(): string | null {
-    if (status.kind === 'empty') return null
-    if (!partner) return advise ? t('suggestAmbulance') : null
-    if (partner.name) return t(advise ? 'suggestPartnerHelp' : 'suggestPartner', { name: partner.name })
-    return t(advise ? 'suggestPartnerHelpUnnamed' : 'suggestPartnerUnnamed')
+    if (!partner || !session.length) return null
+    if (partner.name) return t(reached ? 'suggestUpdate' : 'suggestPartner', { name: partner.name })
+    return t(reached ? 'suggestUpdateUnnamed' : 'suggestPartnerUnnamed')
   }
 
-  const { title, body, advise } = message()
   const suggestion = suggest()
+  const hasInstructions = !!plan.doctorNotes || !!plan.doctorRule
   const messageLabel = partner?.name
     ? t('messageName', { name: partner.name, to: (/^[\u0590-\u05FF]/.test(partner.name) ? 'ל' : 'ל-') + partner.name })
     : t('messagePartner')
@@ -233,11 +203,37 @@ export default function ContractionsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <View style={[styles.status, advise && styles.statusAdvise]} accessibilityLiveRegion="polite">
-          <Text style={styles.statusTitle}>{title}</Text>
-          <Text style={styles.statusBody}>{body}</Text>
+        <View style={[styles.status, reached && styles.statusReached]} accessibilityLiveRegion="polite">
+          {reached && <Text style={styles.statusTitle}>{t('reachedTitle')}</Text>}
+          {session.length > 0 ? (
+            <>
+              <Text style={styles.statusLabel}>{t('lastHour')}</Text>
+              <View style={styles.stats}>
+                <Stat label={t('count', { count: stats.count })} value={String(stats.count)} />
+                <Stat label={t('averageGap')} value={value(stats.averageGap)} />
+                <Stat label={t('averageLength')} value={value(stats.averageLength)} />
+              </View>
+            </>
+          ) : (
+            <>
+              <Text style={styles.statusTitle}>{t('emptyTitle')}</Text>
+              <Text style={styles.statusBody}>{t('emptyBody')}</Text>
+            </>
+          )}
           {suggestion && <Text style={styles.statusBody}>{suggestion}</Text>}
-          {advise && !!plan.wardPhone && <Text style={styles.statusPhone} selectable>{t('wardNumber', { phone: plan.wardPhone })}</Text>}
+        </View>
+
+        <View style={styles.doctor}>
+          <Text style={styles.statusLabel}>{t('doctorSaid')}</Text>
+          {!!plan.doctorNotes && <Text style={styles.doctorNotes}>{plan.doctorNotes}</Text>}
+          {!plan.doctorNotes && plan.doctorRule && <Text style={styles.doctorNotes}>{t('doctorNumbers', { rule: describe(plan.doctorRule) })}</Text>}
+          <Text style={styles.statusBody}>{t(hasInstructions ? 'follow' : 'askDoctor')}</Text>
+          {!!plan.wardPhone && <Text style={styles.statusPhone} selectable>{t('wardNumber', { phone: plan.wardPhone })}</Text>}
+          {!hasInstructions && (
+            <TouchableOpacity style={[styles.textBtn, styles.startAligned]} accessibilityRole="button" onPress={() => router.push('/contraction-plan')}>
+              <Text style={styles.textBtnLabel}>{t('addInstructions')}</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         <View style={styles.buttonArea}>
@@ -277,30 +273,6 @@ export default function ContractionsScreen() {
           </View>
         )}
 
-        <View style={styles.stats}>
-          <Stat label={t('lastLength')} value={value(stats.lastLength)} />
-          <Stat label={t('averageLength')} value={value(stats.averageLength)} />
-          <Stat label={t('averageGap')} value={value(stats.averageGap)} />
-        </View>
-        <Text style={styles.statsNote}>{t('lastHour')}</Text>
-
-        {plan.firstBirth === null && !plan.doctorRule && (
-          <TouchableOpacity style={styles.setUp} activeOpacity={0.8} onPress={() => router.push('/contraction-plan')}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.setUpTitle}>{t('setUpTitle')}</Text>
-              <Text style={styles.setUpBody}>{t('setUpBody')}</Text>
-            </View>
-            <Ionicons name={forward} size={20} color={colors.textSecondary} />
-          </TouchableOpacity>
-        )}
-
-        {!!plan.doctorNotes && (
-          <View style={styles.notes}>
-            <Text style={styles.sectionTitle}>{t('plan.notes')}</Text>
-            <Text style={styles.notesText}>{plan.doctorNotes}</Text>
-          </View>
-        )}
-
         {session.length > 0 && <Text style={styles.sectionTitle}>{t('history')}</Text>}
         {rows(session)}
         {earlier.length > 0 && <Text style={styles.sectionTitle}>{t('earlier')}</Text>}
@@ -321,7 +293,7 @@ export default function ContractionsScreen() {
 
       <View style={styles.footer}>
         <TouchableOpacity style={styles.whenBtn} activeOpacity={0.8} onPress={() => setShowWhen(true)} accessibilityRole="button">
-          <Text style={styles.whenBtnText}>{t('whenToGo')}</Text>
+          <Text style={styles.whenBtnText}>{t('dontWait')}</Text>
         </TouchableOpacity>
         {partner && (
           <TouchableOpacity style={styles.messageBtn} activeOpacity={0.85} onPress={messagePartner} accessibilityRole="button" accessibilityLabel={messageLabel}>
@@ -386,17 +358,21 @@ const styles = StyleSheet.create({
   headerTitle: { fontFamily: fonts.headline, fontSize: 17, color: colors.textPrimary },
   scroll:      { paddingHorizontal: spacing.md, paddingBottom: spacing.lg },
 
-  status:          { backgroundColor: colors.lavender, borderRadius: radius.lg, padding: 16 },
-  statusAdvise:    { backgroundColor: colors.peach },
-  statusTitle:     { fontFamily: fonts.headline, fontSize: 18, color: colors.textPrimary },
+  status:          { backgroundColor: colors.lavender, borderRadius: radius.lg, padding: 16, gap: 4 },
+  statusTitle:     { fontFamily: fonts.headline, fontSize: 18, lineHeight: 25, color: colors.textPrimary },
+  statusReached:   { backgroundColor: colors.peach },
+  statusLabel:     { fontSize: 13, fontWeight: '700', color: colors.textPrimary },
+  doctor:          { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 16, marginTop: spacing.sm },
+  doctorNotes:     { fontSize: 16, color: colors.textPrimary, lineHeight: 23, marginTop: 4 },
+  startAligned:    { alignSelf: 'flex-start', paddingHorizontal: 0 },
   statusBody:      { fontSize: 14, color: colors.textPrimary, lineHeight: 20, marginTop: 4 },
   statusPhone:     { fontSize: 15, fontWeight: '700', color: colors.textPrimary, marginTop: spacing.xs },
 
-  button:           { width: 216, height: 216, borderRadius: 108, alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.primaryLight },
-  buttonArea:       { alignSelf: 'center', marginTop: spacing.md },
-  ring:             { position: 'absolute', width: 216, height: 216, borderRadius: 108, backgroundColor: colors.peachDeep },
+  button:           { width: 188, height: 188, borderRadius: 94, alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.primaryLight },
+  buttonArea:       { alignSelf: 'center', marginTop: 20 },
+  ring:             { position: 'absolute', width: 188, height: 188, borderRadius: 94, backgroundColor: colors.peachDeep },
   buttonActive:     { backgroundColor: colors.textPrimary },
-  buttonClock:      { fontFamily: fonts.headlineBold, fontSize: 52, lineHeight: 72, color: '#fff', fontVariant: ['tabular-nums'] },
+  buttonClock:      { fontFamily: fonts.headlineBold, fontSize: 46, lineHeight: 62, color: '#fff', fontVariant: ['tabular-nums'] },
   buttonText:       { fontSize: 15, fontWeight: '700', color: colors.textPrimary, textAlign: 'center', paddingHorizontal: spacing.md },
   buttonTextActive: { color: '#fff' },
 
@@ -406,17 +382,11 @@ const styles = StyleSheet.create({
   sinceLabel:    { fontSize: 13, color: colors.textSecondary, textAlign: 'center' },
   sinceClock:    { fontFamily: fonts.headline, fontSize: 26, lineHeight: 38, color: colors.textPrimary, fontVariant: ['tabular-nums'], textAlign: 'center' },
 
-  stats:     { flexDirection: 'row', gap: spacing.xs },
-  stat:      { flex: 1, alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingVertical: spacing.sm, paddingHorizontal: 4 },
-  statValue: { fontFamily: fonts.headline, fontSize: 19, lineHeight: 28, color: colors.textPrimary, fontVariant: ['tabular-nums'], textAlign: 'center' },
-  statLabel: { fontSize: 12, color: colors.textSecondary, textAlign: 'center' },
-  statsNote: { fontSize: 12, color: colors.textSecondary, textAlign: 'center', marginTop: 6 },
+  stats:     { flexDirection: 'row', gap: spacing.xs, marginTop: 4 },
+  stat:      { flex: 1 },
+  statValue: { fontFamily: fonts.headline, fontSize: 26, lineHeight: 38, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  statLabel: { fontSize: 12.5, color: colors.textPrimary },
 
-  setUp:      { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: colors.peach, borderRadius: radius.lg, padding: 16, marginTop: spacing.md },
-  setUpTitle: { fontFamily: fonts.headline, fontSize: 15, color: colors.textPrimary },
-  setUpBody:  { fontSize: 13, color: colors.textPrimary, lineHeight: 18, marginTop: 2 },
-  notes:      { marginTop: spacing.xs },
-  notesText:  { fontSize: 14, color: colors.textPrimary, lineHeight: 20 },
 
   sectionTitle: { fontFamily: fonts.headline, fontSize: 15, color: colors.textPrimary, marginTop: spacing.md, marginBottom: 4 },
   row:       { borderBottomWidth: 1, borderBottomColor: colors.border },
