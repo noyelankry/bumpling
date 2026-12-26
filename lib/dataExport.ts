@@ -6,6 +6,7 @@ import { Platform } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
 import * as Sharing from 'expo-sharing'
 import { supabase } from './supabase'
+import { currentUserId } from './session'
 import { loadContractions, loadContractionPlan } from './contractions'
 
 const TABLES = [
@@ -25,8 +26,7 @@ export type ExportResult = { ok: boolean; message?: string }
 
 export async function exportMyData(): Promise<ExportResult> {
   try {
-    const { data: claims } = await supabase.auth.getClaims()
-    const userId = claims?.claims?.sub
+    const userId = await currentUserId()
     if (!userId) return { ok: false, message: 'not-signed-in' }
 
     const results = await Promise.all(

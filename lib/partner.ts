@@ -1,5 +1,6 @@
 // Partner contact info, used to address the "share with partner" email draft on an appointment.
 import { supabase } from './supabase'
+import { currentUserId } from './session'
 
 export type Partner = { name: string; email: string }
 
@@ -11,8 +12,7 @@ const EMPTY_PARTNER: Partner = { name: '', email: '' }
 let partnerCache: { userId: string; data: Partner } | null = null
 
 export async function loadPartner(): Promise<Partner> {
-  const { data: claims } = await supabase.auth.getClaims()
-  const userId = claims?.claims?.sub
+  const userId = await currentUserId()
   if (!userId) return EMPTY_PARTNER
   if (partnerCache?.userId === userId) return partnerCache.data
   const { data } = await supabase.from('partner_contacts').select('name,email').maybeSingle()
@@ -22,8 +22,7 @@ export async function loadPartner(): Promise<Partner> {
 }
 
 export async function savePartner(partner: Partner): Promise<void> {
-  const { data } = await supabase.auth.getClaims()
-  const userId = data?.claims?.sub
+  const userId = await currentUserId()
   if (!userId) return
   await supabase.from('partner_contacts').upsert({ user_id: userId, ...partner })
   partnerCache = { userId, data: partner }

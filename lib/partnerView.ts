@@ -6,6 +6,7 @@
 // migration 20261019120554) enforces this regardless of what gets queried
 // here; this just narrows the query to match.
 import { supabase } from './supabase'
+import { currentUserId } from './session'
 import type { EntryKind } from './brainDump'
 
 export type SharedNote = { id: string; text: string; createdAt: string; kind: EntryKind }
@@ -21,8 +22,7 @@ export async function loadSharedNotes(): Promise<SharedNote[]> {
 
 /** Name of the pregnant user a partner is connected to, for display on their own Profile screen. */
 export async function loadConnectedMomName(): Promise<string | null> {
-  const { data: claims } = await supabase.auth.getClaims()
-  const userId = claims?.claims?.sub
+  const userId = await currentUserId()
   if (!userId) return null
 
   const { data: membership } = await supabase

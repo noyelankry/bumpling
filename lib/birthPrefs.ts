@@ -1,6 +1,7 @@
 // Birth-preferences guided flow: one question per topic, answered at the
 // user's own pace, rendered into a shareable PDF birth plan at the end.
 import { supabase } from './supabase'
+import { currentUserId } from './session'
 import { currentPregnancyId } from './carePlan'
 
 export type TopicId =
@@ -168,8 +169,7 @@ export async function loadBirthPrefs(): Promise<BirthPrefsData> {
 async function saveBirthPrefs(data: BirthPrefsData): Promise<void> {
   const pregnancyId = await currentPregnancyId()
   if (!pregnancyId) return
-  const { data: claims } = await supabase.auth.getClaims()
-  const userId = claims?.claims?.sub
+  const userId = await currentUserId()
   if (!userId) return
   await supabase.from('birth_preferences').upsert({
     pregnancy_id: pregnancyId,

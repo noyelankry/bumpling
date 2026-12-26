@@ -1,6 +1,7 @@
 // Shared brain-dump storage: free-form notes and doctor questions,
 // optionally enriched with details/tags/an appointment link.
 import { supabase } from './supabase'
+import { currentUserId } from './session'
 import i18next from './i18n'
 import { getDateLocale } from './i18n/dateLocale'
 
@@ -27,11 +28,6 @@ export const SUGGESTED_TAGS = ['sleep', 'energy', 'symptoms', 'nutrition']
 /** "Ask doctor" entries get their own filter; everything else (including cravings) is "Personal". */
 export function filterGroupOf(kind: EntryKind): Filter {
   return kind === 'doctor' ? 'doctor' : 'personal'
-}
-
-async function currentUserId(): Promise<string | null> {
-  const { data } = await supabase.auth.getClaims()
-  return data?.claims?.sub ?? null
 }
 
 function fromRow(row: Record<string, any>): Entry {

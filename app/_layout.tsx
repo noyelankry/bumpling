@@ -6,7 +6,7 @@ import { useFonts as usePoppinsFonts, Poppins_600SemiBold } from '@expo-google-f
 import { useFonts as useDMSansFonts, DMSans_400Regular } from '@expo-google-fonts/dm-sans'
 import { useFonts as useNotoSansHebrewFonts, NotoSansHebrew_400Regular, NotoSansHebrew_600SemiBold, NotoSansHebrew_700Bold } from '@expo-google-fonts/noto-sans-hebrew'
 import { supabase } from '../lib/supabase'
-import { currentUserId, forgetLastUser } from '../lib/session'
+import { currentUserId, forgetLastUser, verifySession } from '../lib/session'
 import { DEV_BYPASS_KEY, allowDevBypass } from '../lib/devBypass'
 import { hasLMP, hasCompletedCatchUp, hasCompletedBooked } from '../lib/carePlan'
 import { isPartner, PARTNER_REDEEM_FLAG } from '../lib/partnerInvite'
@@ -61,10 +61,18 @@ export default function RootLayout() {
   const segments = useSegments()
 
   useEffect(() => {
-    currentUserId().then(setUserId)
+    currentUserId().then(id => {
+      setUserId(id)
+      if (id) verifySession()
+    })
 
     const { data: listener } = supabase.auth.onAuthStateChange(async event => {
-      if (event === 'SIGNED_OUT') await forgetLastUser()
+      if (event === 'SIGNED_OUT') {
+        // First, so a routing check still running for the old account is cancelled.
+        setUserId(null)
+        await forgetLastUser()
+        return
+      }
       setUserId(await currentUserId())
     })
 
@@ -154,7 +162,8 @@ export default function RootLayout() {
         return
       }
 
-      if (onboardingSeen && !inAuth) {
+      // The other (auth) screens are setup steps that need an account.
+      if (onboardingSeen && path !== '(auth)/login' && path !== '(auth)/onboarding') {
         router.replace('/(auth)/login')
       }
     })()

@@ -1,15 +1,16 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native'
 import { Text } from '../../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
-import { useRouter, useFocusEffect } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { BabyMark } from '../../components/illustrations'
 import { ItemIcon } from '../../components/ItemIcon'
 import { formatDate, formatDateRange, formatWeekday, gestationalAge, nextUp } from '../../lib/pregnancy'
-import { TODAY, DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, computeCareItems, getItemTitle, currentRole, type CareItemWithCustom } from '../../lib/carePlan'
+import { TODAY, computeCareItems, getItemTitle } from '../../lib/carePlan'
+import { useCarePlan } from '../../lib/useCarePlan'
 import { useAutoScrollEnabled } from '../../lib/useAutoScrollEnabled'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
@@ -61,24 +62,8 @@ export default function PlanScreen() {
   const { mirrorStyles } = useLanguage()
   const { forward } = useDirectionalIcon()
   const autoScroll = useAutoScrollEnabled()
-  const [items, setItems] = useState<CareItemWithCustom[]>(DEFAULT_CARE_ITEMS)
-  const [lmp, setLmp] = useState<Date>(TODAY)
-  const [isPartnerView, setIsPartnerView] = useState(false)
-  // Gates the data-dependent content below so a fresh mount never flashes
-  // DEFAULT_CARE_ITEMS (an unscheduled, generic template) before the real,
-  // possibly-already-scheduled data loads — stays true after the first
-  // load, so a cached refocus just updates content in place, no re-flash.
-  const [loaded, setLoaded] = useState(false)
+  const { items, lmp, isPartnerView, hasPregnancy, hasItems } = useCarePlan()
   const age = useMemo(() => gestationalAge(lmp, TODAY), [lmp])
-
-  useFocusEffect(useCallback(() => {
-    Promise.all([loadCareItems(), loadLMP(), currentRole()]).then(([careItems, lmpDate, role]) => {
-      setItems(careItems)
-      setLmp(lmpDate)
-      setIsPartnerView(role === 'partner')
-      setLoaded(true)
-    })
-  }, []))
 
   const computed = useMemo(() => computeCareItems(items, lmp, TODAY), [items, lmp])
 
@@ -203,7 +188,7 @@ export default function PlanScreen() {
         <Text style={styles.title}>{t('title')}</Text>
         <Text style={styles.subtitle}>{t('subtitle')}</Text>
 
-        {!loaded ? (
+        {!(hasPregnancy && hasItems) ? (
           <View style={styles.loadingState}>
             <ActivityIndicator color={colors.primary} />
           </View>

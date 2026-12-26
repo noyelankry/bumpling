@@ -1,12 +1,12 @@
 // Mom's own phone number, used on the printable birth plan so the hospital can reach her.
 import { supabase } from './supabase'
+import { currentUserId } from './session'
 
 // Keyed by user id, not just a blind cache — see profileData.ts for why.
 let phoneCache: { userId: string; phone: string } | null = null
 
 export async function loadMomPhone(): Promise<string> {
-  const { data: claims } = await supabase.auth.getClaims()
-  const userId = claims?.claims?.sub
+  const userId = await currentUserId()
   if (!userId) return ''
   if (phoneCache?.userId === userId) return phoneCache.phone
   const { data } = await supabase.from('mom_contacts').select('phone').maybeSingle()
@@ -16,8 +16,7 @@ export async function loadMomPhone(): Promise<string> {
 }
 
 export async function saveMomPhone(phone: string): Promise<void> {
-  const { data } = await supabase.auth.getClaims()
-  const userId = data?.claims?.sub
+  const userId = await currentUserId()
   if (!userId) return
   await supabase.from('mom_contacts').upsert({ user_id: userId, phone })
   phoneCache = { userId, phone }

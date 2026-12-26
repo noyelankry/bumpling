@@ -5,12 +5,12 @@
 // resulting public URL onto profiles.avatar_url.
 import * as ImagePicker from 'expo-image-picker'
 import { supabase } from './supabase'
+import { currentUserId } from './session'
 
 export type UploadAvatarResult = { ok: boolean; avatarUrl?: string; message?: string }
 
 export async function uploadAvatar(): Promise<UploadAvatarResult> {
-  const { data: claims } = await supabase.auth.getClaims()
-  const userId = claims?.claims?.sub
+  const userId = await currentUserId()
   if (!userId) return { ok: false }
 
   const result = await ImagePicker.launchImageLibraryAsync({

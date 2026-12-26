@@ -1,6 +1,7 @@
 // profiles row (full_name/username) — read by Profile and the birth-plan
 // summary screen. Session-only cache, same pattern as carePlan/partner/momContact.
 import { supabase } from './supabase'
+import { currentUserId } from './session'
 
 export type ProfileData = { full_name: string; username: string; avatar_url: string | null }
 
@@ -14,8 +15,7 @@ const EMPTY: ProfileData = { full_name: '', username: '', avatar_url: null }
 let profileCache: { userId: string; data: ProfileData } | null = null
 
 export async function loadProfile(): Promise<ProfileData> {
-  const { data: claims } = await supabase.auth.getClaims()
-  const userId = claims?.claims?.sub
+  const userId = await currentUserId()
   if (!userId) return EMPTY
   if (profileCache?.userId === userId) return profileCache.data
   const { data } = await supabase.from('profiles').select('full_name,username,avatar_url').eq('id', userId).maybeSingle()
@@ -25,8 +25,7 @@ export async function loadProfile(): Promise<ProfileData> {
 }
 
 export async function setCachedProfile(profile: ProfileData): Promise<void> {
-  const { data: claims } = await supabase.auth.getClaims()
-  const userId = claims?.claims?.sub
+  const userId = await currentUserId()
   if (!userId) return
   profileCache = { userId, data: profile }
 }

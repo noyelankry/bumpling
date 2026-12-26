@@ -15,7 +15,7 @@ import { useLanguage } from '../../lib/i18n/LanguageProvider'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useViewportSize } from '../../components/DesktopWebFrame'
 import { ONBOARDING_KEY } from '../../lib/onboarding'
-import { supabase } from '../../lib/supabase'
+import { currentUserId } from '../../lib/session'
 
 function getSlides(t: TFunction<'onboarding'>) {
   return [
@@ -179,8 +179,7 @@ export default function OnboardingScreen() {
 
   async function finishOnboarding() {
     await AsyncStorage.setItem(ONBOARDING_KEY, 'true')
-    const { data } = await supabase.auth.getClaims()
-    router.replace(data?.claims ? '/(tabs)' : '/(auth)/login')
+    router.replace((await currentUserId()) ? '/(tabs)' : '/(auth)/login')
   }
 
   function goNext() {

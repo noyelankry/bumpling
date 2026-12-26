@@ -12,8 +12,8 @@ import { gestationalAge, formatDate, nextUp } from '../../lib/pregnancy'
 import { getDateLocale } from '../../lib/i18n/dateLocale'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
-import { TODAY, loadCareItems, loadLMP, computeCareItems, getItemTitle, currentRole, type CareItemWithCustom } from '../../lib/carePlan'
-import { orWhenOffline } from '../../lib/session'
+import { TODAY, computeCareItems, getItemTitle, currentRole } from '../../lib/carePlan'
+import { useCarePlan } from '../../lib/useCarePlan'
 import { useAutoScrollEnabled } from '../../lib/useAutoScrollEnabled'
 import { type Entry, loadEntries, formatRelativeTime } from '../../lib/brainDump'
 import { syncShare, useSharedContractions } from '../../lib/contractionShare'
@@ -27,13 +27,8 @@ export default function HomeScreen() {
   const { t: tBump } = useTranslation('bumpPhotos')
   const { isRTL, mirrorStyles, language } = useLanguage()
   const { forward } = useDirectionalIcon()
-  const [items, setItems] = useState<CareItemWithCustom[]>([])
-  const [lmp, setLmp] = useState<Date>(TODAY)
+  const { items, lmp, isPartnerView, hasPregnancy } = useCarePlan()
   const [brainDumpEntries, setBrainDumpEntries] = useState<Entry[]>([])
-  const [isPartnerView, setIsPartnerView] = useState(false)
-  // See plan.tsx for why: avoids flashing placeholder (0-week, empty) state
-  // before the real data loads, on a fresh mount.
-  const [loaded, setLoaded] = useState(false)
   const [bumpWanted, setBumpWanted] = useState<boolean | null>(false)
   const [lastBump, setLastBump] = useState<BumpPhoto | null>(null)
   const { shared } = useSharedContractions(isPartnerView)
@@ -43,16 +38,10 @@ export default function HomeScreen() {
   const weeklyFact = getWeeklyFact(age.weeks, language)
 
   useFocusEffect(useCallback(() => {
-    const pregnancy = Promise.all([loadLMP(), currentRole()]).then(([lmpDate, role]) => {
-      setLmp(lmpDate)
-      setIsPartnerView(role === 'partner')
-      if (role !== 'partner') syncShare()
-    })
+    currentRole().then(role => { if (role !== 'partner') syncShare() })
     loadBumpSettings().then(s => setBumpWanted(s.wanted))
     loadBumpPhotos().then(all => setLastBump(all[all.length - 1] ?? null))
-    const lists = Promise.all([loadCareItems().then(setItems), loadEntries().then(setBrainDumpEntries)])
-    // Lists fill in late on a bad connection rather than holding up the contraction timer.
-    Promise.all([pregnancy, orWhenOffline(lists, null, 1500)]).then(() => setLoaded(true))
+    loadEntries().then(setBrainDumpEntries)
   }, []))
 
   const computed = computeCareItems(items, lmp, TODAY)
@@ -86,7 +75,7 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {!loaded ? (
+        {!hasPregnancy ? (
           <View style={styles.loadingState}>
             <ActivityIndicator color={colors.primary} />
           </View>

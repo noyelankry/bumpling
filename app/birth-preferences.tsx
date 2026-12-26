@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { View, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native'
 import { Text } from '../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { goBack } from '../lib/navigation'
+import { orWhenOffline } from '../lib/session'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
 import {
@@ -37,6 +38,7 @@ export default function BirthPreferencesScreen() {
   const [editingContactId, setEditingContactId] = useState<string | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [draft, setDraft] = useState(EMPTY_DRAFT)
+  const closing = useRef(false)
 
   useEffect(() => {
     loadBirthPrefs().then(loadedPrefs => {
@@ -85,6 +87,17 @@ export default function BirthPreferencesScreen() {
     else goToStep(step + 1, current)
   }
 
+  /** Leaves from any question, keeping whatever is on screen. */
+  async function close() {
+    if (closing.current) return
+    closing.current = true
+    const saving = isContacts
+      ? saveSupportContacts(prefs, contactsWithDraft())
+      : pending ? saveBirthPrefAnswer(prefs, topic.id, pending) : null
+    if (saving) await orWhenOffline<unknown>(saving, null, 2000).catch(() => {})
+    goBack(router, '/prepare-for-birth')
+  }
+
   function askDoctorLater() {
     if (isLast) router.replace('/birth-preferences-summary')
     else goToStep(step + 1, prefs)
@@ -106,13 +119,17 @@ export default function BirthPreferencesScreen() {
     setContacts(prev => prev.filter(c => c.id !== id))
   }
 
+  function contactsWithDraft(): SupportContact[] {
+    if (!formOpen || !draft.name.trim()) return contacts
+    const filled = { ...draft, name: draft.name.trim(), phone: draft.phone.trim() }
+    return editingContactId
+      ? contacts.map(c => c.id === editingContactId ? { ...c, ...filled } : c)
+      : [...contacts, { id: `contact-${Date.now()}`, ...filled }]
+  }
+
   function saveDraft() {
     if (!draft.name.trim()) return
-    if (editingContactId) {
-      setContacts(prev => prev.map(c => c.id === editingContactId ? { ...c, ...draft, name: draft.name.trim(), phone: draft.phone.trim() } : c))
-    } else {
-      setContacts(prev => [...prev, { id: `contact-${Date.now()}`, name: draft.name.trim(), relationship: draft.relationship, phone: draft.phone.trim() }])
-    }
+    setContacts(contactsWithDraft())
     setFormOpen(false)
     setEditingContactId(null)
     setDraft(EMPTY_DRAFT)
@@ -130,7 +147,9 @@ export default function BirthPreferencesScreen() {
           <Text style={styles.headerTitle}>{t('title')}</Text>
           <Text style={styles.headerSub}>{t('topicOf', { current: step + 1, total: TOPICS.length })}</Text>
         </View>
-        <View style={{ width: 26 }} />
+        <TouchableOpacity onPress={close} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('saveAndClose')}>
+          <Ionicons name="close" size={26} color={colors.textPrimary} />
+        </TouchableOpacity>
       </View>
 
       <View style={styles.progressRow}>

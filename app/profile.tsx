@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { View, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert, Platform, ActivityIndicator, Share, Image } from 'react-native'
+import { View, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert, Keyboard, Platform, ActivityIndicator, Share, Image } from 'react-native'
 import { Text } from '../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useFocusEffect, useRouter } from 'expo-router'
@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { BabyMark } from '../components/illustrations'
 import { supabase } from '../lib/supabase'
+import { currentUserId } from '../lib/session'
 import { clearCarePlanData, loadLMP, currentRole } from '../lib/carePlan'
 import { loadConnectedMomName } from '../lib/partnerView'
 import { gestationalAge, formatDate } from '../lib/pregnancy'
@@ -145,13 +146,13 @@ export default function ProfileScreen() {
     }
     await savePartner(partner)
     await saveMomPhone(joinPhone(phoneCountry, phoneNumber))
-    const { data } = await supabase.auth.getClaims()
-    if (data?.claims) {
+    const userId = await currentUserId()
+    if (userId) {
       const { error } = await supabase.from('profiles').update({
         full_name:  form.full_name || null,
         username:   form.username || null,
         updated_at: new Date().toISOString(),
-      }).eq('id', data.claims.sub)
+      }).eq('id', userId)
       if (error) { setSaving(false); showAlert(t('error'), error.message); return }
       await setCachedProfile({ ...form, avatar_url: avatarUrl })
     }
@@ -160,6 +161,7 @@ export default function ProfileScreen() {
   }
 
   function confirmSave() {
+    Keyboard.dismiss()
     if (!(partnerConnected && partnerEmailDirty)) { save(); return }
     if (Platform.OS === 'web') {
       if (window.confirm(t('partnerUnlinkConfirmWeb'))) save()
@@ -275,13 +277,38 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.blobBottomLeft} pointerEvents="none" />
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.backBtn} onPress={back} hitSlop={8} accessibilityLabel={tCommon('back')}>
-            <Ionicons name={backIcon} size={22} color={colors.textPrimary} />
+      <View style={styles.header}>
+        <View style={styles.headerSide}>
+          <TouchableOpacity style={styles.backBtn} onPress={back} hitSlop={8} accessibilityRole="button" accessibilityLabel={tCommon('back')}>
+            <Ionicons name={backIcon} size={26} color={colors.textPrimary} />
           </TouchableOpacity>
         </View>
+        <Text style={styles.headerTitle} accessibilityRole="header">{t('title')}</Text>
+        <View style={[styles.headerSide, styles.headerEnd]}>
+          {isDirty && (
+            <TouchableOpacity
+              style={[styles.saveBtn, !canSave && styles.saveBtnDisabled]}
+              onPress={confirmSave}
+              disabled={saving || !canSave}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={t('saveChanges')}
+            >
+              {saving
+                ? <ActivityIndicator color="#fff" size="small" />
+                : <Text style={styles.saveBtnText}>{tCommon('save')}</Text>}
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
+      >
 
         <View style={styles.heroWrap}>
           <View style={styles.avatar}>
@@ -425,15 +452,6 @@ export default function ProfileScreen() {
           </>
         )}
 
-        {isDirty && (
-          <TouchableOpacity style={[styles.saveBtn, !canSave && styles.saveBtnDisabled]} onPress={confirmSave} disabled={saving || !canSave}>
-            {saving
-              ? <ActivityIndicator color="#fff" />
-              : <Text style={styles.saveBtnText}>{t('saveChanges')}</Text>
-            }
-          </TouchableOpacity>
-        )}
-
         <Text style={styles.sectionLabel}>{t('language')}</Text>
         <View style={styles.languageRow}>
           {(['en', 'he'] as Language[]).map(lang => (
@@ -519,8 +537,11 @@ const styles = StyleSheet.create({
   blobBottomLeft: { position: 'absolute', bottom: 50, left: -160, width: 300, height: 300, borderRadius: 150, backgroundColor: colors.lavender, opacity: 0.3 },
   scroll: { paddingHorizontal: spacing.md, paddingBottom: 56 },
 
-  header:  { flexDirection: 'row', alignItems: 'center', marginHorizontal: -spacing.xs, paddingTop: spacing.xs },
-  backBtn: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  header:      { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: spacing.xs, backgroundColor: colors.background, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  headerSide:  { width: 96, alignItems: 'flex-start' },
+  headerEnd:   { alignItems: 'flex-end' },
+  headerTitle: { flex: 1, textAlign: 'center', fontFamily: fonts.headline, fontSize: 17, color: colors.textPrimary },
+  backBtn:     { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 
   heroWrap:    { alignItems: 'center', marginTop: spacing.md, marginBottom: spacing.lg },
   avatar:      { width: 92, height: 92, borderRadius: 46, backgroundColor: colors.peach, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm, overflow: 'hidden' },
@@ -548,7 +569,7 @@ const styles = StyleSheet.create({
   phoneInput:  { flex: 1 },
   fieldError:  { fontSize: 12, color: colors.urgent, marginTop: 4 },
 
-  saveBtn:     { backgroundColor: colors.textPrimary, borderRadius: radius.pill, paddingVertical: 14, alignItems: 'center', marginTop: spacing.md },
+  saveBtn:     { minHeight: 36, minWidth: 68, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: colors.textPrimary, alignItems: 'center', justifyContent: 'center' },
   saveBtnDisabled: { opacity: 0.5 },
   saveBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   inviteBtn:   { borderWidth: 1.5, borderColor: colors.primary, borderRadius: radius.pill, paddingVertical: 13, alignItems: 'center', marginTop: spacing.sm },

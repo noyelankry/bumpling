@@ -2,7 +2,7 @@
 // Appointment Detail and Add Item so every screen sees the same state.
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { supabase } from './supabase'
-import { currentUserId, orWhenOffline } from './session'
+import { currentUserId, lastUserId, orWhenOffline } from './session'
 import { addDays, computeCareItems, type CareItem } from './pregnancy'
 import i18next from './i18n'
 
@@ -79,13 +79,19 @@ type PregnancyRow = { id: string; lmp_date: string; catchup_done: boolean; booke
 let pregnancyCache: { userId: string; row: PregnancyRow } | null = null
 let careItemsCache: { pregnancyId: string; items: CareItemWithCustom[] } | null = null
 
+// Screens opening together share one request; dropped on any write so an older answer can't fill the cache.
+let pregnancyRequest: { userId: string; result: Promise<PregnancyRow | null> } | null = null
+let careItemsRequest: { pregnancyId: string; result: Promise<CareItemWithCustom[]> } | null = null
+
 async function invalidateCache() {
   pregnancyCache = null
-  careItemsCache = null
-  await AsyncStorage.removeItem(PREGNANCY_KEY)
+  pregnancyRequest = null
+  invalidateCareItemsCache()
+  await Promise.all([AsyncStorage.removeItem(PREGNANCY_KEY), AsyncStorage.removeItem(CARE_ITEMS_KEY)])
 }
 
 const PREGNANCY_KEY = 'bumpling_last_pregnancy'
+const CARE_ITEMS_KEY = 'bumpling_last_care_items'
 
 // Does NOT create a pregnancy row — only saveLMP does that (the real
 // onboarding moment). Resolves to the user's own pregnancy if they're an
@@ -112,13 +118,18 @@ async function savedPregnancy(userId: string): Promise<PregnancyRow | null> {
   return saved?.userId === userId ? saved.row : null
 }
 
-async function fetchPregnancy(userId: string, retry: boolean): Promise<PregnancyRow | null> {
-  const row = await queryPregnancy(userId, retry)
-  if (row) {
-    pregnancyCache = { userId, row }
-    await AsyncStorage.setItem(PREGNANCY_KEY, JSON.stringify({ userId, row }))
-  }
-  return row
+function fetchPregnancy(userId: string, retry: boolean): Promise<PregnancyRow | null> {
+  if (pregnancyRequest?.userId === userId) return pregnancyRequest.result
+  const request = { userId, result: queryPregnancy(userId, retry) }
+  pregnancyRequest = request
+  request.result = request.result.then(async row => {
+    if (row && pregnancyRequest === request) {
+      pregnancyCache = { userId, row }
+      await AsyncStorage.setItem(PREGNANCY_KEY, JSON.stringify({ userId, row }))
+    }
+    return row
+  }).finally(() => { if (pregnancyRequest === request) pregnancyRequest = null })
+  return request.result
 }
 
 async function queryPregnancy(userId: string, retry: boolean): Promise<PregnancyRow | null> {
@@ -206,7 +217,7 @@ async function persistOne(id: string, items: CareItemWithCustom[]): Promise<void
   const userId = await currentUserId()
   if (!item || !pregnancy || !userId) return
   await supabase.from('care_items').upsert(toRow(pregnancy.id, userId, item))
-  careItemsCache = null
+  invalidateCareItemsCache()
 }
 
 async function persistMany(ids: string[], items: CareItemWithCustom[]): Promise<void> {
@@ -215,24 +226,51 @@ async function persistMany(ids: string[], items: CareItemWithCustom[]): Promise<
   if (!pregnancy || !userId) return
   const rows = items.filter(i => ids.includes(i.id)).map(i => toRow(pregnancy.id, userId, i))
   if (rows.length) await supabase.from('care_items').upsert(rows)
-  careItemsCache = null
+  invalidateCareItemsCache()
 }
 
 /** Forces the next loadCareItems() to refetch instead of serving the in-memory cache — used when a realtime push means the cached rows are known-stale. */
 export function invalidateCareItemsCache(): void {
   careItemsCache = null
+  careItemsRequest = null
 }
 
 export async function loadCareItems(): Promise<CareItemWithCustom[]> {
   const pregnancy = await currentPregnancy()
   if (!pregnancy) return DEFAULT_CARE_ITEMS
   if (careItemsCache?.pregnancyId === pregnancy.id) return careItemsCache.items
-  const { data, error } = await supabase.from('care_items').select('*').eq('pregnancy_id', pregnancy.id)
-  // Not the defaults: those would look like real data, and saving one would overwrite the real row.
-  if (error) return []
-  const items = data && data.length ? data.map(fromRow) : DEFAULT_CARE_ITEMS
-  careItemsCache = { pregnancyId: pregnancy.id, items }
-  return items
+  if (careItemsRequest?.pregnancyId === pregnancy.id) return careItemsRequest.result
+  const request = { pregnancyId: pregnancy.id, result: Promise.resolve<CareItemWithCustom[]>([]) }
+  careItemsRequest = request
+  request.result = (async () => {
+    const { data, error } = await supabase.from('care_items').select('*').eq('pregnancy_id', pregnancy.id)
+    const current = careItemsRequest === request
+    if (current) careItemsRequest = null
+    // Not the defaults: those would look like real data, and saving one would overwrite the real row.
+    if (error) return []
+    const items = data && data.length ? data.map(fromRow) : DEFAULT_CARE_ITEMS
+    if (current) {
+      careItemsCache = { pregnancyId: pregnancy.id, items }
+      await AsyncStorage.setItem(CARE_ITEMS_KEY, JSON.stringify({ pregnancyId: pregnancy.id, rows: data ?? [] }))
+    }
+    return items
+  })()
+  return request.result
+}
+
+export type CarePlan = { items: CareItemWithCustom[]; lmp: Date; role: 'owner' | 'partner' }
+
+/** The plan as last seen on this phone, for showing at once while the real one loads. Never save from it. */
+export async function lastSeenCarePlan(): Promise<CarePlan | null> {
+  const userId = await lastUserId()
+  const pregnancy = userId ? await savedPregnancy(userId) : null
+  const saved = JSON.parse((await AsyncStorage.getItem(CARE_ITEMS_KEY)) ?? 'null')
+  if (!pregnancy || saved?.pregnancyId !== pregnancy.id) return null
+  return {
+    items: saved.rows.length ? saved.rows.map(fromRow) : DEFAULT_CARE_ITEMS,
+    lmp: fromLocalDateString(pregnancy.lmp_date),
+    role: pregnancy.role,
+  }
 }
 
 export async function loadLMP(): Promise<Date> {
@@ -385,7 +423,7 @@ export async function removeItem(items: CareItemWithCustom[], id: string): Promi
   const pregnancy = await currentPregnancy()
   if (pregnancy) {
     await supabase.from('care_items').delete().eq('pregnancy_id', pregnancy.id).eq('id', id)
-    careItemsCache = null
+    invalidateCareItemsCache()
   }
   return next
 }
