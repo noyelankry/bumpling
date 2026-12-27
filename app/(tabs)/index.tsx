@@ -19,12 +19,14 @@ import { type Entry, loadEntries, formatRelativeTime } from '../../lib/brainDump
 import { syncShare, useSharedContractions } from '../../lib/contractionShare'
 import { currentSession } from '../../lib/contractionRules'
 import { bumpPhotosSupported, FIRST_BUMP_WEEK, loadBumpPhotos, loadBumpSettings, saveBumpSettings, type BumpPhoto } from '../../lib/bumpPhotos'
+import { FIRST_SIZE_WEEK } from '../../lib/babySize'
 import { getWeeklyFact } from '../../lib/pregnancyContent'
 
 export default function HomeScreen() {
   const { t } = useTranslation('home')
   const { t: tContractions } = useTranslation('contractions')
   const { t: tBump } = useTranslation('bumpPhotos')
+  const { t: tSize } = useTranslation('babySize')
   const { isRTL, mirrorStyles, language } = useLanguage()
   const { forward } = useDirectionalIcon()
   const { items, lmp, isPartnerView, hasPregnancy } = useCarePlan()
@@ -93,7 +95,14 @@ export default function HomeScreen() {
               </Text>
             </View>
           </View>
-          <FetusIllustration size={190} />
+          {age.weeks >= FIRST_SIZE_WEEK ? (
+            <TouchableOpacity style={styles.sizeBtn} activeOpacity={0.8} accessibilityRole="button" onPress={() => router.push({ pathname: '/baby-size', params: { week: age.weeks } })}>
+              <FetusIllustration size={190} />
+              <View style={styles.sizePill}>
+                <Text style={styles.sizePillText}>{tSize('open')}</Text>
+              </View>
+            </TouchableOpacity>
+          ) : <FetusIllustration size={190} />}
         </View>
 
         {!isPartnerView && age.weeks >= 36 && (
@@ -248,6 +257,9 @@ const styles = StyleSheet.create({
 
   weekRow:       { flexDirection: 'row', alignItems: 'center', gap: 2, marginBottom: spacing.md },
   weekTextCol:   { flex: 1 },
+  sizeBtn:       { alignItems: 'center' },
+  sizePill:      { minHeight: 36, justifyContent: 'center', paddingHorizontal: 16, marginTop: -22, borderRadius: radius.pill, backgroundColor: colors.textPrimary },
+  sizePillText:  { fontSize: 13, fontWeight: '700', color: '#fff', textAlign: 'center' },
 
   // Digits have no inherent text direction, so "17" doesn't auto-align with
   // its Hebrew siblings the way real Hebrew letters do — needs an explicit
