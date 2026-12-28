@@ -4,12 +4,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { supabase } from './supabase'
 import { currentUserId, lastUserId, orWhenOffline } from './session'
 import { addDays, computeCareItems, type CareItem } from './pregnancy'
+import { today } from './today'
 import i18next from './i18n'
 
-export const TODAY = new Date()
-
 // Used only until the user has entered their own LMP during onboarding.
-const FALLBACK_LMP = addDays(TODAY, -(11 * 7 + 3))
+const fallbackLMP = () => addDays(today(), -(11 * 7 + 3))
 
 // `pregnancies.lmp_date` is a plain `date` column (a calendar day, no time
 // or timezone) — toISOString()/`new Date(string)` both convert through UTC,
@@ -275,7 +274,7 @@ export async function lastSeenCarePlan(): Promise<CarePlan | null> {
 
 export async function loadLMP(): Promise<Date> {
   const pregnancy = await currentPregnancy()
-  return pregnancy ? fromLocalDateString(pregnancy.lmp_date) : FALLBACK_LMP
+  return pregnancy ? fromLocalDateString(pregnancy.lmp_date) : fallbackLMP()
 }
 
 export async function hasLMP(): Promise<boolean> {

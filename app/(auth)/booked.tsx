@@ -8,11 +8,13 @@ import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { BabyMark, FetusIllustration } from '../../components/illustrations'
 import { formatDateRange, formatWeekday, computeCareItems } from '../../lib/pregnancy'
-import { TODAY, DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, markBookedDone, getItemTitle, type CareItemWithCustom } from '../../lib/carePlan'
+import { useToday } from '../../lib/today'
+import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, markBookedDone, getItemTitle, type CareItemWithCustom } from '../../lib/carePlan'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
 
 export default function BookedScreen() {
+  const today = useToday()
   const router = useRouter()
   const { t } = useTranslation('booked')
   const { mirrorStyles } = useLanguage()
@@ -27,14 +29,14 @@ export default function BookedScreen() {
 
   const remaining = useMemo(() => {
     if (!lmp) return []
-    return computeCareItems(items, lmp, TODAY)
+    return computeCareItems(items, lmp, today)
       .filter(i => i.status !== 'done')
       .sort((a, b) => {
         const da = a.status === 'scheduled' && a.scheduledAt ? a.scheduledAt : a.windowStart
         const db = b.status === 'scheduled' && b.scheduledAt ? b.scheduledAt : b.windowStart
         return da.getTime() - db.getTime()
       })
-  }, [items, lmp])
+  }, [items, lmp, today])
 
   const bookedCount = remaining.filter(i => i.status === 'scheduled').length
 

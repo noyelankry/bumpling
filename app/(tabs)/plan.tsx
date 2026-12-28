@@ -9,7 +9,8 @@ import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { BabyMark } from '../../components/illustrations'
 import { ItemIcon } from '../../components/ItemIcon'
 import { formatDate, formatDateRange, formatWeekday, gestationalAge, nextUp } from '../../lib/pregnancy'
-import { TODAY, computeCareItems, getItemTitle } from '../../lib/carePlan'
+import { useToday } from '../../lib/today'
+import { computeCareItems, getItemTitle } from '../../lib/carePlan'
 import { useCarePlan } from '../../lib/useCarePlan'
 import { useAutoScrollEnabled } from '../../lib/useAutoScrollEnabled'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
@@ -57,15 +58,16 @@ function shortLabel(title: string, maxChars = 16): string {
 }
 
 export default function PlanScreen() {
+  const today = useToday()
   const router = useRouter()
   const { t } = useTranslation('plan')
   const { mirrorStyles } = useLanguage()
   const { forward } = useDirectionalIcon()
   const autoScroll = useAutoScrollEnabled()
   const { items, lmp, isPartnerView, hasPregnancy, hasItems } = useCarePlan()
-  const age = useMemo(() => gestationalAge(lmp, TODAY), [lmp])
+  const age = useMemo(() => gestationalAge(lmp, today), [lmp, today])
 
-  const computed = useMemo(() => computeCareItems(items, lmp, TODAY), [items, lmp])
+  const computed = useMemo(() => computeCareItems(items, lmp, today), [items, lmp, today])
 
   const scheduled = computed.filter(i => i.status === 'scheduled')
   // Items whose booking window has fully closed, unscheduled — these no
@@ -159,7 +161,7 @@ export default function PlanScreen() {
     if (!nextMajorItem) return ''
     if (nextMajorItem.status === 'scheduled' && nextMajorItem.scheduledAt) return formatDate(nextMajorItem.scheduledAt)
     if (nextMajorItem.status === 'actionable') return t('bookBy', { date: formatDate(nextMajorItem.bookBy) })
-    const days = Math.max(0, Math.round((nextMajorItem.windowStart.getTime() - TODAY.getTime()) / 86400000))
+    const days = Math.max(0, Math.ceil((nextMajorItem.windowStart.getTime() - today.getTime()) / 86400000))
     return t('weekInDays', { weeks: Math.round(nextMajorItem.windowStartWeek), count: days })
   })()
 

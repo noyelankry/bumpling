@@ -12,7 +12,8 @@ import { gestationalAge, formatDate, nextUp } from '../../lib/pregnancy'
 import { getDateLocale } from '../../lib/i18n/dateLocale'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
-import { TODAY, computeCareItems, getItemTitle, currentRole } from '../../lib/carePlan'
+import { useToday } from '../../lib/today'
+import { computeCareItems, getItemTitle, currentRole } from '../../lib/carePlan'
 import { useCarePlan } from '../../lib/useCarePlan'
 import { useAutoScrollEnabled } from '../../lib/useAutoScrollEnabled'
 import { type Entry, loadEntries, formatRelativeTime } from '../../lib/brainDump'
@@ -23,6 +24,7 @@ import { FIRST_SIZE_WEEK } from '../../lib/babySize'
 import { getWeeklyFact } from '../../lib/pregnancyContent'
 
 export default function HomeScreen() {
+  const today = useToday()
   const { t } = useTranslation('home')
   const { t: tContractions } = useTranslation('contractions')
   const { t: tBump } = useTranslation('bumpPhotos')
@@ -36,7 +38,7 @@ export default function HomeScreen() {
   const { shared } = useSharedContractions(isPartnerView)
   const router = useRouter()
   const autoScroll = useAutoScrollEnabled()
-  const age = gestationalAge(lmp, TODAY)
+  const age = gestationalAge(lmp, today)
   const weeklyFact = getWeeklyFact(age.weeks, language)
 
   useFocusEffect(useCallback(() => {
@@ -46,7 +48,7 @@ export default function HomeScreen() {
     loadEntries().then(setBrainDumpEntries)
   }, []))
 
-  const computed = computeCareItems(items, lmp, TODAY)
+  const computed = computeCareItems(items, lmp, today)
   const nextItem = nextUp(computed, new Date())
 
   function answerBumpInvite(wanted: boolean) {

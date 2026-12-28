@@ -1,7 +1,8 @@
 // Shared by Today and Plan: shows what this phone saw last, then swaps in the server's answer.
 import { useCallback, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
-import { TODAY, currentRole, lastSeenCarePlan, loadCareItems, loadLMP, type CareItemWithCustom } from './carePlan'
+import { today } from './today'
+import { currentRole, lastSeenCarePlan, loadCareItems, loadLMP, type CareItemWithCustom } from './carePlan'
 
 const NO_ITEMS: CareItemWithCustom[] = []
 
@@ -28,7 +29,7 @@ export function useCarePlan() {
   }, []))
 
   return {
-    lmp: pregnancy?.lmp ?? TODAY,
+    lmp: pregnancy?.lmp ?? today(),
     isPartnerView: pregnancy?.isPartnerView ?? false,
     items: items ?? NO_ITEMS,
     hasPregnancy: pregnancy !== null,

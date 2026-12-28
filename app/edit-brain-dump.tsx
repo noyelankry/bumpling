@@ -8,7 +8,8 @@ import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { goBack } from '../lib/navigation'
 import { formatDate } from '../lib/pregnancy'
-import { TODAY, DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, computeCareItems, getItemTitle, type CareItemWithCustom } from '../lib/carePlan'
+import { useToday } from '../lib/today'
+import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, computeCareItems, getItemTitle, type CareItemWithCustom } from '../lib/carePlan'
 import { type Entry, type EntryKind, loadEntries, updateEntry, removeEntry, SUGGESTED_TAGS } from '../lib/brainDump'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
@@ -17,6 +18,7 @@ type IoniconsName = React.ComponentProps<typeof Ionicons>['name']
 type Section = 'details' | 'appointment' | 'tags' | null
 
 export default function EditBrainDumpScreen() {
+  const today = useToday()
   const router = useRouter()
   const { t } = useTranslation('editBrainDump')
   const { t: tTag } = useTranslation('brainDump')
@@ -46,7 +48,7 @@ export default function EditBrainDumpScreen() {
   const [saving, setSaving] = useState(false)
 
   const [careItems, setCareItems] = useState<CareItemWithCustom[]>(DEFAULT_CARE_ITEMS)
-  const [lmp, setLmp] = useState<Date>(TODAY)
+  const [lmp, setLmp] = useState<Date>(today)
 
   useFocusEffect(useCallback(() => {
     loadCareItems().then(setCareItems)
@@ -68,11 +70,11 @@ export default function EditBrainDumpScreen() {
   }, [id]))
 
   const upcomingAppointments = useMemo(() => {
-    return computeCareItems(careItems, lmp, TODAY)
+    return computeCareItems(careItems, lmp, today)
       .filter(i => i.status !== 'done')
       .sort((a, b) => (a.scheduledAt ?? a.bookBy).getTime() - (b.scheduledAt ?? b.bookBy).getTime())
       .slice(0, 6)
-  }, [careItems, lmp])
+  }, [careItems, lmp, today])
 
   function toggleSection(section: Exclude<Section, null>) {
     setOpenSection(s => s === section ? null : section)

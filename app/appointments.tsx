@@ -8,7 +8,8 @@ import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { ItemIcon } from '../components/ItemIcon'
 import { formatDate, formatWeekday } from '../lib/pregnancy'
-import { TODAY, DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, computeCareItems, getItemTitle, type CareItemWithCustom } from '../lib/carePlan'
+import { useToday } from '../lib/today'
+import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, computeCareItems, getItemTitle, type CareItemWithCustom } from '../lib/carePlan'
 import { goBack } from '../lib/navigation'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 
@@ -24,13 +25,14 @@ function metaFor(windowStartWeek: number) {
 }
 
 export default function AppointmentsScreen() {
+  const today = useToday()
   const router = useRouter()
   const { t } = useTranslation('appointments')
   const { t: tCommon } = useTranslation('common')
   const { back: backIcon, forward } = useDirectionalIcon()
   const back = () => goBack(router, '/(tabs)/plan')
   const [items, setItems] = useState<CareItemWithCustom[]>(DEFAULT_CARE_ITEMS)
-  const [lmp, setLmp] = useState<Date>(TODAY)
+  const [lmp, setLmp] = useState<Date>(today)
   // Avoids flashing DEFAULT_CARE_ITEMS's generic unscheduled state before
   // the real, possibly-scheduled data loads.
   const [loaded, setLoaded] = useState(false)
@@ -43,7 +45,7 @@ export default function AppointmentsScreen() {
     })
   }, []))
 
-  const computed = useMemo(() => computeCareItems(items, lmp, TODAY), [items, lmp])
+  const computed = useMemo(() => computeCareItems(items, lmp, today), [items, lmp, today])
 
   const upcoming = computed
     .filter(i => i.status === 'scheduled' || i.status === 'actionable' || i.status === 'future')

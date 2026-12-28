@@ -14,6 +14,7 @@ import { currentUserId } from '../lib/session'
 import { clearCarePlanData, loadLMP, currentRole } from '../lib/carePlan'
 import { loadConnectedMomName } from '../lib/partnerView'
 import { gestationalAge, formatDate } from '../lib/pregnancy'
+import { useToday } from '../lib/today'
 import { DEV_BYPASS_KEY } from '../lib/devBypass'
 import { ONBOARDING_KEY } from '../lib/onboarding'
 import { goBack } from '../lib/navigation'
@@ -40,6 +41,7 @@ import PhoneCountryPicker from '../components/PhoneCountryPicker'
 type Profile = { full_name: string; username: string }
 
 export default function ProfileScreen() {
+  const today = useToday()
   const router = useRouter()
   const navigation = useNavigation()
   const { t } = useTranslation('profile')
@@ -374,7 +376,7 @@ export default function ProfileScreen() {
               <View style={styles.lmpRow}>
                 <View>
                   <Text style={styles.lmpValue}>{lmp ? formatDate(lmp) : t('lastPeriodNotSet')}</Text>
-                  {lmp && <Text style={styles.lmpWeek}>{t('lastPeriodWeek', gestationalAge(lmp, new Date()))}</Text>}
+                  {lmp && <Text style={styles.lmpWeek}>{t('lastPeriodWeek', gestationalAge(lmp, today))}</Text>}
                 </View>
                 <Ionicons name={forward} size={16} color={colors.textSecondary} />
               </View>

@@ -7,7 +7,8 @@ import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { formatDate, formatDateRange, formatWeekday, type CareStatus } from '../../lib/pregnancy'
-import { TODAY, DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, removeItem, markDone, unmarkDone, markSkipped, unmarkSkipped, saveVisitNotes, computeCareItems, getItemTitle, currentRole, currentPregnancyId, invalidateCareItemsCache, type CareItemWithCustom } from '../../lib/carePlan'
+import { useToday } from '../../lib/today'
+import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, removeItem, markDone, unmarkDone, markSkipped, unmarkSkipped, saveVisitNotes, computeCareItems, getItemTitle, currentRole, currentPregnancyId, invalidateCareItemsCache, type CareItemWithCustom } from '../../lib/carePlan'
 import { addAppointmentToCalendar } from '../../lib/calendar'
 import { shareAppointmentWithPartner } from '../../lib/shareAppointment'
 import { type Partner, loadPartner } from '../../lib/partner'
@@ -43,6 +44,7 @@ function ListRow({ label, value, accent }: { label: string; value: string; accen
 }
 
 export default function AppointmentDetailScreen() {
+  const today = useToday()
   const router = useRouter()
   const { t } = useTranslation('appointmentDetail')
   const { t: tBusiness } = useTranslation('business')
@@ -51,7 +53,7 @@ export default function AppointmentDetailScreen() {
   const back = () => goBack(router, '/(tabs)/plan')
   const { id } = useLocalSearchParams<{ id: string }>()
   const [items, setItems] = useState<CareItemWithCustom[]>(DEFAULT_CARE_ITEMS)
-  const [lmp, setLmp] = useState<Date>(TODAY)
+  const [lmp, setLmp] = useState<Date>(today)
   const [partner, setPartner] = useState<Partner>({ name: '', email: '' })
   const [notesDraft, setNotesDraft] = useState('')
   const [notesEditing, setNotesEditing] = useState(false)
@@ -93,10 +95,10 @@ export default function AppointmentDetailScreen() {
     return () => unsubscribe?.()
   }, [id]))
 
-  const computed = useMemo(() => computeCareItems(items, lmp, TODAY), [items, lmp])
+  const computed = useMemo(() => computeCareItems(items, lmp, today), [items, lmp, today])
   const item = computed.find(i => i.id === id)
   const visual = item ? statusVisual(item.status) : null
-  const daysLeft = item ? Math.max(0, Math.ceil((item.bookBy.getTime() - TODAY.getTime()) / 86400000)) : 0
+  const daysLeft = item ? Math.max(0, Math.ceil((item.bookBy.getTime() - today.getTime()) / 86400000)) : 0
   const title = item ? getItemTitle(item) : ''
   // Only the default care-chart items carry real trimester meaning — a
   // custom entry (baby shower, shopping list) shouldn't get labeled "Third

@@ -7,18 +7,20 @@ import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { formatDateRange } from '../lib/pregnancy'
-import { TODAY, DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, computeCareItems, markManyDone, markManySkipped, getItemTitle, currentRole, type CareItemWithCustom } from '../lib/carePlan'
+import { useToday } from '../lib/today'
+import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, computeCareItems, markManyDone, markManySkipped, getItemTitle, currentRole, type CareItemWithCustom } from '../lib/carePlan'
 import { goBack } from '../lib/navigation'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 
 export default function CatchUpReviewScreen() {
+  const today = useToday()
   const router = useRouter()
   const { t } = useTranslation('catchUpReview')
   const { t: tCommon } = useTranslation('common')
   const { back: backIcon } = useDirectionalIcon()
   const back = () => goBack(router, '/(tabs)/plan')
   const [items, setItems] = useState<CareItemWithCustom[]>(DEFAULT_CARE_ITEMS)
-  const [lmp, setLmp] = useState<Date>(TODAY)
+  const [lmp, setLmp] = useState<Date>(today)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [saving, setSaving] = useState(false)
   // Avoids flashing "All caught up" (DEFAULT_CARE_ITEMS has nothing missed)
@@ -37,7 +39,7 @@ export default function CatchUpReviewScreen() {
     currentRole().then(role => { if (role === 'partner') router.replace('/(tabs)/plan') })
   }, []))
 
-  const computed = useMemo(() => computeCareItems(items, lmp, TODAY), [items, lmp])
+  const computed = useMemo(() => computeCareItems(items, lmp, today), [items, lmp, today])
   const missed = useMemo(() => computed.filter(i => i.status === 'missed'), [computed])
 
   function toggle(id: string) {
