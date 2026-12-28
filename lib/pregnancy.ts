@@ -1,6 +1,7 @@
 // Gestational-age and care-window math: the app's "external brain" for
 // converting fuzzy pregnancy-week language into real calendar dates.
 import { getDateLocale } from './i18n/dateLocale'
+import { parseTimeLabel } from './timeLabel'
 
 /** `past` is a booked appointment whose day is over but that nobody has marked done or skipped. */
 export type CareStatus = 'done' | 'scheduled' | 'past' | 'actionable' | 'future' | 'missed' | 'skipped'
@@ -106,4 +107,10 @@ export function formatDateRange(start: Date, end: Date): string {
 
 export function formatWeekday(date: Date): string {
   return date.toLocaleDateString(getDateLocale(), { weekday: 'short', month: 'short', day: 'numeric' })
+}
+
+/** A saved time in the language's own style; older typed text that isn't a time is shown as it was. */
+export function formatTimeLabel(label: string): string {
+  const time = parseTimeLabel(label)
+  return time ? new Date(2026, 0, 1, time.hours, time.minutes).toLocaleTimeString(getDateLocale(), { hour: 'numeric', minute: '2-digit' }) : label
 }

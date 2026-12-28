@@ -21,7 +21,8 @@ export const PARTNER_REMINDERS: ReminderSettings = { ...DEFAULT_REMINDERS, bookB
 
 export type Reminder = { id: string; at: Date; path: string } & (
   | { kind: 'bookSoon' | 'bookTomorrow'; count: number; bookBy: Date }
-  | { kind: 'visitTomorrow' | 'visitSoon'; time?: string }
+  | { kind: 'visitTomorrow'; time?: string }
+  | { kind: 'visitSoon'; time: string }
   | { kind: 'newWeek'; week: number }
 )
 
@@ -61,10 +62,11 @@ export function planReminders(items: CareItem[], lmp: Date, settings: ReminderSe
     for (const item of open) {
       if (!item.scheduledAt) continue
       const parsed = parseTimeLabel(item.scheduledTimeLabel)
-      const shared = { time: parsed ? item.scheduledTimeLabel!.trim() : undefined, path: `/appointment/${item.id}` }
-      reminders.push({ ...shared, id: `visit-tomorrow-${item.id}`, kind: 'visitTomorrow', at: onDay(item.scheduledAt, -1, settings.appointments.time) })
-      if (parsed && parsed.hours - SOON_HOURS >= EARLIEST_HOUR) {
-        reminders.push({ ...shared, id: `visit-soon-${item.id}`, kind: 'visitSoon', at: onDay(item.scheduledAt, 0, `${parsed.hours - SOON_HOURS}:${parsed.minutes}`) })
+      const time = parsed ? item.scheduledTimeLabel : undefined
+      const path = `/appointment/${item.id}`
+      reminders.push({ time, path, id: `visit-tomorrow-${item.id}`, kind: 'visitTomorrow', at: onDay(item.scheduledAt, -1, settings.appointments.time) })
+      if (parsed && time && parsed.hours - SOON_HOURS >= EARLIEST_HOUR) {
+        reminders.push({ time, path, id: `visit-soon-${item.id}`, kind: 'visitSoon', at: onDay(item.scheduledAt, 0, `${parsed.hours - SOON_HOURS}:${parsed.minutes}`) })
       }
     }
   }

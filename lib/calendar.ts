@@ -1,64 +1,48 @@
-// Adds a scheduled appointment to the device's native calendar.
-// No web implementation exists for the underlying module beyond permission
-// stubs (always denied), so this is native-only by design.
+// Opens the phone's own new-event screen, filled in from an appointment. Nothing is saved until she confirms it there.
 import { Platform } from 'react-native'
 import * as Calendar from 'expo-calendar'
 import type { TFunction } from 'i18next'
 import { parseTimeLabel } from './timeLabel'
 
+/** `message` is set only when something went wrong. */
 export type CalendarResult = { ok: boolean; message: string }
 
-function combineDateAndTime(date: Date, timeLabel?: string): Date {
-  const combined = new Date(date.getFullYear(), date.getMonth(), date.getDate())
-  const time = parseTimeLabel(timeLabel)
-  combined.setHours(time?.hours ?? 9, time?.minutes ?? 0, 0, 0)
-  return combined
-}
+const HOUR_MS = 60 * 60 * 1000
 
-async function getWritableCalendarId(): Promise<string | null> {
-  if (Platform.OS === 'ios') {
-    const defaultCalendar = await Calendar.getDefaultCalendarAsync()
-    return defaultCalendar.id
+/** Without a time it's an all-day event, rather than an hour nobody chose. */
+export function eventTimes(date: Date, timeLabel: string | undefined, os: string): { startDate: Date; endDate: Date; allDay: boolean } {
+  const [y, m, d] = [date.getFullYear(), date.getMonth(), date.getDate()]
+  const time = parseTimeLabel(timeLabel)
+  if (time) {
+    const startDate = new Date(y, m, d, time.hours, time.minutes)
+    return { startDate, endDate: new Date(startDate.getTime() + HOUR_MS), allDay: false }
   }
-  const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT)
-  const writable = calendars.find(c => c.allowsModifications) ?? calendars[0]
-  return writable?.id ?? null
+  // Android calendars read all-day dates in UTC; noon UTC is the same day either way.
+  const startDate = os === 'android' ? new Date(Date.UTC(y, m, d, 12)) : new Date(y, m, d)
+  return { startDate, endDate: startDate, allDay: true }
 }
 
 export async function addAppointmentToCalendar(
-  details: {
-    title: string
-    date: Date
-    timeLabel?: string
-    location?: string
-    notes?: string
-  },
+  details: { title: string; date: Date; timeLabel?: string; location?: string; notes?: string },
   t: TFunction<'business'>
 ): Promise<CalendarResult> {
-  if (Platform.OS === 'web') {
-    return { ok: false, message: t('calendar.webUnavailable') }
+  if (Platform.OS === 'web') return { ok: false, message: t('calendar.webUnavailable') }
+
+  // From iOS 17 the system screen needs no permission; Android's never did.
+  if (Platform.OS === 'ios' && parseInt(Platform.Version, 10) < 17) {
+    const { status } = await Calendar.requestCalendarPermissionsAsync()
+    if (status !== 'granted') return { ok: false, message: t('calendar.permissionDenied') }
   }
 
-  const { status } = await Calendar.requestCalendarPermissionsAsync()
-  if (status !== 'granted') {
-    return { ok: false, message: t('calendar.permissionDenied') }
+  try {
+    await Calendar.createEventInCalendarAsync({
+      title: details.title,
+      location: details.location,
+      notes: details.notes,
+      ...eventTimes(details.date, details.timeLabel, Platform.OS),
+    })
+    return { ok: true, message: '' }
+  } catch {
+    return { ok: false, message: t('calendar.couldntOpen') }
   }
-
-  const calendarId = await getWritableCalendarId()
-  if (!calendarId) {
-    return { ok: false, message: t('calendar.noCalendarFound') }
-  }
-
-  const startDate = combineDateAndTime(details.date, details.timeLabel)
-  const endDate = new Date(startDate.getTime() + 60 * 60 * 1000)
-
-  await Calendar.createEventAsync(calendarId, {
-    title: details.title,
-    startDate,
-    endDate,
-    location: details.location,
-    notes: details.notes,
-  })
-
-  return { ok: true, message: t('calendar.added') }
 }

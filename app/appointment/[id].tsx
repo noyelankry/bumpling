@@ -6,7 +6,8 @@ import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
-import { formatDate, formatDateRange, formatWeekday, type CareStatus } from '../../lib/pregnancy'
+import { formatTimeLabel, formatDate, formatDateRange, formatWeekday, type CareStatus } from '../../lib/pregnancy'
+import { showAlert } from '../../lib/alert'
 import { useToday } from '../../lib/today'
 import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, removeItem, markDone, unmarkDone, markSkipped, unmarkSkipped, saveVisitNotes, computeCareItems, getItemTitle, currentRole, currentPregnancyId, invalidateCareItemsCache, type CareItemWithCustom } from '../../lib/carePlan'
 import { addAppointmentToCalendar } from '../../lib/calendar'
@@ -180,11 +181,7 @@ export default function AppointmentDetailScreen() {
       location: item!.location,
       notes: item!.prepNote,
     }, tBusiness)
-    if (Platform.OS === 'web') {
-      window.alert(result.message)
-    } else {
-      Alert.alert(result.ok ? t('addedTitle') : t('couldntAddToCalendar'), result.message)
-    }
+    if (!result.ok) showAlert(t('couldntAddToCalendar'), result.message)
   }
 
   async function handleSaveNotes() {
@@ -207,7 +204,7 @@ export default function AppointmentDetailScreen() {
     const result = await shareAppointmentWithPartner({
       title: getItemTitle(item!),
       dateLabel,
-      timeLabel: item!.scheduledTimeLabel,
+      timeLabel: item!.scheduledTimeLabel && formatTimeLabel(item!.scheduledTimeLabel),
       location: item!.location,
       notes: item!.visitNotes || item!.prepNote,
       partnerEmail: partner.email || undefined,
@@ -245,7 +242,7 @@ export default function AppointmentDetailScreen() {
             {item.scheduledAt ? (
               <>
                 <ListRow label={t('when')} value={formatWeekday(item.scheduledAt)} />
-                {!!item.scheduledTimeLabel && <ListRow label={t('time')} value={item.scheduledTimeLabel} />}
+                {!!item.scheduledTimeLabel && <ListRow label={t('time')} value={formatTimeLabel(item.scheduledTimeLabel)} />}
                 {!!item.location && <ListRow label={t('location')} value={item.location} />}
               </>
             ) : (

@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { BabyMark } from '../../components/illustrations'
 import { ItemIcon } from '../../components/ItemIcon'
-import { formatDate, formatDateRange, formatWeekday, gestationalAge, nextUp } from '../../lib/pregnancy'
+import { formatTimeLabel, formatDate, formatDateRange, formatWeekday, gestationalAge, nextUp } from '../../lib/pregnancy'
 import { useToday } from '../../lib/today'
 import { computeCareItems, getItemTitle } from '../../lib/carePlan'
 import { useCarePlan } from '../../lib/useCarePlan'
@@ -341,7 +341,7 @@ export default function PlanScreen() {
                     <View style={{ flex: 1 }}>
                       <Text style={styles.attentionTitle}>{getItemTitle(item)}</Text>
                       <Text style={styles.attentionMeta}>
-                        {formatWeekday(item.scheduledAt!)}{item.scheduledTimeLabel ? ` • ${item.scheduledTimeLabel}` : ''}
+                        {formatWeekday(item.scheduledAt!)}{item.scheduledTimeLabel ? ` • ${formatTimeLabel(item.scheduledTimeLabel)}` : ''}
                       </Text>
                       {!!item.location && <Text style={styles.attentionMeta}>{item.location}</Text>}
                       {!!item.prepNote && <Text style={styles.prepNote}>{item.prepNote}</Text>}

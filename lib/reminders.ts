@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Notifications from 'expo-notifications'
 import i18next from './i18n'
 import { currentRole, loadCareItems, loadLMP, onCarePlanChange } from './carePlan'
-import { formatDate } from './pregnancy'
+import { formatDate, formatTimeLabel } from './pregnancy'
 import { getPushStatus } from './pushNotifications'
 import { lastUserId } from './session'
 import { DEFAULT_REMINDERS, PARTNER_REMINDERS, planReminders, type Reminder, type ReminderSettings } from './reminderPlan'
@@ -28,13 +28,13 @@ export async function saveReminderSettings(settings: ReminderSettings): Promise<
 function words(r: Reminder, forPartner: boolean): { title: string; body: string } {
   const t = i18next.getFixedT(i18next.language, 'reminders')
   // A partner's phone may not have her latest changes yet, so theirs always point back to the app.
-  if (forPartner && r.kind === 'visitTomorrow') return { title: t('partner.visitTomorrowTitle'), body: r.time ? t('partner.visitBodyAt', { time: r.time }) : t('partner.visitBody') }
-  if (forPartner && r.kind === 'visitSoon') return { title: t('partner.visitSoonTitle'), body: t('partner.visitBodyAt', { time: r.time }) }
+  if (forPartner && r.kind === 'visitTomorrow') return { title: t('partner.visitTomorrowTitle'), body: r.time ? t('partner.visitBodyAt', { time: formatTimeLabel(r.time) }) : t('partner.visitBody') }
+  if (forPartner && r.kind === 'visitSoon') return { title: t('partner.visitSoonTitle'), body: t('partner.visitBodyAt', { time: formatTimeLabel(r.time) }) }
   switch (r.kind) {
     case 'bookSoon': return { title: t('push.bookSoonTitle', { count: r.count }), body: t('push.bookSoonBody', { date: formatDate(r.bookBy) }) }
     case 'bookTomorrow': return { title: t('push.bookTomorrowTitle', { count: r.count }), body: t('push.bookTomorrowBody') }
-    case 'visitTomorrow': return { title: t('push.visitTomorrowTitle'), body: r.time ? t('push.visitBodyAt', { time: r.time }) : t('push.visitBody') }
-    case 'visitSoon': return { title: t('push.visitSoonTitle'), body: t('push.visitBodyAt', { time: r.time }) }
+    case 'visitTomorrow': return { title: t('push.visitTomorrowTitle'), body: r.time ? t('push.visitBodyAt', { time: formatTimeLabel(r.time) }) : t('push.visitBody') }
+    case 'visitSoon': return { title: t('push.visitSoonTitle'), body: t('push.visitBodyAt', { time: formatTimeLabel(r.time) }) }
     case 'newWeek': return { title: t('push.newWeekTitle', { week: r.week }), body: t('push.newWeekBody') }
   }
 }

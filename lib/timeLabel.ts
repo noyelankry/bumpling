@@ -9,3 +9,8 @@ export function parseTimeLabel(label?: string): { hours: number; minutes: number
   if (meridiem === 'AM' && hours === 12) hours = 0
   return hours < 24 && minutes < 60 ? { hours, minutes } : null
 }
+
+/** The "HH:MM" form that times are saved in. */
+export function toTimeLabel(date: Date): string {
+  return [date.getHours(), date.getMinutes()].map(n => String(n).padStart(2, '0')).join(':')
+}

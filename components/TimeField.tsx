@@ -3,6 +3,7 @@ import { Platform, StyleSheet, TouchableOpacity } from 'react-native'
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker'
 import { Text } from './Text'
 import { colors, radius } from '../lib/theme'
+import { toTimeLabel } from '../lib/timeLabel'
 import { getDateLocale } from '../lib/i18n/dateLocale'
 
 type Props = { value: string; onChange: (time: string) => void; label: string }
@@ -16,7 +17,7 @@ export default function TimeField({ value, onChange, label }: Props) {
   function handleChange(event: DateTimePickerEvent, selected?: Date) {
     setOpen(false)
     if (event.type === 'dismissed' || !selected) return
-    onChange([selected.getHours(), selected.getMinutes()].map(n => String(n).padStart(2, '0')).join(':'))
+    onChange(toTimeLabel(selected))
   }
 
   const picker = (display: 'compact' | 'default') => (

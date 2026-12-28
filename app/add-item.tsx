@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import DateField from '../components/DateField'
+import OptionalTimeField from '../components/OptionalTimeField'
 import { formatDateRange } from '../lib/pregnancy'
 import { loadCareItems, loadLMP, scheduleItem, addCustomItem, currentRole } from '../lib/carePlan'
 import { addAppointmentToCalendar } from '../lib/calendar'
@@ -129,16 +130,7 @@ export default function AddItemScreen() {
           )}
 
           <Field label={t('timeLabel')}>
-            <View style={styles.inputRow}>
-              <Ionicons name="time-outline" size={18} color={colors.textSecondary} />
-              <TextInput
-                style={[styles.input, isRTL && styles.inputRTL]}
-                value={time}
-                onChangeText={setTime}
-                placeholder={t('timePlaceholder')}
-                placeholderTextColor={colors.textSecondary}
-              />
-            </View>
+            <OptionalTimeField value={time} onChange={setTime} placeholder={t('timePlaceholder')} clearLabel={t('clearTime')} />
           </Field>
 
           <Field label={t('locationLabel')}>

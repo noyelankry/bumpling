@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { BabyMark, FetusIllustration } from '../../components/illustrations'
-import { formatDateRange, formatWeekday, computeCareItems } from '../../lib/pregnancy'
+import { formatTimeLabel, formatDateRange, formatWeekday, computeCareItems } from '../../lib/pregnancy'
 import { useToday } from '../../lib/today'
 import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, markBookedDone, getItemTitle, type CareItemWithCustom } from '../../lib/carePlan'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
@@ -105,7 +105,7 @@ export default function BookedScreen() {
                   <Text style={styles.rowTitle}>{getItemTitle(item)}</Text>
                   {isBooked ? (
                     <Text style={styles.rowMetaBooked}>
-                      {t('bookedWeekday', { weekday: formatWeekday(item.scheduledAt!) })}{item.scheduledTimeLabel ? ` · ${item.scheduledTimeLabel}` : ''}
+                      {t('bookedWeekday', { weekday: formatWeekday(item.scheduledAt!) })}{item.scheduledTimeLabel ? ` · ${formatTimeLabel(item.scheduledTimeLabel)}` : ''}
                       {item.location ? ` · ${item.location}` : ''}
                     </Text>
                   ) : (
