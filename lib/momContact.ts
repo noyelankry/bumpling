@@ -15,11 +15,13 @@ export async function loadMomPhone(): Promise<string> {
   return phone
 }
 
-export async function saveMomPhone(phone: string): Promise<void> {
+export async function saveMomPhone(phone: string): Promise<boolean> {
   const userId = await currentUserId()
-  if (!userId) return
-  await supabase.from('mom_contacts').upsert({ user_id: userId, phone })
+  if (!userId) return false
+  const { error } = await supabase.from('mom_contacts').upsert({ user_id: userId, phone })
+  if (error) return false
   phoneCache = { userId, phone }
+  return true
 }
 
 // Clears the in-memory cache — no remote data to clear (server-side,

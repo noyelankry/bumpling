@@ -21,11 +21,13 @@ export async function loadPartner(): Promise<Partner> {
   return partner
 }
 
-export async function savePartner(partner: Partner): Promise<void> {
+export async function savePartner(partner: Partner): Promise<boolean> {
   const userId = await currentUserId()
-  if (!userId) return
-  await supabase.from('partner_contacts').upsert({ user_id: userId, ...partner })
+  if (!userId) return false
+  const { error } = await supabase.from('partner_contacts').upsert({ user_id: userId, ...partner })
+  if (error) return false
   partnerCache = { userId, data: partner }
+  return true
 }
 
 // Clears the in-memory cache — no remote data to clear (server-side,

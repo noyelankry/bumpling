@@ -32,7 +32,7 @@ export default function CravingsScreen() {
   useToday()
   const router = useRouter()
   const { t } = useTranslation('cravings')
-  const { isRTL } = useLanguage()
+  const { isRTL, mirrorStyles } = useLanguage()
   const autoScroll = useAutoScrollEnabled()
   const [entries, setEntries] = useState<Entry[]>([])
   const [isPartnerView, setIsPartnerView] = useState<boolean | null>(null)
@@ -153,7 +153,7 @@ export default function CravingsScreen() {
                 <Text style={styles.title}>{t(isPartnerView ? 'partnerTitle' : 'title')}</Text>
                 <Text style={styles.subtitle}>{t(isPartnerView ? 'partnerSub' : 'sub')}</Text>
               </View>
-              <View style={styles.heartLine}><HeartLine width={112} /></View>
+              <View style={[styles.heartLine, mirrorStyles && styles.heartLineRTL]}><HeartLine width={112} /></View>
             </View>
 
             {isPartnerView && (pushStatus === 'askable' || pushStatus === 'blocked') && (
@@ -344,7 +344,8 @@ const styles = StyleSheet.create({
   titleRow:  { flexDirection: 'row', alignItems: 'flex-start', gap: 18, marginBottom: 24, paddingStart: 8 },
   title:     { fontFamily: fonts.headline, fontSize: 24, lineHeight: 31, color: colors.textPrimary },
   subtitle:  { fontSize: 14, color: colors.textMuted, marginTop: 6, lineHeight: 20 },
-  heartLine: { marginEnd: -20, marginTop: 6 },
+  heartLine: { marginRight: -20, marginTop: 6 },
+  heartLineRTL: { marginRight: 0, marginLeft: -20 },
 
   composer:    { backgroundColor: colors.peach, borderRadius: radius.xl, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6, marginBottom: 28 },
   composerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
