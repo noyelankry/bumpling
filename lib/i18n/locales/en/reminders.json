@@ -1,0 +1,44 @@
+{
+  "title": "Reminders",
+  "offTitle": "Notifications are off",
+  "offBody": "Allow them and we'll remind you at the times below.",
+  "blockedBody": "Turn them on for Bumpling in your phone's Settings to get these reminders.",
+  "allow": "Allow notifications",
+  "openSettings": "Open Settings",
+  "bookBy": {
+    "name": "Time to book",
+    "detail": "A week before a booking deadline, and again the day before if it's still open.",
+    "time": "Remind me at"
+  },
+  "appointments": {
+    "name": "Appointments",
+    "detail": "The day before, and two hours before if you added a time.",
+    "time": "The day before, at"
+  },
+  "newWeek": {
+    "name": "A new week",
+    "detail": "A small hello when you reach a new week, with baby's actual size.",
+    "time": "Remind me at"
+  },
+  "note": "Test names never appear in a notification. Booked, done or skipped something? Its booking reminders stop.",
+  "inviteTitle": "Want a reminder before deadlines?",
+  "inviteBody": "We can tell you when it's time to book, and the day before an appointment. You choose the times.",
+  "inviteYes": "Remind me",
+  "inviteNo": "Not for me",
+  "push": {
+    "bookSoonTitle_one": "Something to book this week",
+    "bookSoonTitle_two": "{{count}} things to book this week",
+    "bookSoonTitle_other": "{{count}} things to book this week",
+    "bookSoonBody": "Best booked by {{date}}. Open Bumpling for the details.",
+    "bookTomorrowTitle_one": "Still one thing to book",
+    "bookTomorrowTitle_two": "Still {{count}} things to book",
+    "bookTomorrowTitle_other": "Still {{count}} things to book",
+    "bookTomorrowBody": "Best booked by tomorrow. Open Bumpling for the details.",
+    "visitTomorrowTitle": "You have an appointment tomorrow",
+    "visitSoonTitle": "Your appointment is in two hours",
+    "visitBodyAt": "At {{time}}. The details are in Bumpling.",
+    "visitBody": "The details are in Bumpling.",
+    "newWeekTitle": "Hello, week {{week}}",
+    "newWeekBody": "See baby's actual size this week."
+  }
+}

@@ -20,6 +20,9 @@ import { type Entry, loadEntries, formatRelativeTime } from '../../lib/brainDump
 import { syncShare, useSharedContractions } from '../../lib/contractionShare'
 import { currentSession } from '../../lib/contractionRules'
 import { bumpPhotosSupported, FIRST_BUMP_WEEK, loadBumpPhotos, loadBumpSettings, saveBumpSettings, type BumpPhoto } from '../../lib/bumpPhotos'
+import { askForNotifications } from '../../lib/pushNotifications'
+import { loadReminderSettings, remindersSupported, saveReminderSettings } from '../../lib/reminders'
+import type { ReminderSetting, ReminderSettings } from '../../lib/reminderPlan'
 import { FIRST_SIZE_WEEK } from '../../lib/babySize'
 import { getWeeklyFact } from '../../lib/pregnancyContent'
 
@@ -28,12 +31,14 @@ export default function HomeScreen() {
   const { t } = useTranslation('home')
   const { t: tContractions } = useTranslation('contractions')
   const { t: tBump } = useTranslation('bumpPhotos')
+  const { t: tReminders } = useTranslation('reminders')
   const { t: tSize } = useTranslation('babySize')
   const { isRTL, mirrorStyles, language } = useLanguage()
   const { forward } = useDirectionalIcon()
   const { items, lmp, isPartnerView, hasPregnancy } = useCarePlan()
   const [brainDumpEntries, setBrainDumpEntries] = useState<Entry[]>([])
   const [bumpWanted, setBumpWanted] = useState<boolean | null>(false)
+  const [reminders, setReminders] = useState<ReminderSettings | null>(null)
   const [lastBump, setLastBump] = useState<BumpPhoto | null>(null)
   const { shared } = useSharedContractions(isPartnerView)
   const router = useRouter()
@@ -43,13 +48,24 @@ export default function HomeScreen() {
 
   useFocusEffect(useCallback(() => {
     currentRole().then(role => { if (role !== 'partner') syncShare() })
+    if (remindersSupported) loadReminderSettings().then(setReminders)
     loadBumpSettings().then(s => setBumpWanted(s.wanted))
     loadBumpPhotos().then(all => setLastBump(all[all.length - 1] ?? null))
     loadEntries().then(setBrainDumpEntries)
   }, []))
 
   const computed = computeCareItems(items, lmp, today)
+  const inviteToReminders = !isPartnerView && reminders?.asked === false
   const nextItem = nextUp(computed, new Date())
+
+  async function answerReminderInvite(yes: boolean) {
+    if (!reminders) return
+    const off = (setting: ReminderSetting) => ({ ...setting, on: false })
+    const next = { ...reminders, asked: true, ...(!yes && { bookBy: off(reminders.bookBy), appointments: off(reminders.appointments) }) }
+    setReminders(next)
+    if (yes) await askForNotifications()
+    await saveReminderSettings(next)
+  }
 
   function answerBumpInvite(wanted: boolean) {
     setBumpWanted(wanted)
@@ -182,7 +198,22 @@ export default function HomeScreen() {
           </TouchableOpacity>
         )}
 
-        {!isPartnerView && bumpPhotosSupported && bumpWanted === null && age.weeks >= FIRST_BUMP_WEEK && (
+        {inviteToReminders && (
+          <View style={styles.bumpInvite}>
+            <Text style={[styles.bumpTitle, styles.reminderTitle]}>{tReminders('inviteTitle')}</Text>
+            <Text style={styles.bumpBody}>{tReminders('inviteBody')}</Text>
+            <View style={styles.bumpButtons}>
+              <TouchableOpacity style={styles.bumpNo} activeOpacity={0.8} accessibilityRole="button" onPress={() => answerReminderInvite(false)}>
+                <Text style={styles.bumpNoText}>{tReminders('inviteNo')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.bumpYes} activeOpacity={0.85} accessibilityRole="button" onPress={() => answerReminderInvite(true)}>
+                <Text style={styles.bumpYesText}>{tReminders('inviteYes')}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
+        {!isPartnerView && !inviteToReminders && bumpPhotosSupported && bumpWanted === null && age.weeks >= FIRST_BUMP_WEEK && (
           <View style={styles.bumpInvite}>
             <BumpGrowth width={150} />
             <Text style={styles.bumpTitle}>{tBump('inviteTitle')}</Text>
@@ -289,11 +320,12 @@ const styles = StyleSheet.create({
 
   bumpInvite:  { backgroundColor: colors.peach, borderRadius: radius.xl, padding: spacing.md, marginBottom: spacing.sm, alignItems: 'center' },
   bumpTitle:   { fontFamily: fonts.headline, fontSize: 18, lineHeight: 25, color: colors.textPrimary, textAlign: 'center', marginTop: spacing.sm },
+  reminderTitle: { marginTop: 0 },
   bumpBody:    { fontSize: 14, lineHeight: 20, color: colors.textPrimary, textAlign: 'center', marginTop: 4 },
-  bumpButtons: { flexDirection: 'row', gap: spacing.xs, marginTop: spacing.sm },
-  bumpNo:      { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.card },
+  bumpButtons: { alignSelf: 'stretch', flexDirection: 'row', gap: spacing.xs, marginTop: spacing.sm },
+  bumpNo:      { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.card },
   bumpNoText:  { fontSize: 14, fontWeight: '700', color: colors.textPrimary, textAlign: 'center' },
-  bumpYes:     { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.textPrimary },
+  bumpYes:     { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.textPrimary },
   bumpYesText: { fontSize: 14, fontWeight: '700', color: '#fff', textAlign: 'center' },
   bumpThumb:   { width: 44, height: 56, borderRadius: radius.sm, backgroundColor: colors.peach },
 

@@ -5,6 +5,7 @@ export type { PushStatus }
 
 export async function getPushStatus(): Promise<PushStatus> { return 'unsupported' }
 export async function registerPushToken(): Promise<boolean> { return false }
+export async function askForNotifications(): Promise<PushStatus> { return 'unsupported' }
 export async function enablePush(): Promise<{ status: PushStatus; registered: boolean }> {
   return { status: 'unsupported', registered: false }
 }

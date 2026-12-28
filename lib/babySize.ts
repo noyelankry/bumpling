@@ -1,6 +1,7 @@
 // Average size per week and how to draw it at true physical size on this screen.
 import { Dimensions, Platform } from 'react-native'
 import * as Device from 'expo-device'
+import { FIRST_SIZE_WEEK, LAST_SIZE_WEEK } from './babySizeWeeks'
 import content from './content/babySizes.json'
 
 export type BabySize = {
@@ -13,8 +14,7 @@ export type BabySize = {
 
 const weeks = content.weeks as BabySize[]
 
-export const FIRST_SIZE_WEEK = weeks[0].week
-export const LAST_SIZE_WEEK = weeks[weeks.length - 1].week
+export { FIRST_SIZE_WEEK, LAST_SIZE_WEEK }
 export const FIRST_FOOT_WEEK = 14
 
 export function babySize(week: number): BabySize {

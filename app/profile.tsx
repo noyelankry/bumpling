@@ -28,6 +28,7 @@ import { clearShare } from '../lib/contractionShare'
 import { bumpPhotosSupported, clearBumpPhotos } from '../lib/bumpPhotos'
 import { exportMyData } from '../lib/dataExport'
 import { loadProfile, setCachedProfile, clearProfileCache } from '../lib/profileData'
+import { remindersSupported } from '../lib/reminders'
 import { unregisterPushToken } from '../lib/pushNotifications'
 import { uploadAvatar } from '../lib/avatar'
 import { createInvite, hasAcceptedPartner, removePartnerAccess } from '../lib/partnerInvite'
@@ -471,6 +472,13 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.list}>
+          {!isPartnerView && remindersSupported && (
+            <TouchableOpacity style={styles.subRow} onPress={() => router.push('/reminders')} activeOpacity={0.6} accessibilityRole="button" accessibilityLabel={t('reminders')}>
+              <Text style={styles.subRowTitle}>{t('reminders')}</Text>
+              <Ionicons name={forward} size={16} color={colors.textSecondary} />
+            </TouchableOpacity>
+          )}
+
           {!isPartnerView && bumpPhotosSupported && (
             <TouchableOpacity style={styles.subRow} onPress={() => router.push('/bump-photos')} activeOpacity={0.6} accessibilityRole="button" accessibilityLabel={t('bumpPhotos')}>
               <Text style={styles.subRowTitle}>{t('bumpPhotos')}</Text>

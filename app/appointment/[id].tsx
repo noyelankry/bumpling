@@ -342,6 +342,9 @@ export default function AppointmentDetailScreen() {
               <TouchableOpacity style={styles.secondaryBtn} onPress={handleMarkDone}>
                 <Text style={styles.secondaryBtnText}>{t('iAlreadyDidThis')}</Text>
               </TouchableOpacity>
+              <TouchableOpacity style={styles.tertiaryBtn} onPress={handleSkip}>
+                <Text style={styles.tertiaryBtnText}>{t('skipThisOne')}</Text>
+              </TouchableOpacity>
             </>
           )
         )}

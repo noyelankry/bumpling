@@ -232,6 +232,15 @@ async function persistMany(ids: string[], items: CareItemWithCustom[]): Promise<
 export function invalidateCareItemsCache(): void {
   careItemsCache = null
   careItemsRequest = null
+  planListeners.forEach(listener => listener())
+}
+
+const planListeners = new Set<() => void>()
+
+/** Runs `listener` after any change to the plan; returns a function that stops it. */
+export function onCarePlanChange(listener: () => void): () => void {
+  planListeners.add(listener)
+  return () => { planListeners.delete(listener) }
 }
 
 export async function loadCareItems(): Promise<CareItemWithCustom[]> {

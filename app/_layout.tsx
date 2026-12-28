@@ -14,6 +14,7 @@ import { fonts, colors, spacing } from '../lib/theme'
 import '../lib/i18n'
 import { LanguageProvider, useLanguage } from '../lib/i18n/LanguageProvider'
 import { usePushNotifications } from '../lib/pushNotifications'
+import { useReminderSync } from '../lib/reminders'
 import { DesktopWebFrame } from '../components/DesktopWebFrame'
 import { ONBOARDING_KEY } from '../lib/onboarding'
 
@@ -32,6 +33,7 @@ function PreviewBanner() {
 function PushNotifications({ userId }: { userId: string | null | undefined }) {
   const { language } = useLanguage()
   usePushNotifications(userId, language)
+  useReminderSync(userId, language)
   return null
 }
 

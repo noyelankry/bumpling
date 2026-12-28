@@ -4,22 +4,14 @@
 import { Platform } from 'react-native'
 import * as Calendar from 'expo-calendar'
 import type { TFunction } from 'i18next'
+import { parseTimeLabel } from './timeLabel'
 
 export type CalendarResult = { ok: boolean; message: string }
 
 function combineDateAndTime(date: Date, timeLabel?: string): Date {
   const combined = new Date(date.getFullYear(), date.getMonth(), date.getDate())
-  const match = timeLabel?.trim().match(/^(\d{1,2}):?(\d{2})?\s*(AM|PM)?$/i)
-  if (!match) {
-    combined.setHours(9, 0, 0, 0)
-    return combined
-  }
-  let hours = Number(match[1])
-  const minutes = match[2] ? Number(match[2]) : 0
-  const meridiem = match[3]?.toUpperCase()
-  if (meridiem === 'PM' && hours < 12) hours += 12
-  if (meridiem === 'AM' && hours === 12) hours = 0
-  combined.setHours(hours, minutes, 0, 0)
+  const time = parseTimeLabel(timeLabel)
+  combined.setHours(time?.hours ?? 9, time?.minutes ?? 0, 0, 0)
   return combined
 }
 

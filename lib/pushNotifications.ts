@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Linking, Platform } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import Constants from 'expo-constants'
 import * as Notifications from 'expo-notifications'
@@ -46,10 +46,10 @@ export async function registerPushToken(): Promise<boolean> {
 }
 
 /** Asks for permission, or opens system settings if it was already refused. */
-export async function enablePush(): Promise<{ status: PushStatus; registered: boolean }> {
+export async function askForNotifications(): Promise<PushStatus> {
   if ((await getPushStatus()) === 'blocked') {
     await Linking.openSettings()
-    return { status: 'blocked', registered: false }
+    return 'blocked'
   }
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
@@ -58,7 +58,11 @@ export async function enablePush(): Promise<{ status: PushStatus; registered: bo
     })
   }
   await Notifications.requestPermissionsAsync()
-  const status = await getPushStatus()
+  return getPushStatus()
+}
+
+export async function enablePush(): Promise<{ status: PushStatus; registered: boolean }> {
+  const status = await askForNotifications()
   return { status, registered: status === 'granted' && await registerPushToken() }
 }
 
@@ -79,8 +83,9 @@ export function usePushNotifications(userId: string | null | undefined, language
   }, [userId, language])
 
   useEffect(() => {
-    if (!userId || response?.notification.request.content.data?.type !== 'craving') return
+    const data = response?.notification.request.content.data
+    if (!userId || (data?.type !== 'craving' && data?.type !== 'reminder')) return
     Notifications.clearLastNotificationResponse()
-    router.navigate('/(tabs)/brain-dump')
+    router.navigate(data.type === 'reminder' ? (data.path as Href) : '/(tabs)/brain-dump')
   }, [userId, response])
 }
