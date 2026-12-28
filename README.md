@@ -86,4 +86,24 @@ Beyond these four tabs, the app also covers: appointment detail + visit notes + 
    npm run web    # web, in a browser
    ```
 
+## Android build
+
+Builds an APK in Expo's cloud, so no Android tools are needed on this computer. First time only:
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest env:set --environment preview --visibility plaintext --name EXPO_PUBLIC_SUPABASE_URL --value "YOUR_SUPABASE_URL"
+npx eas-cli@latest env:set --environment preview --visibility plaintext --name EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY --value "YOUR_PUBLISHABLE_KEY"
+```
+
+Use the same two values as in your `.env`. That file isn't in git, so the cloud build can't read it. Then, for every new version:
+
+```bash
+npx eas-cli@latest build --platform android --profile preview
+```
+
+The first build asks to create a signing key: say yes, and let Expo keep it, because later versions only install over earlier ones signed with the same key. When the build finishes, open its link on the phone, download the APK and allow the install.
+
+Push notifications on Android also need a Firebase project connected to Expo ([guide](https://docs.expo.dev/push-notifications/fcm-credentials/)). Everything else works without it.
+
 The Supabase schema this app expects is not yet live anywhere — see [BACKEND.md](BACKEND.md) for the full migration plan from the current on-device storage.
