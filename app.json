@@ -71,8 +71,7 @@
           "icon": "./assets/notification-icon.png",
           "color": "#E8927C"
         }
-      ],
-      "expo-image"
+      ]
     ],
     "extra": {
       "eas": {

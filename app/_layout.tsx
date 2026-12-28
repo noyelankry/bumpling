@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { View, Text, StyleSheet } from 'react-native'
+import { View, Text, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native'
 import { Stack, useRouter, useSegments } from 'expo-router'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useFonts as usePoppinsFonts, Poppins_600SemiBold } from '@expo-google-fonts/poppins'
@@ -173,13 +173,14 @@ export default function RootLayout() {
 
   return (
     <LanguageProvider>
-      <View style={[{ flex: 1 }, rootFontStyle]}>
+      {/* Edge-to-edge Android windows don't shrink for the keyboard; iOS screens handle it themselves. */}
+      <KeyboardAvoidingView style={[{ flex: 1 }, rootFontStyle]} enabled={Platform.OS === 'android'} behavior={Platform.OS === 'android' ? 'padding' : undefined}>
         <PushNotifications userId={userId} />
         <PreviewBanner />
         <DesktopWebFrame>
           <Stack screenOptions={{ headerShown: false }} />
         </DesktopWebFrame>
-      </View>
+      </KeyboardAvoidingView>
     </LanguageProvider>
   )
 }
