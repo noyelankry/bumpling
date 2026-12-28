@@ -2,6 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { supabase } from './supabase'
 import { type Entry, daysSince } from './brainDump'
+import type { PenIconName } from '../components/PenIcon'
 import i18next from './i18n'
 import { getDateLocale } from './i18n/dateLocale'
 
@@ -32,45 +33,45 @@ export function formatAdded(iso: string): string {
 }
 
 // First match wins, so compound foods come before their ingredients.
-const FOODS: [string, RegExp][] = [
-  ['🍦', /ice.?cream|gelato|sorbet|גליד/i],
-  ['🍟', /\bfries|chips|צ['׳]?יפס/i],
-  ['🍕', /pizza|פיצה/i],
-  ['🍔', /burger|המבורגר/i],
-  ['🍩', /do(ugh)?nut|סופגני|דונאט/i],
-  ['🍰', /cake|עוגה|עוגת/i],
-  ['🍪', /cookie|biscuit|עוגי/i],
-  ['🍫', /choc|brownie|שוקולד|בראוני/i],
-  ['🥞', /pancake|waffle|פנקייק|וופל/i],
-  ['🍣', /sushi|סושי/i],
-  ['🍜', /noodle|ramen|soup|נודלס|ראמן|מרק/i],
-  ['🍝', /pasta|spaghetti|פסטה|ספגטי/i],
-  ['🌮', /taco|burrito|טאקו|בוריטו/i],
-  ['🧆', /falafel|פלאפל/i],
-  ['🥙', /shawarma|pita|hummus|שווארמה|פיתה|חומוס/i],
-  ['🥒', /pickle|cucumber|חמוצים|מלפפון/i],
-  ['🥐', /croissant|pastry|קרואסון|מאפה|בורקס/i],
-  ['🥪', /sandwich|toast|כריך|טוסט/i],
-  ['🍓', /strawberr|תות/i],
-  ['🍉', /watermelon|אבטיח/i],
-  ['🥭', /mango|מנגו/i],
-  ['🍍', /pineapple|אננס/i],
-  ['🍌', /banana|בננה/i],
-  ['🍇', /grape|ענבים/i],
-  ['🍎', /\bapple|תפוח/i],
-  ['🍊', /orange|clementine|תפוז|קלמנטינ/i],
-  ['🍋', /lemon|לימון/i],
-  ['🥗', /salad|סלט/i],
-  ['🥩', /steak|סטייק/i],
-  ['🍗', /chicken|schnitzel|עוף|שניצל/i],
-  ['🧀', /cheese|גבינה/i],
-  ['🍿', /popcorn|פופקורן/i],
-  ['🍬', /cand(y|ies)|gummy|סוכרי|גומי/i],
-  ['🥤', /smoothie|shake|\bcola|\bcoke|juice|soda|שייק|קולה|מיץ/i],
+const FOODS: [PenIconName, RegExp][] = [
+  ['iceCream', /ice.?cream|gelato|sorbet|גליד/i],
+  ['fries', /\bfries|chips|צ['׳]?יפס/i],
+  ['pizza', /pizza|פיצה/i],
+  ['burger', /burger|המבורגר/i],
+  ['donut', /do(ugh)?nut|סופגני|דונאט/i],
+  ['pancakes', /pancake|waffle|פנקייק|וופל/i],
+  ['cake', /cake|עוגה|עוגת/i],
+  ['cookie', /cookie|biscuit|עוגי/i],
+  ['chocolate', /choc|brownie|שוקולד|בראוני/i],
+  ['sushi', /sushi|סושי/i],
+  ['noodles', /noodle|ramen|soup|נודלס|ראמן|מרק/i],
+  ['noodles', /pasta|spaghetti|פסטה|ספגטי/i],
+  ['taco', /taco|burrito|טאקו|בוריטו/i],
+  ['pita', /falafel|פלאפל/i],
+  ['pita', /shawarma|pita|hummus|שווארמה|פיתה|חומוס/i],
+  ['pickle', /pickle|cucumber|חמוצים|מלפפון/i],
+  ['croissant', /croissant|pastry|קרואסון|מאפה|בורקס/i],
+  ['sandwich', /sandwich|toast|כריך|טוסט/i],
+  ['strawberry', /strawberr|תות/i],
+  ['watermelon', /watermelon|אבטיח/i],
+  ['mango', /mango|מנגו/i],
+  ['pineapple', /pineapple|אננס/i],
+  ['banana', /banana|בננה/i],
+  ['grapes', /grape|ענבים/i],
+  ['apple', /\bapple|תפוח/i],
+  ['orange', /orange|clementine|תפוז|קלמנטינ/i],
+  ['lemon', /lemon|לימון/i],
+  ['salad', /salad|סלט/i],
+  ['steak', /steak|סטייק/i],
+  ['chicken', /chicken|schnitzel|עוף|שניצל/i],
+  ['cheese', /cheese|גבינה/i],
+  ['popcorn', /popcorn|פופקורן/i],
+  ['candy', /cand(y|ies)|gummy|סוכרי|גומי/i],
+  ['drink', /smoothie|shake|\bcola|\bcoke|juice|soda|שייק|קולה|מיץ/i],
 ]
 
-export function cravingEmoji(text: string): string | undefined {
-  return FOODS.find(([, pattern]) => pattern.test(text))?.[0]
+export function cravingIcon(text: string): PenIconName {
+  return FOODS.find(([, pattern]) => pattern.test(text))?.[0] ?? 'iceCream'
 }
 
 const ICON_KEY = 'bumpling_craving_icon'

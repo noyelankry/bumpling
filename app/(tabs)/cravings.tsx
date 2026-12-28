@@ -7,12 +7,12 @@ import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { BabyMark, HeartLine } from '../../components/illustrations'
-import { FoodIcon } from '../../components/FoodIcon'
+import { PenIcon } from '../../components/PenIcon'
 import { useAutoScrollEnabled } from '../../lib/useAutoScrollEnabled'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
 import { useToday } from '../../lib/today'
 import { type Entry, loadEntries, addEntry, removeEntry } from '../../lib/brainDump'
-import { type ComposerIconName, type CravingStatus, COMPOSER_ICONS, cravingEmoji, cravingStatus, formatAdded, loadComposerIcon, saveComposerIcon, setCravingStatus, sortCravings } from '../../lib/cravings'
+import { type ComposerIconName, type CravingStatus, COMPOSER_ICONS, cravingIcon, cravingStatus, formatAdded, loadComposerIcon, saveComposerIcon, setCravingStatus, sortCravings } from '../../lib/cravings'
 import { currentRole } from '../../lib/carePlan'
 import { loadPartner } from '../../lib/partner'
 import { subscribeToTable } from '../../lib/supabase'
@@ -177,7 +177,7 @@ export default function CravingsScreen() {
                     accessibilityLabel={t('changeIcon')}
                     accessibilityState={{ expanded: pickingIcon }}
                   >
-                    <FoodIcon name={composerIcon} />
+                    <PenIcon name={composerIcon} size={28} />
                   </TouchableOpacity>
                   <TextInput
                     style={[styles.input, isRTL && styles.inputRTL]}
@@ -209,7 +209,7 @@ export default function CravingsScreen() {
                         accessibilityLabel={t(`icon.${icon}`)}
                         accessibilityState={{ selected: icon === composerIcon }}
                       >
-                        <FoodIcon name={icon} />
+                        <PenIcon name={icon} size={28} />
                       </TouchableOpacity>
                     ))}
                   </View>
@@ -264,7 +264,7 @@ export default function CravingsScreen() {
 
             {anyWaiting && (
               <View style={styles.softCard}>
-                <Ionicons name="heart-outline" size={24} color={colors.accentText} />
+                <PenIcon name="heart" size={26} color={colors.accentText} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.softCardTitle}>
                     {isPartnerView ? t('partnerSign') : partnerName ? t('signNamed', { name: partnerName }) : t('sign')}
@@ -288,14 +288,11 @@ function CravingCard({ item, actions, open, onToggle }: {
 }) {
   const { t } = useTranslation('cravings')
   const status = STATUS[cravingStatus(item)]
-  const emoji = cravingEmoji(item.text)
   return (
     <View style={styles.card}>
       <View style={styles.cardRow}>
         <View style={styles.thumb}>
-          {emoji
-            ? <Text style={styles.emoji}>{emoji}</Text>
-            : <Ionicons name="ice-cream-outline" size={20} color={colors.accentText} />}
+          <PenIcon name={cravingIcon(item.text)} size={28} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.cardTitle} numberOfLines={open ? undefined : 2}>{item.text}</Text>
@@ -372,7 +369,6 @@ const styles = StyleSheet.create({
   card:      { backgroundColor: colors.card, borderRadius: radius.xl, padding: spacing.sm, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   cardRow:   { flexDirection: 'row', alignItems: 'center', gap: 10 },
   thumb:     { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.peach, alignItems: 'center', justifyContent: 'center' },
-  emoji:     { fontSize: 23, lineHeight: 30, textAlign: 'center' },
   cardTitle: { fontSize: 16, fontWeight: '500', color: colors.textPrimary },
   meta:      { fontSize: 12.5, color: colors.textMuted, marginTop: 2 },
   moreBtn:   { paddingHorizontal: 4, paddingVertical: 8 },

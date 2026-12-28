@@ -1,17 +1,15 @@
 import { View, StyleSheet, TouchableOpacity } from 'react-native'
 import { Text } from './Text'
+import { MarkerScribble, PenIcon, type PenIconName } from './PenIcon'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Ionicons } from '@expo/vector-icons'
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs'
 import { colors } from '../lib/theme'
 
-type IoniconsName = React.ComponentProps<typeof Ionicons>['name']
-
-const ICON: Record<string, IoniconsName> = {
-  index: 'home-outline',
-  plan: 'calendar-outline',
-  'brain-dump': 'bulb-outline',
-  cravings: 'heart-outline',
+const ICON: Record<string, PenIconName> = {
+  index: 'home',
+  plan: 'calendar',
+  'brain-dump': 'brain',
+  cravings: 'heart',
 }
 
 export default function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
@@ -39,8 +37,9 @@ export default function TabBar({ state, descriptors, navigation }: BottomTabBarP
             accessibilityLabel={label}
             accessibilityState={{ selected: focused }}
           >
-            <View style={[styles.bubble, focused && styles.bubbleActive]}>
-              <Ionicons name={ICON[route.name] ?? ICON.index} size={22} color={color} />
+            <View style={styles.icon}>
+              {focused && <View style={styles.marker}><MarkerScribble /></View>}
+              <View style={styles.onTop}><PenIcon name={ICON[route.name] ?? 'home'} size={26} color={color} /></View>
             </View>
             <Text style={[styles.label, { color }]} numberOfLines={1}>{label}</Text>
           </TouchableOpacity>
@@ -53,7 +52,8 @@ export default function TabBar({ state, descriptors, navigation }: BottomTabBarP
 const styles = StyleSheet.create({
   root:   { flexDirection: 'row', paddingTop: 8, paddingHorizontal: 8, backgroundColor: colors.background },
   tab:    { flex: 1, alignItems: 'center' },
-  bubble: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  bubbleActive: { backgroundColor: colors.peach },
+  icon:   { width: 58, height: 44, alignItems: 'center', justifyContent: 'center' },
+  onTop:  { zIndex: 1 },
+  marker: { position: 'absolute', top: 0, left: 0 },
   label:  { marginTop: 2, fontSize: 11.5, fontWeight: '500', textAlign: 'center' },
 })

@@ -8,6 +8,7 @@ import { useRouter, useFocusEffect } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { BabyMark, BumpGrowth, FetusIllustration } from '../../components/illustrations'
+import { PenIcon } from '../../components/PenIcon'
 import { gestationalAge, formatDate, nextUp } from '../../lib/pregnancy'
 import { getDateLocale } from '../../lib/i18n/dateLocale'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
@@ -252,7 +253,7 @@ export default function HomeScreen() {
         {isPartnerView && cravingsWaiting.length > 0 && (
           <TouchableOpacity style={styles.brainDumpCard} activeOpacity={0.7} accessibilityRole="button" onPress={() => router.push('/cravings')}>
             <View style={styles.iconChip}>
-              <Ionicons name="heart-outline" size={20} color={colors.primaryDark} />
+              <PenIcon name="heart" size={24} color={colors.primaryDark} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.brainDumpTitle}>{t('cravingsWaiting', { count: cravingsWaiting.length })}</Text>
@@ -269,7 +270,7 @@ export default function HomeScreen() {
             onPress={() => router.push('/brain-dump')}
           >
             <View style={styles.iconChipLavender}>
-              <Ionicons name="bulb-outline" size={20} color={colors.lavenderDeep} />
+              <PenIcon name="brain" size={24} color={colors.lavenderDeep} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.brainDumpTitle}>{t(isPartnerView ? 'partnerThingsOnMind' : 'thingsOnMind', { count: notes.length })}</Text>
