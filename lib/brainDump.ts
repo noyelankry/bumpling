@@ -1,4 +1,4 @@
-// Shared brain-dump storage: free-form notes and doctor questions,
+// Shared brain-dump storage: free-form notes, doctor questions and cravings,
 // optionally enriched with details/tags/an appointment link.
 import { supabase } from './supabase'
 import { currentUserId } from './session'
@@ -17,6 +17,7 @@ export type Entry = {
   linkedAppointmentId?: string
   linkedAppointmentTitle?: string
   done: boolean
+  onTheWay: boolean
   createdAt: string
   sharedWithPartner: boolean
 }
@@ -25,7 +26,7 @@ export type Entry = {
 // switch — display labels are resolved through t('tag.<key>') at render.
 export const SUGGESTED_TAGS = ['sleep', 'energy', 'symptoms', 'nutrition']
 
-/** "Ask doctor" entries get their own filter; everything else (including cravings) is "Personal". */
+/** "Ask doctor" entries get their own filter; everything else is "Personal". */
 export function filterGroupOf(kind: EntryKind): Filter {
   return kind === 'doctor' ? 'doctor' : 'personal'
 }
@@ -40,6 +41,7 @@ function fromRow(row: Record<string, any>): Entry {
     linkedAppointmentId: row.linked_appointment_id ?? undefined,
     linkedAppointmentTitle: row.linked_appointment_title ?? undefined,
     done: row.done,
+    onTheWay: row.on_the_way ?? false,
     createdAt: row.created_at,
     sharedWithPartner: row.shared_with_partner ?? false,
   }
@@ -129,11 +131,11 @@ export async function removeEntry(entries: Entry[], id: string): Promise<Entry[]
   return entries.filter(e => e.id !== id)
 }
 
-/** Permanently deletes every entry the signed-in user owns. */
+/** Permanently deletes every entry the signed-in user owns, except cravings, which have their own tab. */
 export async function deleteAllEntries(): Promise<boolean> {
   const userId = await currentUserId()
   if (!userId) return false
-  const { error } = await supabase.from('brain_dump_entries').delete().eq('user_id', userId)
+  const { error } = await supabase.from('brain_dump_entries').delete().eq('user_id', userId).neq('kind', 'craving')
   return !error
 }
 
@@ -152,12 +154,16 @@ export function formatRelativeTime(iso: string): string {
   return i18next.t('brainDump:daysAgo', { count: days })
 }
 
+/** Whole calendar days since a timestamp. */
+export function daysSince(iso: string): number {
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  return Math.round((startOfDay(new Date()) - startOfDay(new Date(iso))) / 86400000)
+}
+
 /** "Today" / "Yesterday" / "Sep 28" section label for a createdAt timestamp. */
 export function formatEntryDay(iso: string): string {
   const date = new Date(iso)
-  const now = new Date()
-  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-  const diffDays = Math.round((startOfDay(now) - startOfDay(date)) / 86400000)
+  const diffDays = daysSince(iso)
   if (diffDays === 0) return i18next.t('brainDump:today')
   if (diffDays === 1) return i18next.t('brainDump:yesterday')
   return date.toLocaleDateString(getDateLocale(), { month: 'short', day: 'numeric' })

@@ -18,5 +18,8 @@
   "partnerThingsOnMind_one": "{{count}} thing on her mind",
   "partnerThingsOnMind_two": "{{count}} things on her mind",
   "partnerThingsOnMind_other": "{{count}} things on her mind",
-  "lastAdded": "Last added {{time}}"
+  "lastAdded": "Last added {{time}}",
+  "cravingsWaiting_one": "She has {{count}} craving waiting",
+  "cravingsWaiting_two": "She has {{count}} cravings waiting",
+  "cravingsWaiting_other": "She has {{count}} cravings waiting"
 }

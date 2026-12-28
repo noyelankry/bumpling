@@ -10,6 +10,7 @@ export default function TabLayout() {
       <Tabs.Screen name="index" options={{ title: t('today') }} />
       <Tabs.Screen name="plan" options={{ title: t('plan') }} />
       <Tabs.Screen name="brain-dump" options={{ title: t('brainDump') }} />
+      <Tabs.Screen name="cravings" options={{ title: t('cravings') }} />
     </Tabs>
   )
 }

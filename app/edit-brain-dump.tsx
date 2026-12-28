@@ -28,17 +28,17 @@ export default function EditBrainDumpScreen() {
   const KIND_OPTIONS: { kind: EntryKind; icon: IoniconsName; label: string }[] = [
     { kind: 'thought', icon: 'bulb-outline', label: t('kindThought') },
     { kind: 'doctor', icon: 'medical-outline', label: t('kindDoctor') },
-    { kind: 'craving', icon: 'ice-cream-outline', label: t('kindCraving') },
   ]
   const tagLabel = (tag: string): string =>
     SUGGESTED_TAGS.includes(tag.toLowerCase()) ? tTag(`tag.${tag.toLowerCase()}` as 'tag.sleep') : tag
-  const back = () => goBack(router, '/(tabs)/brain-dump')
   const { id } = useLocalSearchParams<{ id: string }>()
 
   const [entries, setEntries] = useState<Entry[]>([])
   const [loaded, setLoaded] = useState(false)
   const [text, setText] = useState('')
   const [kind, setKind] = useState<EntryKind>('thought')
+  const isCraving = kind === 'craving'
+  const back = () => goBack(router, isCraving ? '/(tabs)/cravings' : '/(tabs)/brain-dump')
   const [details, setDetails] = useState('')
   const [tags, setTags] = useState<string[]>([])
   const [appointmentId, setAppointmentId] = useState<string | undefined>()
@@ -113,12 +113,13 @@ export default function EditBrainDumpScreen() {
 
   function confirmDelete() {
     if (!id) return
+    const deleteTitle = t(isCraving ? 'deleteCravingTitle' : 'deleteEntryTitle')
     const doDelete = async () => { await removeEntry(entries, id); back() }
     if (Platform.OS === 'web') {
-      if (window.confirm(t('deleteEntryTitle'))) doDelete()
+      if (window.confirm(deleteTitle)) doDelete()
       return
     }
-    Alert.alert(t('deleteEntryTitle'), '', [
+    Alert.alert(deleteTitle, '', [
       { text: t('cancel'), style: 'cancel' },
       { text: t('delete'), style: 'destructive', onPress: doDelete },
     ])
@@ -164,7 +165,7 @@ export default function EditBrainDumpScreen() {
           </TouchableOpacity>
         </View>
         <View style={styles.titleBlock}>
-          <Text style={styles.pageTitle}>{t('editEntry')}</Text>
+          <Text style={styles.pageTitle}>{t(isCraving ? 'editCraving' : 'editEntry')}</Text>
         </View>
 
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
@@ -174,37 +175,26 @@ export default function EditBrainDumpScreen() {
               style={[styles.input, isRTL && styles.inputRTL]}
               value={text}
               onChangeText={setText}
-              placeholder={t('placeholder')}
+              placeholder={t(isCraving ? 'cravingPlaceholder' : 'placeholder')}
               placeholderTextColor={colors.textSecondary}
               multiline
             />
           </View>
-          <View style={styles.typeToggle}>
+          {!isCraving && <View style={styles.typeToggle}>
             {KIND_OPTIONS.map(opt => {
               const active = kind === opt.kind
               return (
                 <TouchableOpacity
                   key={opt.kind}
-                  style={[styles.typeChip, active && styles.typeChipActive, active && opt.kind === 'craving' && { backgroundColor: colors.primary, borderColor: colors.primary }]}
-                  onPress={() => {
-                    setKind(opt.kind)
-                    // Cravings default to shared, like a fresh one from the composer —
-                    // she can still flip the toggle below if she changes her mind.
-                    if (opt.kind === 'craving') setSharedWithPartner(true)
-                  }}
+                  style={[styles.typeChip, active && styles.typeChipActive]}
+                  onPress={() => setKind(opt.kind)}
                 >
                   <Ionicons name={opt.icon} size={13} color={active ? '#fff' : colors.textSecondary} />
                   <Text style={[styles.typeChipText, active && styles.typeChipTextActive]}>{opt.label}</Text>
                 </TouchableOpacity>
               )
             })}
-          </View>
-          {kind === 'craving' && (
-            <View style={styles.cravingHint}>
-              <Ionicons name="people" size={12} color={colors.primaryDark} />
-              <Text style={styles.cravingHintText}>{t('cravingSharedHint')}</Text>
-            </View>
-          )}
+          </View>}
 
           <View style={styles.list}>
             <OptionRow
@@ -225,6 +215,7 @@ export default function EditBrainDumpScreen() {
               />
             </OptionRow>
 
+            {!isCraving && <>
             <OptionRow
               icon="calendar-outline"
               label={t('addToNextAppointment')}
@@ -283,6 +274,8 @@ export default function EditBrainDumpScreen() {
               </View>
             </OptionRow>
 
+            </>}
+
             <TouchableOpacity style={styles.optionRow} onPress={() => setSharedWithPartner(v => !v)} activeOpacity={0.7}>
               <Ionicons name="people-outline" size={18} color={colors.textSecondary} />
               <View style={{ flex: 1 }}>
@@ -303,7 +296,7 @@ export default function EditBrainDumpScreen() {
 
           <TouchableOpacity style={styles.deleteBtn} onPress={confirmDelete}>
             <Ionicons name="trash-outline" size={15} color={colors.urgent} />
-            <Text style={styles.deleteBtnText}>{t('deleteEntry')}</Text>
+            <Text style={styles.deleteBtnText}>{t(isCraving ? 'deleteCraving' : 'deleteEntry')}</Text>
           </TouchableOpacity>
 
         </ScrollView>
@@ -359,9 +352,6 @@ const styles = StyleSheet.create({
   typeChipActive:  { backgroundColor: colors.primary, borderColor: colors.primary },
   typeChipText:    { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
   typeChipTextActive: { color: '#fff' },
-
-  cravingHint:     { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: spacing.md },
-  cravingHintText: { fontSize: 11.5, fontWeight: '600', color: colors.primaryDark },
 
   list:       { borderTopWidth: 1, borderTopColor: colors.border, marginBottom: spacing.md },
   optionWrap: { borderBottomWidth: 1, borderBottomColor: colors.border },

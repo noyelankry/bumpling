@@ -17,6 +17,7 @@ import { computeCareItems, getItemTitle, currentRole } from '../../lib/carePlan'
 import { useCarePlan } from '../../lib/useCarePlan'
 import { useAutoScrollEnabled } from '../../lib/useAutoScrollEnabled'
 import { type Entry, loadEntries, formatRelativeTime } from '../../lib/brainDump'
+import { cravingStatus } from '../../lib/cravings'
 import { syncShare, useSharedContractions } from '../../lib/contractionShare'
 import { currentSession } from '../../lib/contractionRules'
 import { bumpPhotosSupported, FIRST_BUMP_WEEK, loadBumpPhotos, loadBumpSettings, saveBumpSettings, type BumpPhoto } from '../../lib/bumpPhotos'
@@ -42,6 +43,8 @@ export default function HomeScreen() {
   const [lastBump, setLastBump] = useState<BumpPhoto | null>(null)
   const { shared } = useSharedContractions(isPartnerView)
   const router = useRouter()
+  const notes = brainDumpEntries.filter(e => e.kind !== 'craving')
+  const cravingsWaiting = brainDumpEntries.filter(e => e.kind === 'craving' && cravingStatus(e) === 'waiting')
   const autoScroll = useAutoScrollEnabled()
   const age = gestationalAge(lmp, today)
   const weeklyFact = getWeeklyFact(age.weeks, language)
@@ -246,7 +249,20 @@ export default function HomeScreen() {
           </TouchableOpacity>
         )}
 
-        {brainDumpEntries.length > 0 && (
+        {isPartnerView && cravingsWaiting.length > 0 && (
+          <TouchableOpacity style={styles.brainDumpCard} activeOpacity={0.7} accessibilityRole="button" onPress={() => router.push('/cravings')}>
+            <View style={styles.iconChip}>
+              <Ionicons name="heart-outline" size={20} color={colors.primaryDark} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.brainDumpTitle}>{t('cravingsWaiting', { count: cravingsWaiting.length })}</Text>
+              <Text style={styles.brainDumpSub}>{t('lastAdded', { time: formatRelativeTime(cravingsWaiting[0].createdAt) })}</Text>
+            </View>
+            <Ionicons name={forward} size={18} color={colors.textSecondary} />
+          </TouchableOpacity>
+        )}
+
+        {notes.length > 0 && (
           <TouchableOpacity
             style={styles.brainDumpCard}
             activeOpacity={0.7}
@@ -256,8 +272,8 @@ export default function HomeScreen() {
               <Ionicons name="bulb-outline" size={20} color={colors.lavenderDeep} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.brainDumpTitle}>{t(isPartnerView ? 'partnerThingsOnMind' : 'thingsOnMind', { count: brainDumpEntries.length })}</Text>
-              <Text style={styles.brainDumpSub}>{t('lastAdded', { time: formatRelativeTime(brainDumpEntries[0].createdAt) })}</Text>
+              <Text style={styles.brainDumpTitle}>{t(isPartnerView ? 'partnerThingsOnMind' : 'thingsOnMind', { count: notes.length })}</Text>
+              <Text style={styles.brainDumpSub}>{t('lastAdded', { time: formatRelativeTime(notes[0].createdAt) })}</Text>
             </View>
             <Ionicons name={forward} size={18} color={colors.textSecondary} />
           </TouchableOpacity>

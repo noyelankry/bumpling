@@ -163,3 +163,21 @@ export function LifeSizeFoot({ height, outline }: SizedProps) {
     </Svg>
   )
 }
+
+/** A line that loops into a heart and runs off the edge of the screen. */
+export function HeartLine({ width = 120 }: { width?: number }) {
+  const { isRTL } = useLanguage()
+  return (
+    <Svg width={width} height={width * 0.42} viewBox="0 0 120 50" style={isRTL && { transform: [{ scaleX: -1 }] }}>
+      <Path
+        d="M2 46C22 44 36 26 37 14C38 4 27 3 23 14C19 3 6 5 8 17C10 29 24 38 40 40C66 43 82 20 120 21"
+        stroke={colors.primaryDark}
+        strokeWidth={1.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity={0.75}
+        fill="none"
+      />
+    </Svg>
+  )
+}

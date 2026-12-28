@@ -7,6 +7,8 @@ export const colors = {
   textPrimary: '#2B2420',
   textSecondary: '#8C8078',
   textOnPrimary: '#FFFFFF',
+  textMuted: '#756A62',
+  accentText: '#9A5230',
 
   peach: '#F8E3D4',
   peachDeep: '#F2CDB4',

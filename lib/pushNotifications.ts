@@ -86,6 +86,6 @@ export function usePushNotifications(userId: string | null | undefined, language
     const data = response?.notification.request.content.data
     if (!userId || (data?.type !== 'craving' && data?.type !== 'reminder')) return
     Notifications.clearLastNotificationResponse()
-    router.navigate(data.type === 'reminder' ? (data.path as Href) : '/(tabs)/brain-dump')
+    router.navigate(data.type === 'reminder' ? (data.path as Href) : '/(tabs)/cravings')
   }, [userId, response])
 }

@@ -6,8 +6,6 @@
   "placeholder": "איזו מחשבה תרצי לשמור למאוחר יותר?",
   "kindThought": "מחשבה",
   "kindDoctor": "לרופא/ה",
-  "kindCraving": "חשק",
-  "cravingSharedHint": "הולך ישר לבן/בת הזוג שלך",
   "addDetails": "הוסף פרטים (לא חובה)",
   "detailsPlaceholder": "משהו נוסף ששווה לזכור",
   "addToNextAppointment": "הוסף לתור הבא",
@@ -18,5 +16,9 @@
   "shareWithPartnerOn": "גלוי לבן/בת הזוג שלך",
   "deleteEntry": "מחק רשומה",
   "deleteEntryTitle": "למחוק את הרשומה הזו?",
-  "delete": "מחיקה"
+  "delete": "מחיקה",
+  "editCraving": "עריכת חשק",
+  "cravingPlaceholder": "מה בא לך עכשיו?",
+  "deleteCraving": "מחיקת חשק",
+  "deleteCravingTitle": "למחוק את החשק הזה?"
 }

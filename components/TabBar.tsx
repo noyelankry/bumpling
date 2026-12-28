@@ -7,13 +7,12 @@ import { colors } from '../lib/theme'
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name']
 
-const ICON: Record<string, { name: IoniconsName; color: string }> = {
-  index: { name: 'home-outline', color: colors.primary },
-  plan: { name: 'calendar-outline', color: colors.textPrimary },
-  'brain-dump': { name: 'bulb-outline', color: colors.moodOkay },
+const ICON: Record<string, IoniconsName> = {
+  index: 'home-outline',
+  plan: 'calendar-outline',
+  'brain-dump': 'bulb-outline',
+  cravings: 'heart-outline',
 }
-
-const BUBBLE = 46
 
 export default function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets()
@@ -25,25 +24,25 @@ export default function TabBar({ state, descriptors, navigation }: BottomTabBarP
   }
 
   return (
-    <View style={[styles.root, { paddingBottom: insets.bottom + 20 }]}>
+    <View style={[styles.root, { paddingBottom: Math.max(insets.bottom, 12) + 4 }]}>
       {state.routes.map(route => {
-        const icon = ICON[route.name] ?? ICON.index
         const label = descriptors[route.key].options.title ?? route.name
         const focused = route.key === activeKey
+        const color = focused ? colors.accentText : colors.textMuted
         return (
           <TouchableOpacity
             key={route.key}
             style={styles.tab}
-            activeOpacity={0.8}
+            activeOpacity={0.7}
             onPress={() => goTo(route.key, route.name)}
             accessibilityRole="tab"
             accessibilityLabel={label}
             accessibilityState={{ selected: focused }}
           >
-            <View style={[styles.bubble, focused && { backgroundColor: icon.color, borderColor: icon.color }]}>
-              <Ionicons name={icon.name} size={17} color={focused ? '#fff' : icon.color} />
+            <View style={[styles.bubble, focused && styles.bubbleActive]}>
+              <Ionicons name={ICON[route.name] ?? ICON.index} size={22} color={color} />
             </View>
-            <Text style={[styles.label, focused && { color: icon.color, fontWeight: '700' }]}>{label}</Text>
+            <Text style={[styles.label, { color }]} numberOfLines={1}>{label}</Text>
           </TouchableOpacity>
         )
       })}
@@ -52,14 +51,9 @@ export default function TabBar({ state, descriptors, navigation }: BottomTabBarP
 }
 
 const styles = StyleSheet.create({
-  root:   { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start', gap: 8, paddingTop: 10, backgroundColor: colors.background },
-  tab:    { width: BUBBLE + 20, alignItems: 'center' },
-  bubble: {
-    width: BUBBLE, height: BUBBLE, borderRadius: BUBBLE / 2,
-    backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: colors.border,
-    shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 5, shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
-  },
-  label: { marginTop: 4, fontSize: 10, fontWeight: '600', color: colors.textPrimary, textAlign: 'center' },
+  root:   { flexDirection: 'row', paddingTop: 8, paddingHorizontal: 8, backgroundColor: colors.background },
+  tab:    { flex: 1, alignItems: 'center' },
+  bubble: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  bubbleActive: { backgroundColor: colors.peach },
+  label:  { marginTop: 2, fontSize: 11.5, fontWeight: '500', textAlign: 'center' },
 })
