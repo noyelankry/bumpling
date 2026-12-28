@@ -21,8 +21,8 @@ export function babySize(week: number): BabySize {
   return weeks[Math.min(Math.max(week, FIRST_SIZE_WEEK), LAST_SIZE_WEEK) - FIRST_SIZE_WEEK]
 }
 
-// [screen width in pixels, pixels per inch, model ids]
-const IPHONES: [number, number, string][] = [
+// [screen width in pixels, pixels per inch, models]
+const PHONES: [number, number, string][] = [
   [640, 326, '8,4'],
   [750, 326, '8,1 9,1 9,3 10,1 10,4 12,8 14,6'],
   [1080, 401, '8,2 9,2 9,4 10,2 10,5'],
@@ -37,14 +37,15 @@ const IPHONES: [number, number, string][] = [
   [1206, 460, '17,1 18,1 18,3'],
   [1260, 460, '18,4'],
   [1320, 460, '17,2 18,2'],
+  [1080, 411, 'Pixel6'],
 ]
 
 const TYPICAL_POINTS_PER_MM = 460 / 3 / 25.4
 
-/** Layout points per real millimetre. Measured from the screen's width, so Display Zoom is accounted for. */
+/** Layout points per real millimetre. Measured from the screen's width, so Display Zoom and Android's display size are accounted for. */
 export function screenScale(): { pointsPerMm: number; exact: boolean } {
-  const id = Platform.OS === 'ios' ? Device.modelId?.replace('iPhone', '') : undefined
-  const phone = id && IPHONES.find(([, , ids]) => ids.split(' ').includes(id))
+  const id = Platform.select({ ios: Device.modelId?.replace('iPhone', ''), android: Device.modelName?.replace(/ /g, '') })
+  const phone = id && PHONES.find(([, , ids]) => ids.split(' ').includes(id))
   if (!phone) return { pointsPerMm: TYPICAL_POINTS_PER_MM, exact: false }
   const { width, height } = Dimensions.get('screen')
   const widthMm = (phone[0] / phone[1]) * 25.4
