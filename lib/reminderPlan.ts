@@ -41,7 +41,7 @@ function onDay(date: Date, days: number, time: string): Date {
 
 export function planReminders(items: CareItem[], lmp: Date, settings: ReminderSettings, now: Date): Reminder[] {
   const reminders: Reminder[] = []
-  const open = computeCareItems(items, lmp, now).filter(i => i.status !== 'done' && i.status !== 'skipped')
+  const open = computeCareItems(items, lmp, now).filter(i => !['done', 'skipped', 'past'].includes(i.status))
 
   if (settings.bookBy.on) {
     // Several tests can share a deadline; they share a reminder too.

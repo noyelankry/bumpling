@@ -18,13 +18,14 @@ import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
 import { getTestPurpose } from '../../lib/pregnancyContent'
 
-type StatusLabelKey = 'statusDone' | 'statusScheduled' | 'statusActionable' | 'statusMissed' | 'statusSkipped' | 'statusFuture'
+type StatusLabelKey = 'statusDone' | 'statusPast' | 'statusScheduled' | 'statusActionable' | 'statusMissed' | 'statusSkipped' | 'statusFuture'
 
 // A colored dot + label carries status now, not a pill — so this only needs
 // to decide a color and a copy key, not icon/background/text style variants.
 function statusVisual(status: CareStatus): { color: string; labelKey: StatusLabelKey } {
   switch (status) {
     case 'done': return { color: colors.sageDeep, labelKey: 'statusDone' }
+    case 'past': return { color: colors.neutralChipDeep, labelKey: 'statusPast' }
     case 'scheduled': return { color: colors.sageDeep, labelKey: 'statusScheduled' }
     case 'actionable': return { color: colors.urgent, labelKey: 'statusActionable' }
     case 'missed': return { color: colors.neutralChipDeep, labelKey: 'statusMissed' }
@@ -289,6 +290,11 @@ export default function AppointmentDetailScreen() {
           )
         ) : item.scheduledAt ? (
           <>
+            {!isPartnerView && item.status === 'past' && (
+              <TouchableOpacity style={styles.primaryBtn} onPress={handleMarkDone}>
+                <Text style={styles.primaryBtnText}>{t('iAlreadyDidThis')}</Text>
+              </TouchableOpacity>
+            )}
             {!isPartnerView && (
               <TouchableOpacity
                 style={styles.secondaryBtn}
@@ -309,9 +315,15 @@ export default function AppointmentDetailScreen() {
                 <Text style={styles.secondaryBtnText}>{t('changeDetails')}</Text>
               </TouchableOpacity>
             )}
-            <TouchableOpacity style={styles.secondaryBtn} onPress={handleAddToCalendar}>
-              <Text style={styles.secondaryBtnText}>{t('addToCalendar')}</Text>
-            </TouchableOpacity>
+            {item.status !== 'past' ? (
+              <TouchableOpacity style={styles.secondaryBtn} onPress={handleAddToCalendar}>
+                <Text style={styles.secondaryBtnText}>{t('addToCalendar')}</Text>
+              </TouchableOpacity>
+            ) : !isPartnerView && (
+              <TouchableOpacity style={styles.tertiaryBtn} onPress={handleSkip}>
+                <Text style={styles.tertiaryBtnText}>{t('skipThisOne')}</Text>
+              </TouchableOpacity>
+            )}
           </>
         ) : item.status === 'missed' ? (
           !isPartnerView && (

@@ -32,13 +32,13 @@ export default function BookedScreen() {
     return computeCareItems(items, lmp, today)
       .filter(i => i.status !== 'done')
       .sort((a, b) => {
-        const da = a.status === 'scheduled' && a.scheduledAt ? a.scheduledAt : a.windowStart
-        const db = b.status === 'scheduled' && b.scheduledAt ? b.scheduledAt : b.windowStart
+        const da = a.scheduledAt ?? a.windowStart
+        const db = b.scheduledAt ?? b.windowStart
         return da.getTime() - db.getTime()
       })
   }, [items, lmp, today])
 
-  const bookedCount = remaining.filter(i => i.status === 'scheduled').length
+  const bookedCount = remaining.filter(i => i.scheduledAt).length
 
   async function continueOn() {
     await markBookedDone()
@@ -76,7 +76,7 @@ export default function BookedScreen() {
 
         <View style={styles.listCard}>
           {remaining.map((item, i) => {
-            const isBooked = item.status === 'scheduled' && item.scheduledAt
+            const isBooked = !!item.scheduledAt
             return (
               <TouchableOpacity
                 key={item.id}

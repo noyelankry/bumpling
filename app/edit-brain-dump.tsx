@@ -71,7 +71,7 @@ export default function EditBrainDumpScreen() {
 
   const upcomingAppointments = useMemo(() => {
     return computeCareItems(careItems, lmp, today)
-      .filter(i => i.status !== 'done')
+      .filter(i => !['done', 'skipped', 'past'].includes(i.status))
       .sort((a, b) => (a.scheduledAt ?? a.bookBy).getTime() - (b.scheduledAt ?? b.bookBy).getTime())
       .slice(0, 6)
   }, [careItems, lmp, today])

@@ -114,7 +114,7 @@ export default function PlanScreen() {
         iconId: firstUltrasoundItem.id,
         weekLabel: t('weekShort', { n: Math.round(firstUltrasoundItem.windowStartWeek) }),
         weekValue: firstUltrasoundItem.windowStartWeek,
-        state: firstUltrasoundItem.status === 'done' ? 'done' : 'upcoming',
+        state: firstUltrasoundItem.status === 'done' || firstUltrasoundItem.status === 'past' ? 'done' : 'upcoming',
         linkId: firstUltrasoundItem.id,
       })
     }
@@ -125,7 +125,7 @@ export default function PlanScreen() {
         iconId: ntScanItem.id,
         weekLabel: t('weekShort', { n: Math.round(ntScanItem.windowStartWeek) }),
         weekValue: ntScanItem.windowStartWeek,
-        state: ntScanItem.status === 'done' ? 'done' : 'upcoming',
+        state: ntScanItem.status === 'done' || ntScanItem.status === 'past' ? 'done' : 'upcoming',
         linkId: ntScanItem.id,
       })
     }

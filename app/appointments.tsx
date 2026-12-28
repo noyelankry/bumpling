@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { ItemIcon } from '../components/ItemIcon'
-import { formatDate, formatWeekday } from '../lib/pregnancy'
+import { formatDate, formatWeekday, type ComputedCareItem } from '../lib/pregnancy'
 import { useToday } from '../lib/today'
 import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, computeCareItems, getItemTitle, type CareItemWithCustom } from '../lib/carePlan'
 import { goBack } from '../lib/navigation'
@@ -23,6 +23,8 @@ function metaFor(windowStartWeek: number) {
   const trimester = windowStartWeek < 14 ? 0 : windowStartWeek < 28 ? 1 : 2
   return TRIMESTER_META[trimester]
 }
+
+const pastDate = (i: ComputedCareItem) => (i.status === 'past' ? i.scheduledAt : i.doneAt ?? i.skippedAt) ?? i.windowStart
 
 export default function AppointmentsScreen() {
   const today = useToday()
@@ -58,8 +60,8 @@ export default function AppointmentsScreen() {
     .sort((a, b) => a.windowStart.getTime() - b.windowStart.getTime())
 
   const past = computed
-    .filter(i => i.status === 'done' || i.status === 'skipped')
-    .sort((a, b) => (b.doneAt ?? b.skippedAt ?? b.windowStart).getTime() - (a.doneAt ?? a.skippedAt ?? a.windowStart).getTime())
+    .filter(i => i.status === 'done' || i.status === 'skipped' || i.status === 'past')
+    .sort((a, b) => pastDate(b).getTime() - pastDate(a).getTime())
 
   return (
     <SafeAreaView style={styles.container}>
@@ -158,7 +160,7 @@ export default function AppointmentsScreen() {
                     <View style={{ flex: 1 }}>
                       <Text style={styles.rowTitle}>{getItemTitle(item)}</Text>
                       <Text style={styles.rowMeta}>
-                        {item.status === 'skipped'
+                        {item.status === 'past' ? formatWeekday(item.scheduledAt!) : item.status === 'skipped'
                           ? (item.skippedAt ? t('skippedOn', { date: formatDate(item.skippedAt) }) : t('skipped'))
                           : (item.doneAt ? t('doneOn', { date: formatDate(item.doneAt) }) : t('done'))}
                       </Text>

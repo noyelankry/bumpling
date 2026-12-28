@@ -9,6 +9,7 @@
   "sharedTitle": "שותף",
   "couldntShare": "לא ניתן לשתף",
   "statusDone": "בוצע",
+  "statusPast": "התאריך עבר",
   "statusScheduled": "נקבע",
   "statusActionable": "כדאי לקבוע",
   "statusFuture": "נזכיר לך בהמשך",

@@ -2,7 +2,8 @@
 // converting fuzzy pregnancy-week language into real calendar dates.
 import { getDateLocale } from './i18n/dateLocale'
 
-export type CareStatus = 'done' | 'scheduled' | 'actionable' | 'future' | 'missed' | 'skipped'
+/** `past` is a booked appointment whose day is over but that nobody has marked done or skipped. */
+export type CareStatus = 'done' | 'scheduled' | 'past' | 'actionable' | 'future' | 'missed' | 'skipped'
 
 export type CareItem = {
   id: string
@@ -55,6 +56,7 @@ export function gestationalAge(lmp: Date, today: Date) {
 }
 
 export function computeCareItems<T extends CareItem>(items: T[], lmp: Date, today: Date): (T & Omit<ComputedCareItem, keyof CareItem>)[] {
+  const dayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate())
   return items.map(item => {
     const windowStart = addWeeks(lmp, item.windowStartWeek)
     const windowEnd = addWeeks(lmp, item.windowEndWeek)
@@ -66,7 +68,7 @@ export function computeCareItems<T extends CareItem>(items: T[], lmp: Date, toda
     } else if (item.skipped) {
       status = 'skipped'
     } else if (item.scheduledAt) {
-      status = 'scheduled'
+      status = item.scheduledAt < dayStart ? 'past' : 'scheduled'
     } else if (today.getTime() > windowEnd.getTime()) {
       // Window fully closed with nothing booked — stop nagging with a
       // "book by" date that's already in the past (see markSkipped).

@@ -9,6 +9,7 @@
   "sharedTitle": "Shared",
   "couldntShare": "Couldn't share",
   "statusDone": "Already done",
+  "statusPast": "The date has passed",
   "statusScheduled": "Scheduled",
   "statusActionable": "Needs scheduling",
   "statusFuture": "We'll remind you later",
