@@ -472,7 +472,7 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.list}>
-          {!isPartnerView && remindersSupported && (
+          {remindersSupported && (
             <TouchableOpacity style={styles.subRow} onPress={() => router.push('/reminders')} activeOpacity={0.6} accessibilityRole="button" accessibilityLabel={t('reminders')}>
               <Text style={styles.subRowTitle}>{t('reminders')}</Text>
               <Ionicons name={forward} size={16} color={colors.textSecondary} />

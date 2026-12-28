@@ -55,7 +55,7 @@ export default function HomeScreen() {
   }, []))
 
   const computed = computeCareItems(items, lmp, today)
-  const inviteToReminders = !isPartnerView && reminders?.asked === false
+  const inviteToReminders = hasPregnancy && reminders?.asked === false
   const nextItem = nextUp(computed, new Date())
 
   async function answerReminderInvite(yes: boolean) {
@@ -200,8 +200,8 @@ export default function HomeScreen() {
 
         {inviteToReminders && (
           <View style={styles.bumpInvite}>
-            <Text style={[styles.bumpTitle, styles.reminderTitle]}>{tReminders('inviteTitle')}</Text>
-            <Text style={styles.bumpBody}>{tReminders('inviteBody')}</Text>
+            <Text style={[styles.bumpTitle, styles.reminderTitle]}>{tReminders(isPartnerView ? 'partner.inviteTitle' : 'inviteTitle')}</Text>
+            <Text style={styles.bumpBody}>{tReminders(isPartnerView ? 'partner.inviteBody' : 'inviteBody')}</Text>
             <View style={styles.bumpButtons}>
               <TouchableOpacity style={styles.bumpNo} activeOpacity={0.8} accessibilityRole="button" onPress={() => answerReminderInvite(false)}>
                 <Text style={styles.bumpNoText}>{tReminders('inviteNo')}</Text>

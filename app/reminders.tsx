@@ -22,11 +22,15 @@ export default function RemindersScreen() {
   const { t: tCommon } = useTranslation('common')
   const { back } = useDirectionalIcon()
   const [settings, setSettings] = useState<ReminderSettings | null>(null)
+  const [isPartner, setIsPartner] = useState(false)
   const [status, setStatus] = useState<PushStatus>('granted')
 
   useFocusEffect(useCallback(() => {
-    currentRole().then(role => { if (role === 'partner' || !remindersSupported) router.replace('/profile') })
-    loadReminderSettings().then(setSettings)
+    if (!remindersSupported) return router.replace('/profile')
+    Promise.all([currentRole(), loadReminderSettings()]).then(([role, saved]) => {
+      setIsPartner(role === 'partner')
+      setSettings(saved)
+    })
   }, []))
 
   // Also on return, since the permission may have just changed in Settings.
@@ -78,7 +82,7 @@ export default function RemindersScreen() {
                 <Text style={[styles.name, styles.grow]}>{t(`${kind}.name`)}</Text>
                 <Switch value={on} onValueChange={value => change(kind, { on: value })} trackColor={{ true: colors.lavenderDeep, false: colors.border }} accessibilityLabel={t(`${kind}.name`)} />
               </View>
-              <Text style={styles.detail}>{t(`${kind}.detail`)}</Text>
+              <Text style={styles.detail}>{t(isPartner ? `partner.${kind}` : `${kind}.detail`)}</Text>
               {on && (
                 <View style={[styles.row, styles.timeRow]}>
                   <Text style={[styles.timeLabel, styles.grow]}>{t(`${kind}.time`)}</Text>
@@ -89,7 +93,7 @@ export default function RemindersScreen() {
           )
         })}
 
-        <Text style={styles.note}>{t('note')}</Text>
+        {settings && <Text style={styles.note}>{t(isPartner ? 'partner.note' : 'note')}</Text>}
       </ScrollView>
     </SafeAreaView>
   )

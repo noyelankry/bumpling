@@ -16,6 +16,9 @@ export const DEFAULT_REMINDERS: ReminderSettings = {
   asked: false,
 }
 
+/** Booking is hers to do, so a partner isn't nudged about it unless they ask. */
+export const PARTNER_REMINDERS: ReminderSettings = { ...DEFAULT_REMINDERS, bookBy: { ...DEFAULT_REMINDERS.bookBy, on: false } }
+
 export type Reminder = { id: string; at: Date; path: string } & (
   | { kind: 'bookSoon' | 'bookTomorrow'; count: number; bookBy: Date }
   | { kind: 'visitTomorrow' | 'visitSoon'; time?: string }

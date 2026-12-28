@@ -8,15 +8,15 @@ import { currentRole, loadCareItems, loadLMP, onCarePlanChange } from './carePla
 import { formatDate } from './pregnancy'
 import { getPushStatus } from './pushNotifications'
 import { lastUserId } from './session'
-import { DEFAULT_REMINDERS, planReminders, type Reminder, type ReminderSettings } from './reminderPlan'
+import { DEFAULT_REMINDERS, PARTNER_REMINDERS, planReminders, type Reminder, type ReminderSettings } from './reminderPlan'
 
 export const remindersSupported = true
 
 const settingsKey = async () => `bumpling_reminders_${(await lastUserId()) ?? 'local'}`
 
 export async function loadReminderSettings(): Promise<ReminderSettings> {
-  const saved = await AsyncStorage.getItem(await settingsKey())
-  return { ...DEFAULT_REMINDERS, ...(saved ? JSON.parse(saved) : {}) }
+  const [saved, role] = await Promise.all([AsyncStorage.getItem(await settingsKey()), currentRole()])
+  return { ...(role === 'partner' ? PARTNER_REMINDERS : DEFAULT_REMINDERS), ...(saved ? JSON.parse(saved) : {}) }
 }
 
 export async function saveReminderSettings(settings: ReminderSettings): Promise<void> {
@@ -25,8 +25,11 @@ export async function saveReminderSettings(settings: ReminderSettings): Promise<
 }
 
 // Test names stay out: lock screens are public.
-function words(r: Reminder): { title: string; body: string } {
+function words(r: Reminder, forPartner: boolean): { title: string; body: string } {
   const t = i18next.getFixedT(i18next.language, 'reminders')
+  // A partner's phone may not have her latest changes yet, so theirs always point back to the app.
+  if (forPartner && r.kind === 'visitTomorrow') return { title: t('partner.visitTomorrowTitle'), body: r.time ? t('partner.visitBodyAt', { time: r.time }) : t('partner.visitBody') }
+  if (forPartner && r.kind === 'visitSoon') return { title: t('partner.visitSoonTitle'), body: t('partner.visitBodyAt', { time: r.time }) }
   switch (r.kind) {
     case 'bookSoon': return { title: t('push.bookSoonTitle', { count: r.count }), body: t('push.bookSoonBody', { date: formatDate(r.bookBy) }) }
     case 'bookTomorrow': return { title: t('push.bookTomorrowTitle', { count: r.count }), body: t('push.bookTomorrowBody') }
@@ -37,7 +40,7 @@ function words(r: Reminder): { title: string; body: string } {
 }
 
 async function wanted(): Promise<Reminder[] | null> {
-  if (!(await lastUserId()) || (await currentRole()) !== 'owner') return []
+  if (!(await lastUserId()) || !(await currentRole())) return []
   const [items, lmp, settings] = await Promise.all([loadCareItems(), loadLMP(), loadReminderSettings()])
   // Empty means the request failed; leave what's already scheduled.
   return items.length ? planReminders(items, lmp, settings, new Date()) : null
@@ -47,6 +50,7 @@ async function sync(): Promise<void> {
   if ((await getPushStatus()) !== 'granted') return
   const reminders = await wanted()
   if (!reminders) return
+  const forPartner = (await currentRole()) === 'partner'
   const keep = new Set(reminders.map(r => r.id))
   const scheduled = await Notifications.getAllScheduledNotificationsAsync()
   await Promise.all(scheduled.filter(s => !keep.has(s.identifier)).map(s => Notifications.cancelScheduledNotificationAsync(s.identifier)))
@@ -54,7 +58,7 @@ async function sync(): Promise<void> {
   for (const r of reminders) {
     await Notifications.scheduleNotificationAsync({
       identifier: r.id,
-      content: { ...words(r), sound: true, data: { type: 'reminder', path: r.path } },
+      content: { ...words(r, forPartner), sound: true, data: { type: 'reminder', path: r.path } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at, channelId: 'default' },
     })
   }

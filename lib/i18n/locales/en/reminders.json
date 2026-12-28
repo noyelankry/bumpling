@@ -40,5 +40,17 @@
     "visitBody": "The details are in Bumpling.",
     "newWeekTitle": "Hello, week {{week}}",
     "newWeekBody": "See baby's actual size this week."
+  },
+  "partner": {
+    "inviteTitle": "Want a reminder before appointments?",
+    "inviteBody": "We can tell you the day before, and again two hours ahead. You choose the time.",
+    "bookBy": "A week before one of her booking deadlines, and again the day before if it's still open.",
+    "appointments": "The day before, and two hours before if a time was added.",
+    "newWeek": "A small hello when she reaches a new week, with baby's actual size.",
+    "note": "Test names never appear in a notification. This phone picks up changes to appointments when you open Bumpling.",
+    "visitTomorrowTitle": "There's an appointment tomorrow",
+    "visitSoonTitle": "The appointment is in two hours",
+    "visitBodyAt": "At {{time}}. Open Bumpling to check the latest details.",
+    "visitBody": "Open Bumpling to check the latest details."
   }
 }
