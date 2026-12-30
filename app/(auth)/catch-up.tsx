@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
   heroTitle:     { fontFamily: fonts.headline, fontSize: 18, color: colors.textPrimary },
   heroSub:       { fontSize: 12.5, color: colors.textPrimary, opacity: 0.65, marginTop: 1 },
   heroIllustration: { position: 'absolute', right: -18, top: -10 },
-  heroIllustrationRTL: { right: undefined, left: -18 },
+  heroIllustrationRTL: { right: 'auto', left: -18 },
 
   emptyText: { fontSize: 13.5, color: colors.textSecondary, lineHeight: 19 },
 

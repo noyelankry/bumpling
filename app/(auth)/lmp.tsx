@@ -109,16 +109,16 @@ const styles = StyleSheet.create({
   scroll:    { flexGrow: 1, paddingHorizontal: spacing.md, justifyContent: 'center', paddingVertical: spacing.lg },
 
   blobTopLeft:     { position: 'absolute', top: -BLOB * 0.55, left: -BLOB * 0.55, width: BLOB, height: BLOB, borderRadius: BLOB / 2, backgroundColor: colors.peach },
-  blobTopLeftRTL:  { left: undefined, right: -BLOB * 0.55 },
+  blobTopLeftRTL:  { left: 'auto', right: -BLOB * 0.55 },
   blobBottomLeft:  { position: 'absolute', bottom: -BLOB * 0.5, left: -BLOB * 0.5, width: BLOB * 0.75, height: BLOB * 0.75, borderRadius: BLOB * 0.375, backgroundColor: colors.peach },
-  blobBottomLeftRTL: { left: undefined, right: -BLOB * 0.5 },
+  blobBottomLeftRTL: { left: 'auto', right: -BLOB * 0.5 },
   blobBottomRight: { position: 'absolute', bottom: -BLOB * 0.55, right: -BLOB * 0.55, width: BLOB, height: BLOB, borderRadius: BLOB / 2, backgroundColor: colors.peach },
-  blobBottomRightRTL: { right: undefined, left: -BLOB * 0.55 },
+  blobBottomRightRTL: { right: 'auto', left: -BLOB * 0.55 },
 
   logoArea:    { alignItems: 'center', marginBottom: spacing.md },
   mascotWrap:  { width: 110, height: 110, alignItems: 'center', justifyContent: 'center' },
   heartAccent: { position: 'absolute', top: 2, right: -4 },
-  heartAccentRTL: { right: undefined, left: -4 },
+  heartAccentRTL: { right: 'auto', left: -4 },
 
   title:    { fontFamily: fonts.headlineBold, fontSize: 26, color: colors.textPrimary, textAlign: 'center', lineHeight: 32 },
   subtitle: { fontSize: 14, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.xs, marginBottom: spacing.lg, lineHeight: 20 },

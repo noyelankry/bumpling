@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { AccessibilityInfo, Animated, Easing, StyleSheet, TextInput, TouchableOpacity } from 'react-native'
+import { AccessibilityInfo, Animated, Easing, StyleSheet, TouchableOpacity } from 'react-native'
+import { TextInput } from './TextInput'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, radius, spacing } from '../lib/theme'

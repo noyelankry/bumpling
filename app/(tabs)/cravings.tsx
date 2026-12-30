@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { View, StyleSheet, TouchableOpacity, TextInput, ScrollView, Alert, Platform } from 'react-native'
+import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, Platform } from 'react-native'
 import { Text } from '../../components/Text'
+import { TextInput } from '../../components/TextInput'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter, useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -168,7 +169,7 @@ export default function CravingsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <View style={styles.blobTopRight} pointerEvents="none" />
+      <View style={[styles.blobTopRight, mirrorStyles && styles.blobTopRightRTL]} pointerEvents="none" />
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
@@ -380,6 +381,7 @@ function CravingCard({ item, actions, open, onToggle }: {
 const styles = StyleSheet.create({
   safe:   { flex: 1, backgroundColor: colors.background, position: 'relative', overflow: 'hidden' },
   blobTopRight: { position: 'absolute', top: -170, right: -150, width: 400, height: 400, borderRadius: 200, backgroundColor: colors.peach, opacity: 0.4 },
+  blobTopRightRTL: { right: 'auto', left: -150 },
   scroll: { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 40 },
 
   header:     { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md, paddingHorizontal: 8 },

@@ -9,6 +9,10 @@ const Nested = createContext(false)
 
 export function Text({ style, ...props }: TextProps) {
   const nested = useContext(Nested)
+  if (Platform.OS === 'web' && !nested && document.documentElement.dir === 'rtl') {
+    // Text with only numbers would otherwise sit on the left.
+    return <Nested.Provider value><RNText {...props} style={[{ textAlign: 'right' }, style]} /></Nested.Provider>
+  }
   if (!swapped || nested) return <RNText {...props} style={style} />
 
   const align = StyleSheet.flatten(style)?.textAlign ?? 'right'

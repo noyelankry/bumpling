@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
   summarySub:       { fontSize: 12.5, color: colors.textPrimary, opacity: 0.65, marginTop: 1 },
   summaryIllustration: { width: 56, height: 56, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   summaryHeart:      { position: 'absolute', top: -2, right: 0 },
-  summaryHeartRTL:   { right: undefined, left: 0 },
+  summaryHeartRTL:   { right: 'auto', left: 0 },
   summaryDivider:    { height: 1, backgroundColor: 'rgba(43,36,32,0.08)', marginVertical: spacing.sm },
   needsYouTitle: { fontFamily: fonts.headline, fontSize: 17, color: colors.textPrimary },
   needsYouSub:   { fontSize: 12.5, color: colors.textPrimary, opacity: 0.65, marginTop: 3, lineHeight: 18 },

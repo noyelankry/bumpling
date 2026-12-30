@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { View, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, KeyboardAvoidingView, ScrollView, Platform } from 'react-native'
+import { View, TouchableOpacity, StyleSheet, ActivityIndicator, KeyboardAvoidingView, ScrollView, Platform } from 'react-native'
 import { Text } from './Text'
+import { TextInput } from './TextInput'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
@@ -29,7 +30,7 @@ function Checkbox({ checked, onPress, children }: { checked: boolean; onPress: (
 
 export default function Auth() {
   const { t } = useTranslation('auth')
-  const { mirrorStyles } = useLanguage()
+  const { isRTL, mirrorStyles } = useLanguage()
   const router = useRouter()
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [email, setEmail] = useState('')
@@ -194,7 +195,7 @@ export default function Auth() {
             {mode === 'signup' && (
               <View style={styles.inputGroup}>
                 <Text style={styles.label}>{t('username')}</Text>
-                <View style={styles.inputRow}>
+                <View style={[styles.inputRow, isRTL && styles.inputRowLTR]}>
                   <Text style={styles.usernamePrefix}>@</Text>
                   <TextInput
                     style={styles.input}
@@ -217,7 +218,7 @@ export default function Auth() {
               <View style={styles.inputRow}>
                 <Ionicons name="mail-outline" size={18} color={colors.textSecondary} />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, isRTL && styles.inputRTL]}
                   value={email}
                   onChangeText={setEmail}
                   placeholder={t('emailPlaceholder')}
@@ -233,7 +234,7 @@ export default function Auth() {
               <View style={styles.inputRow}>
                 <Ionicons name="lock-closed-outline" size={18} color={colors.textSecondary} />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, isRTL && styles.inputRTL]}
                   value={password}
                   onChangeText={setPassword}
                   placeholder={t('passwordPlaceholder')}
@@ -262,7 +263,7 @@ export default function Auth() {
                 <View style={styles.inputRow}>
                   <Ionicons name="people-outline" size={18} color={colors.textSecondary} />
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, isRTL && styles.inputRTL]}
                     value={inviteCode}
                     onChangeText={v => setInviteCode(v.toUpperCase())}
                     placeholder={t('inviteCodePlaceholder')}
@@ -350,16 +351,16 @@ const styles = StyleSheet.create({
   scroll:    { flexGrow: 1, paddingHorizontal: spacing.md, justifyContent: 'center', paddingVertical: spacing.lg },
 
   blobTopLeft:     { position: 'absolute', top: -BLOB * 0.55, left: -BLOB * 0.55, width: BLOB, height: BLOB, borderRadius: BLOB / 2, backgroundColor: colors.peach },
-  blobTopLeftRTL:  { left: undefined, right: -BLOB * 0.55 },
+  blobTopLeftRTL:  { left: 'auto', right: -BLOB * 0.55 },
   blobBottomLeft:  { position: 'absolute', bottom: -BLOB * 0.5, left: -BLOB * 0.5, width: BLOB * 0.75, height: BLOB * 0.75, borderRadius: BLOB * 0.375, backgroundColor: colors.peach },
-  blobBottomLeftRTL: { left: undefined, right: -BLOB * 0.5 },
+  blobBottomLeftRTL: { left: 'auto', right: -BLOB * 0.5 },
   blobBottomRight: { position: 'absolute', bottom: -BLOB * 0.55, right: -BLOB * 0.55, width: BLOB, height: BLOB, borderRadius: BLOB / 2, backgroundColor: colors.peach },
-  blobBottomRightRTL: { right: undefined, left: -BLOB * 0.55 },
+  blobBottomRightRTL: { right: 'auto', left: -BLOB * 0.55 },
 
   logoArea:    { alignItems: 'center', marginBottom: spacing.lg },
   mascotWrap:  { width: 130, height: 130, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
   heartAccent: { position: 'absolute', top: 4, right: -6 },
-  heartAccentRTL: { right: undefined, left: -6 },
+  heartAccentRTL: { right: 'auto', left: -6 },
   logoText:    { fontFamily: fonts.headlineBold, fontSize: 38, color: colors.primary, letterSpacing: 1 },
   logoSub:     { fontFamily: fonts.headline, fontSize: 18, color: colors.textSecondary, marginTop: 4 },
 
@@ -367,7 +368,9 @@ const styles = StyleSheet.create({
   inputGroup: { gap: 6 },
   label:      { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
   inputRow:   { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.xl, paddingHorizontal: 16, paddingVertical: 14 },
-  input:      { flex: 1, fontSize: 15, color: colors.textPrimary, padding: 0 },
+  inputRowLTR: { flexDirection: 'row-reverse' },
+  input:      { flex: 1, fontSize: 15, color: colors.textPrimary, padding: 0, textAlign: 'left' },
+  inputRTL:   { textAlign: 'right' },
 
   consentGroup: { gap: spacing.xs },
   checkboxRow:  { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
