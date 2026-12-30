@@ -18,7 +18,7 @@ import { ForgotPassword } from './ForgotPassword'
 
 function Checkbox({ checked, onPress, children }: { checked: boolean; onPress: () => void; children: React.ReactNode }) {
   return (
-    <TouchableOpacity style={styles.checkboxRow} onPress={onPress} activeOpacity={0.7}>
+    <TouchableOpacity style={styles.checkboxRow} onPress={onPress} activeOpacity={0.7} accessibilityRole="checkbox" aria-checked={checked}>
       <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
         {checked && <Ionicons name="checkmark" size={14} color="#fff" />}
       </View>

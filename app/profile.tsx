@@ -17,6 +17,7 @@ import { useToday } from '../lib/today'
 import { DEV_BYPASS_KEY } from '../lib/devBypass'
 import { goBack } from '../lib/navigation'
 import { tryChange } from '../lib/saving'
+import { SUPPORT_EMAIL, reportProblem } from '../lib/support'
 import { logOut } from '../lib/logOut'
 import { showAlert } from '../lib/alert'
 import { clearBrainDumpData } from '../lib/brainDump'
@@ -44,6 +45,7 @@ export default function ProfileScreen() {
   const { t } = useTranslation('profile')
   const { t: tFruit } = useTranslation('fruit')
   const { t: tWidget } = useTranslation('widget')
+  const { t: tSupport } = useTranslation('support')
   const { language, mirrorStyles, setLanguage } = useLanguage()
   const [profile, setProfile] = useState<ProfileData | null>(null)
   const [partner, setPartner] = useState<Partner>({ name: '', email: '' })
@@ -356,6 +358,7 @@ export default function ProfileScreen() {
             <Row icon="lock" title={t('changePassword')} onPress={() => router.push('/change-password')} />
             <Row icon="download" title={t('downloadMyData')} onPress={downloadMyData} busy={exporting} action />
             <Row icon="info" title={t('aboutAndLegal')} onPress={() => router.push('/legal')} />
+            {SUPPORT_EMAIL !== '' && <Row icon="bulb" title={tSupport('report')} sub={tSupport('reportSub')} onPress={reportProblem} />}
             <Row icon="replay" title={t('viewOnboardingAgain')} onPress={() => router.push('/(auth)/onboarding?replay=1')} />
           </Section>
 

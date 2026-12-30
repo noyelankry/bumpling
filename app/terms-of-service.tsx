@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../lib/theme'
+import { SUPPORT_EMAIL } from '../lib/support'
 import { goBack } from '../lib/navigation'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 
@@ -32,6 +33,7 @@ export default function TermsOfServiceScreen() {
           <Text style={styles.draftBannerText}>{t('draftBanner')}</Text>
         </View>
         <Text style={styles.body}>{t('termsOfServiceBody')}</Text>
+        {SUPPORT_EMAIL !== '' && <Text style={[styles.body, { marginTop: 22 }]}>{t('contact', { email: SUPPORT_EMAIL })}</Text>}
       </ScrollView>
     </SafeAreaView>
   )

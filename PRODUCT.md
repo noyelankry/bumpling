@@ -139,6 +139,7 @@ An optional log in Profile, shown without interpretation. There is deliberately 
 - Personal details and the partner are edited on their own pages, which warn before leaving with unsaved changes.
 - Data can be downloaded as a file. It doesn't include photos.
 - Deleting the account removes everything, including stored photo copies.
+- **Report a problem** opens an email with the app version and phone model filled in, to read and change before sending. It appears once `SUPPORT_EMAIL` in `lib/support.ts` is set, and so does the contact line in the legal pages.
 - Legal pages stay reachable without an account, so consent links work during sign-up.
 
 ### Languages
@@ -170,6 +171,8 @@ Changing the partner's email removes their access after a confirmation. The data
 | Reminder, fruit card and widget settings | The phone only |
 
 Today and Plan open at once from the last copy seen on the phone. Brain dump and Cravings open with what Today already loaded, which is held only while the app is open.
+
+If a screen crashes, a calm page offers to try again or report the problem, without technical details. Nothing is sent by itself.
 
 A change that the server refuses, or that never reaches it, says so and leaves the screen as it was. That includes logging out, which needs a connection so the phone stops getting notifications.
 

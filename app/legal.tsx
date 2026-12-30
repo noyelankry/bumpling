@@ -3,10 +3,10 @@ import { Text } from '../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import Constants from 'expo-constants'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { BabyMark } from '../components/illustrations'
+import { appVersion } from '../lib/support'
 import { goBack } from '../lib/navigation'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 
@@ -16,7 +16,6 @@ export default function LegalScreen() {
   const { t: tCommon } = useTranslation('common')
   const { back: backIcon, forward } = useDirectionalIcon()
   const back = () => goBack(router, '/profile')
-  const version = Constants.expoConfig?.version ?? '—'
 
   return (
     <SafeAreaView style={styles.container}>
@@ -31,7 +30,7 @@ export default function LegalScreen() {
           <BabyMark size={56} />
           <Text style={styles.pageTitle}>{t('aboutTitle')}</Text>
           <Text style={styles.aboutBody}>{t('aboutBody')}</Text>
-          <Text style={styles.version}>{t('version', { version })}</Text>
+          <Text style={styles.version}>{t('version', { version: appVersion() })}</Text>
         </View>
 
         <Text style={styles.sectionLabel}>{t('legalSection')}</Text>
