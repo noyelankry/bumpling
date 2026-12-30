@@ -25,7 +25,7 @@ import { clearMomContactData } from '../lib/momContact'
 import { clearContractionData } from '../lib/contractions'
 import { clearShare } from '../lib/contractionShare'
 import { bumpPhotosSupported, clearBumpPhotos } from '../lib/bumpPhotos'
-import { clearNotePhotos } from '../lib/notePhotos'
+import { clearNotePhotos, deletePhotoBackup, notePhotoBackupOn, notePhotosSupported, setNotePhotoBackup, syncNotePhotos } from '../lib/notePhotos'
 import { exportMyData } from '../lib/dataExport'
 import { type ProfileData, loadProfile, setCachedProfile, clearProfileCache } from '../lib/profileData'
 import { loadShowFruit, saveShowFruit } from '../lib/fruit'
@@ -56,11 +56,16 @@ export default function ProfileScreen() {
   const [exporting, setExporting] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [showFruit, setShowFruit] = useState(true)
+  const [photoBackup, setPhotoBackup] = useState(false)
+  const [photoBackupBusy, setPhotoBackupBusy] = useState(false)
   const [widget, setWidget] = useState<WidgetSettings | null>(null)
 
   useFocusEffect(useCallback(() => {
     let cancelled = false
     if (widgetSupported) loadWidgetSettings().then(settings => { if (!cancelled) setWidget(settings) })
+    const showPhotoBackup = () => notePhotoBackupOn().then(on => { if (!cancelled) setPhotoBackup(on) })
+    showPhotoBackup()
+    syncNotePhotos().then(showPhotoBackup, () => {})
     loadShowFruit().then(show => { if (!cancelled) setShowFruit(show) })
     Promise.all([loadProfile(), loadPartner(), loadLMP(), currentRole(), hasAcceptedPartner()]).then(([p, contact, lmpDate, role, connected]) => {
       if (cancelled) return
@@ -79,6 +84,24 @@ export default function ProfileScreen() {
     const next = { ...widget, ...change }
     setWidget(next)
     saveWidgetSettings(next)
+  }
+
+  async function changePhotoBackup(on: boolean) {
+    setPhotoBackupBusy(true)
+    try {
+      await setNotePhotoBackup(on)
+    } catch {
+      showAlert(t('error'), t(!on ? 'photoBackupOffError' : (await notePhotoBackupOn()) ? 'photoBackupOnError' : 'saveError'))
+    }
+    setPhotoBackup(await notePhotoBackupOn())
+    setPhotoBackupBusy(false)
+  }
+
+  function confirmPhotoBackup(on: boolean) {
+    Alert.alert(t(on ? 'photoBackupOnTitle' : 'photoBackupOffTitle'), t(on ? 'photoBackupOnBody' : 'photoBackupOffBody'), [
+      { text: t('cancel'), style: 'cancel' },
+      { text: t(on ? 'turnOn' : 'turnOff'), onPress: () => changePhotoBackup(on) },
+    ])
   }
 
   async function invitePartner() {
@@ -120,10 +143,11 @@ export default function ProfileScreen() {
 
   async function deleteAccount() {
     setDeleting(true)
-    const { error } = await supabase.rpc('delete_my_account')
-    if (error) {
+    // Stored files don't go with the account, and can't be reached after it.
+    const failure = await deletePhotoBackup().then(async () => (await supabase.rpc('delete_my_account')).error, error => error)
+    if (failure) {
       setDeleting(false)
-      showAlert(t('error'), error.message)
+      showAlert(t('error'), failure.message)
       return
     }
     await Promise.all([clearContractionData(), clearShare(), clearBumpPhotos(), clearNotePhotos()])
@@ -274,6 +298,23 @@ export default function ProfileScreen() {
                 </View>
               }
             />
+            {notePhotosSupported && !isPartnerView && (
+              <Row
+                icon="camera"
+                title={t('photoBackup')}
+                sub={t(photoBackup ? 'photoBackupOnSub' : 'photoBackupOffSub')}
+                end={photoBackupBusy
+                  ? <ActivityIndicator color={colors.textSecondary} size="small" />
+                  : (
+                    <Switch
+                      value={photoBackup}
+                      onValueChange={confirmPhotoBackup}
+                      trackColor={{ true: colors.lavenderDeep, false: colors.border }}
+                      accessibilityLabel={t('photoBackup')}
+                    />
+                  )}
+              />
+            )}
             <Row
               icon="globe"
               title={t('language')}

@@ -9,15 +9,28 @@ import { supabase } from './supabase'
 import { currentUserId } from './session'
 import type { EntryKind } from './brainDump'
 
-export type SharedNote = { id: string; text: string; createdAt: string; kind: EntryKind }
+export type SharedNote = { id: string; text: string; createdAt: string; kind: EntryKind; photo?: { uri: string; cacheKey: string } }
 
 export async function loadSharedNotes(): Promise<SharedNote[]> {
   const { data } = await supabase
     .from('brain_dump_entries')
-    .select('id,text,created_at,kind')
+    .select('id,text,created_at,kind,user_id')
     .eq('shared_with_partner', true)
     .order('created_at', { ascending: false })
-  return (data ?? []).map(row => ({ id: row.id, text: row.text, createdAt: row.created_at, kind: row.kind }))
+  const photos = data?.length ? await sharedPhotos(data[0].user_id) : {}
+  return (data ?? []).map(row => ({ id: row.id, text: row.text, createdAt: row.created_at, kind: row.kind, photo: photos[row.id] }))
+}
+
+const PHOTO_LINK_SECONDS = 60 * 60
+
+/** By note id. The bucket lists only photos of notes shared with this partner. */
+async function sharedPhotos(ownerId: string): Promise<Record<string, SharedNote['photo']>> {
+  const bucket = supabase.storage.from('note-photos')
+  const { data: files } = await bucket.list(ownerId, { limit: 1000 })
+  if (!files?.length) return {}
+  const { data: links } = await bucket.createSignedUrls(files.map(file => `${ownerId}/${file.name}`), PHOTO_LINK_SECONDS)
+  return Object.fromEntries((links ?? []).flatMap(({ path, signedUrl }) =>
+    path && signedUrl ? [[path.split('/')[1].split('_')[0], { uri: signedUrl, cacheKey: path }]] : []))
 }
 
 /** Name of the pregnant user a partner is connected to, for display on their own Profile screen. */

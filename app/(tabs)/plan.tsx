@@ -478,7 +478,12 @@ export default function PlanScreen() {
         )}
 
         {/* TODO: gate behind age.weeks once past onboarding, e.g. >= 25. */}
-        <View style={styles.birthPrepCard}>
+        <TouchableOpacity
+          style={styles.birthPrepCard}
+          onPress={() => router.push(isPartnerView ? '/birth-preferences-summary' : '/prepare-for-birth')}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+        >
           <View style={styles.birthPrepIconChip}>
             <Ionicons name="heart-outline" size={22} color={colors.lavenderDeep} />
           </View>
@@ -486,13 +491,10 @@ export default function PlanScreen() {
             <Text style={styles.birthPrepTitle}>{t(isPartnerView ? 'birthPlanPartnerTitle' : 'prepareForBirth')}</Text>
             <Text style={styles.birthPrepSub}>{t(isPartnerView ? 'birthPlanPartnerSub' : 'prepareForBirthSub')}</Text>
           </View>
-          <TouchableOpacity
-            style={styles.birthPrepBtn}
-            onPress={() => router.push(isPartnerView ? '/birth-preferences-summary' : '/prepare-for-birth')}
-          >
+          <View style={styles.birthPrepBtn}>
             <Text style={styles.birthPrepBtnText}>{t(isPartnerView ? 'view' : 'explore')}</Text>
-          </TouchableOpacity>
-        </View>
+          </View>
+        </TouchableOpacity>
         </>
         )}
 

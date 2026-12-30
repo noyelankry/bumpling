@@ -3,7 +3,7 @@
 import { supabase } from './supabase'
 import { currentUserId } from './session'
 import i18next from './i18n'
-import { clearNotePhotos, setNotePhoto } from './notePhotos'
+import { removeAllNotePhotos, setNotePhoto } from './notePhotos'
 
 export type EntryKind = 'thought' | 'doctor' | 'craving'
 export type Filter = 'all' | 'doctor' | 'personal'
@@ -138,7 +138,7 @@ export async function deleteAllEntries(): Promise<boolean> {
   const userId = await currentUserId()
   if (!userId) return false
   const { error } = await supabase.from('brain_dump_entries').delete().eq('user_id', userId).neq('kind', 'craving')
-  if (!error) await clearNotePhotos()
+  if (!error) await removeAllNotePhotos()
   return !error
 }
 
@@ -155,6 +155,12 @@ export function formatRelativeTime(iso: string): string {
   if (hours < 24) return i18next.t('brainDump:hoursAgo', { count: hours })
   const days = Math.floor(hours / 24)
   return i18next.t('brainDump:daysAgo', { count: days })
+}
+
+/** Whether a note contains every word searched for, in its text, details, tags or appointment. */
+export function matchesSearch(entry: Entry, search: string, tagLabels: string[]): boolean {
+  const all = [entry.text, entry.details, entry.linkedAppointmentTitle, ...entry.tags, ...tagLabels].join('\n').toLowerCase()
+  return search.toLowerCase().split(/\s+/).every(word => all.includes(word))
 }
 
 /** Whole calendar days since a timestamp. */

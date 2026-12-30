@@ -69,5 +69,16 @@
   "partnerNeedsEmail": "Add their email to invite them",
   "partnerNotYet": "Not on Bumpling yet",
   "partnerOnApp": "On Bumpling with you",
-  "saveError": "Couldn't save your changes. Please try again."
+  "saveError": "Couldn't save your changes. Please try again.",
+  "photoBackup": "Back up note photos",
+  "photoBackupOffSub": "Kept only on this phone",
+  "photoBackupOnSub": "Also saved privately to your account",
+  "photoBackupOnTitle": "Back up note photos?",
+  "photoBackupOnBody": "Photos in your Brain dump notes will be saved privately to your account, so you can get them back on a new phone. Your partner sees only photos in notes you share. Bump photos stay on this phone.",
+  "photoBackupOffTitle": "Turn off the backup?",
+  "photoBackupOffBody": "We'll delete the copies saved to your account. Your photos stay on this phone, and your partner won't see them anymore.",
+  "photoBackupOnError": "Couldn't back up all your photos. Check your connection; we'll try again when you open Brain dump.",
+  "photoBackupOffError": "Couldn't turn off the backup. Check your connection and try again.",
+  "turnOn": "Turn on",
+  "turnOff": "Turn off"
 }

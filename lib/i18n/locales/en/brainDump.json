@@ -60,5 +60,10 @@
   "unshareEntry": "Stop sharing",
   "shared": "Shared",
   "calmTitle": "It's ok to have a million thoughts.",
-  "calmBody": "Just get them out here ♡"
+  "calmBody": "Just get them out here ♡",
+  "photoPrivacyBackup": "The photo is backed up privately to your account. Your partner sees it only if you share the note.",
+  "search": "Search your notes",
+  "closeSearch": "Close search",
+  "emptyNoResults": "No notes with \"{{search}}\".",
+  "closePhoto": "Close photo"
 }

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { View, StyleSheet, TouchableOpacity, TextInput, ScrollView, Alert, Platform } from 'react-native'
+import { View, StyleSheet, TouchableOpacity, TextInput, ScrollView, Modal, Alert, Platform } from 'react-native'
 import { Image } from 'expo-image'
 import { Text } from '../../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -9,16 +9,17 @@ import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { BabyMark, LoopLine } from '../../components/illustrations'
 import { PenIcon, type PenIconName } from '../../components/PenIcon'
+import { SearchBar } from '../../components/SearchBar'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useToday } from '../../lib/today'
 import {
   type Entry, type EntryKind, type Filter,
-  loadEntries, addEntry, toggleDone, toggleSharedWithPartner, removeEntry, deleteAllEntries, filterGroupOf,
+  loadEntries, addEntry, toggleDone, toggleSharedWithPartner, removeEntry, deleteAllEntries, filterGroupOf, matchesSearch, SUGGESTED_TAGS,
 } from '../../lib/brainDump'
 import { formatAdded } from '../../lib/cravings'
 import { type PhotoSource } from '../../lib/bumpPhotos'
-import { loadNotePhotos, notePhotosSupported, setNotePhoto } from '../../lib/notePhotos'
+import { loadNotePhotos, notePhotosSupported, setNotePhoto, syncNotePhotos } from '../../lib/notePhotos'
 import { useNotePhotoPicker } from '../../lib/useNotePhotoPicker'
 import { currentRole } from '../../lib/carePlan'
 import { loadSharedNotes, type SharedNote } from '../../lib/partnerView'
@@ -65,6 +66,9 @@ export default function BrainDumpScreen() {
   const [saving, setSaving] = useState(false)
   const [showAll, setShowAll] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
+  const [search, setSearch] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [openPhoto, setOpenPhoto] = useState<SharedNote['photo']>()
   const [openId, setOpenId] = useState<string | null>(null)
   const [isPartnerView, setIsPartnerView] = useState<boolean | null>(null)
   const [sharedNotes, setSharedNotes] = useState<SharedNote[]>([])
@@ -84,7 +88,9 @@ export default function BrainDumpScreen() {
         unsubscribe = subscribeToTable('brain_dump_entries', () => { loadSharedNotes().then(setSharedNotes) })
       } else {
         loadEntries().then(setEntries)
-        loadNotePhotos().then(setPhotos)
+        const showPhotos = () => loadNotePhotos().then(all => { if (active) setPhotos(all) })
+        showPhotos()
+        syncNotePhotos().then(showPhotos, () => {})
       }
     })
     return () => {
@@ -92,6 +98,11 @@ export default function BrainDumpScreen() {
       unsubscribe?.()
     }
   }, []))
+
+  function closeSearch() {
+    setSearchOpen(false)
+    setSearch('')
+  }
 
   const canAdd = !!(text.trim() || photo) && !saving
 
@@ -112,6 +123,7 @@ export default function BrainDumpScreen() {
       }
     }
     setEntries(next)
+    closeSearch()
     setText('')
     setPhoto(null)
     setSaving(false)
@@ -168,7 +180,10 @@ export default function BrainDumpScreen() {
   const notes = entries
     .filter(e => e.kind !== 'craving')
     .sort((a, b) => Number(a.done) - Number(b.done) || b.createdAt.localeCompare(a.createdAt))
-  const inFilter = (key: Filter) => notes.filter(e => key === 'all' || filterGroupOf(e.kind) === key)
+  const query = showAll ? search.trim() : ''
+  const tagLabels = (entry: Entry) => SUGGESTED_TAGS.filter(tag => entry.tags.includes(tag)).map(tag => t(`tag.${tag}` as 'tag.sleep'))
+  const found = query ? notes.filter(e => matchesSearch(e, query, tagLabels(e))) : notes
+  const inFilter = (key: Filter) => found.filter(e => key === 'all' || filterGroupOf(e.kind) === key)
   const shown = showAll ? inFilter(filter) : notes.slice(0, RECENT_COUNT)
   const partnerNotes = sharedNotes.filter(n => n.kind !== 'craving')
 
@@ -210,7 +225,9 @@ export default function BrainDumpScreen() {
           </View>
         ) : (
           <View style={styles.list}>
-            {partnerNotes.map(note => <NoteCard key={note.id} note={note} />)}
+            {partnerNotes.map(note => (
+              <NoteCard key={note.id} note={note} photo={note.photo} onPress={note.photo && (() => setOpenPhoto(note.photo))} />
+            ))}
           </View>
         ))}
 
@@ -277,6 +294,16 @@ export default function BrainDumpScreen() {
               <>
                 <View style={styles.listHeader}>
                   <Text style={styles.listTitle}>{t(showAll ? 'all' : 'recent')}</Text>
+                  {notes.length > RECENT_COUNT && (
+                    <TouchableOpacity
+                      style={styles.searchBtn}
+                      onPress={() => { setShowAll(true); setSearchOpen(true); setOpenId(null) }}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('search')}
+                    >
+                      <Ionicons name="search" size={19} color={colors.textMuted} />
+                    </TouchableOpacity>
+                  )}
                   <TouchableOpacity
                     style={styles.seeAll}
                     onPress={() => { setShowAll(!showAll); setFilter('all'); setOpenId(null) }}
@@ -287,6 +314,7 @@ export default function BrainDumpScreen() {
                     <Text style={styles.seeAllText}>{t(showAll ? 'showLess' : 'seeAll')}</Text>
                     <Ionicons name={showAll ? 'chevron-up' : forward} size={16} color={colors.textMuted} />
                   </TouchableOpacity>
+                  {searchOpen && <SearchBar value={search} onChange={setSearch} onClose={closeSearch} />}
                 </View>
 
                 {showAll && (
@@ -305,7 +333,7 @@ export default function BrainDumpScreen() {
                   </View>
                 )}
 
-                {shown.length === 0 && <Text style={styles.emptyText}>{t('emptyNoMatch')}</Text>}
+                {shown.length === 0 && <Text style={styles.emptyText}>{query ? t('emptyNoResults', { search: query }) : t('emptyNoMatch')}</Text>}
                 <View style={styles.list}>
                   {shown.map(item => (
                     <NoteCard
@@ -329,7 +357,7 @@ export default function BrainDumpScreen() {
               </View>
             </View>
 
-            {showAll && notes.length > 0 && (
+            {showAll && !query && notes.length > 0 && (
               <TouchableOpacity style={styles.clearAll} onPress={confirmClear} accessibilityRole="button">
                 <Text style={styles.clearAllText}>{t('clearAll')}</Text>
               </TouchableOpacity>
@@ -337,13 +365,19 @@ export default function BrainDumpScreen() {
           </>
         )}
       </ScrollView>
+      <Modal visible={!!openPhoto} transparent animationType="fade" onRequestClose={() => setOpenPhoto(undefined)}>
+        <TouchableOpacity style={styles.photoPage} activeOpacity={1} onPress={() => setOpenPhoto(undefined)} accessibilityRole="button" accessibilityLabel={t('closePhoto')}>
+          <Image source={openPhoto} style={styles.photoFull} contentFit="contain" cachePolicy="memory" />
+          <View style={styles.photoClose}><Ionicons name="close" size={24} color="#fff" /></View>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   )
 }
 
 function NoteCard({ note, photo, actions, onPress, onToggle }: {
   note: SharedNote | Entry
-  photo?: string
+  photo?: string | SharedNote['photo']
   actions?: Action[]
   onPress?: () => void
   onToggle?: () => void
@@ -360,7 +394,7 @@ function NoteCard({ note, photo, actions, onPress, onToggle }: {
       <View style={styles.cardRow}>
         <TouchableOpacity style={styles.cardMain} onPress={onPress} disabled={!onPress} activeOpacity={0.6} accessibilityRole={onPress && 'button'}>
           {photo ? (
-            <Image source={photo} style={styles.thumb} contentFit="cover" accessibilityLabel={t('notePhoto')} />
+            <Image source={photo} style={styles.thumb} contentFit="cover" cachePolicy={own ? 'disk' : 'memory'} accessibilityLabel={t('notePhoto')} />
           ) : (
             <View style={styles.thumb}><PenIcon name={own?.done ? 'check' : noteIcon(note)} size={26} color={own?.done ? colors.textMuted : colors.textPrimary} /></View>
           )}
@@ -432,9 +466,10 @@ const styles = StyleSheet.create({
   chipText:    { fontSize: 12.5, fontWeight: '500', color: colors.textPrimary },
   chipDivider: { width: 1, height: 22, backgroundColor: colors.border },
 
-  listHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 30, marginBottom: spacing.sm, paddingHorizontal: 4 },
-  listTitle:  { fontSize: 17, fontWeight: '600', color: colors.textPrimary },
-  seeAll:     { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  listHeader: { flexDirection: 'row', alignItems: 'center', minHeight: 44, marginTop: -7, marginBottom: 8 },
+  searchBtn:  { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  listTitle:  { flex: 1, paddingStart: 4, fontSize: 17, fontWeight: '600', color: colors.textPrimary },
+  seeAll:     { flexDirection: 'row', alignItems: 'center', gap: 4, paddingEnd: 4 },
   seeAllText: { fontSize: 14, color: colors.textMuted },
   filters:    { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: spacing.sm },
   emptyText:  { fontSize: 14, color: colors.textMuted, lineHeight: 20, paddingHorizontal: 4, marginBottom: 24 },
@@ -452,6 +487,10 @@ const styles = StyleSheet.create({
   actions:    { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: spacing.sm },
   action:     { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
   actionText: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
+
+  photoPage:  { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)' },
+  photoFull:  { flex: 1 },
+  photoClose: { position: 'absolute', top: 60, right: 20, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.2)' },
 
   softCard:      { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.peach, borderRadius: radius.xl, paddingHorizontal: 18, paddingVertical: 14 },
   softCardTitle: { fontSize: 14.5, fontWeight: '600', color: colors.textPrimary },
