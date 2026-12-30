@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { Alert, I18nManager, Platform } from 'react-native'
-import { useTranslation } from 'react-i18next'
+import { I18nManager, Platform, StyleSheet, View } from 'react-native'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { reloadAppAsync } from 'expo'
+import { colors } from '../theme'
 import i18next from './index'
 import { resolveLanguage, saveLanguage, type Language } from './languageStorage'
 
@@ -24,8 +26,23 @@ function applyWebDirection(lang: Language) {
   document.documentElement.lang = lang
 }
 
+const RELOADED_KEY = 'bumpling_reloaded_for_rtl'
+
+/** Phones only change direction when the app starts, so start it again. Once: never loop if that didn't help. */
+async function reloadForDirection(rtl: boolean): Promise<boolean> {
+  if (Platform.OS === 'web') return false
+  if (rtl === I18nManager.isRTL) {
+    await AsyncStorage.removeItem(RELOADED_KEY)
+    return false
+  }
+  if (await AsyncStorage.getItem(RELOADED_KEY) === String(rtl)) return false
+  await AsyncStorage.setItem(RELOADED_KEY, String(rtl))
+  await reloadAppAsync('Layout direction changed')
+  return true
+}
+
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const { t } = useTranslation('common')
+  const [covered, setCovered] = useState(Platform.OS !== 'web')
   const [language, setLanguageState] = useState<Language>('en')
   const [isRTL, setIsRTL] = useState(I18nManager.isRTL)
 
@@ -42,7 +59,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
       setLanguageState(resolved)
       setIsRTL(isRTLFor(resolved))
-    })()
+      if (!await reloadForDirection(isRTLFor(resolved)).catch(() => false)) setCovered(false)
+    })().catch(() => setCovered(false))
     return () => { cancelled = true }
   }, [])
 
@@ -51,25 +69,18 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     await i18next.changeLanguage(lang)
 
     const nextRTL = isRTLFor(lang)
-    const rtlChanged = nextRTL !== I18nManager.isRTL
-
-    if (Platform.OS === 'web') {
-      applyWebDirection(lang)
-      I18nManager.forceRTL(nextRTL)
-    } else {
-      I18nManager.forceRTL(nextRTL)
-      if (rtlChanged) {
-        Alert.alert(t('restartTitle'), t('restartBody'))
-      }
-    }
+    applyWebDirection(lang)
+    I18nManager.forceRTL(nextRTL)
 
     setLanguageState(lang)
     setIsRTL(nextRTL)
+    await reloadForDirection(nextRTL).catch(() => false)
   }
 
   return (
     <LanguageContext.Provider value={{ language, isRTL, mirrorStyles: isRTL && Platform.OS === 'web', setLanguage }}>
       {children}
+      {covered && <View style={styles.cover} />}
     </LanguageContext.Provider>
   )
 }
@@ -79,3 +90,7 @@ export function useLanguage() {
   if (!ctx) throw new Error('useLanguage must be used within a LanguageProvider')
   return ctx
 }
+
+const styles = StyleSheet.create({
+  cover: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.background },
+})

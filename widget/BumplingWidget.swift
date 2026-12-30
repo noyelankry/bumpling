@@ -143,8 +143,13 @@ struct WidgetView: View {
     }
   }
 
+  /// Poppins has no Hebrew letters.
+  private var titleFont: Font {
+    entry.title.range(of: "\\p{Hebrew}", options: .regularExpression) == nil ? .custom("Poppins-SemiBold", size: 20) : .system(size: 20, weight: .semibold)
+  }
+
   @ViewBuilder private var heading: some View {
-    Text(entry.title).font(.custom("Poppins-SemiBold", size: 20)).lineLimit(entry.toGo.isEmpty ? 2 : 1)
+    Text(entry.title).font(titleFont).lineLimit(entry.toGo.isEmpty ? 2 : 1)
     if !entry.toGo.isEmpty { Text(entry.toGo).font(.system(size: 14)).foregroundStyle(soft).lineLimit(1) }
   }
 
