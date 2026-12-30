@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { BabyMark, HeartLine } from '../../components/illustrations'
 import { PenIcon } from '../../components/PenIcon'
-import { useAutoScrollEnabled } from '../../lib/useAutoScrollEnabled'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
 import { useToday } from '../../lib/today'
 import { type Entry, loadEntries, addEntry, removeEntry } from '../../lib/brainDump'
@@ -33,7 +32,6 @@ export default function CravingsScreen() {
   const router = useRouter()
   const { t } = useTranslation('cravings')
   const { isRTL, mirrorStyles } = useLanguage()
-  const autoScroll = useAutoScrollEnabled()
   const [entries, setEntries] = useState<Entry[]>([])
   const [isPartnerView, setIsPartnerView] = useState<boolean | null>(null)
   const [partnerName, setPartnerName] = useState('')
@@ -131,9 +129,9 @@ export default function CravingsScreen() {
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
-        scrollEnabled={autoScroll.scrollEnabled}
-        onLayout={autoScroll.onLayout}
-        onContentSizeChange={autoScroll.onContentSizeChange}
+        alwaysBounceVertical={false}
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>

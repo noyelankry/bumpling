@@ -1,8 +1,9 @@
 // Shared by Today and Plan: shows what this phone saw last, then swaps in the server's answer.
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { today } from './today'
 import { currentRole, lastSeenCarePlan, loadCareItems, loadLMP, type CareItemWithCustom } from './carePlan'
+import { updateWidget } from './widget'
 
 const NO_ITEMS: CareItemWithCustom[] = []
 
@@ -27,6 +28,8 @@ export function useCarePlan() {
     })
     return () => { gone = true }
   }, []))
+
+  useEffect(() => { if (pregnancy && items) updateWidget(pregnancy.lmp, items) }, [pregnancy, items])
 
   return {
     lmp: pregnancy?.lmp ?? today(),

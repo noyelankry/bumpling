@@ -86,6 +86,17 @@ Beyond these four tabs, the app also covers: appointment detail + visit notes + 
    npm run web    # web, in a browser
    ```
 
+## iPhone widget
+
+The widget is written in Swift in [`widget/`](widget/), and the app hands it its text through [`modules/widget-data`](modules/widget-data/). `ios/` is generated, so add the widget to it once after each `npx expo prebuild`:
+
+```bash
+ruby widget/add-target.rb   # needs the xcodeproj gem, which comes with CocoaPods
+cd ios && pod install
+```
+
+The app and the widget share an App Group named `group.<bundle id>`. Xcode registers it on the first signed build, and a free Apple account is enough. Without this step the app still builds, but has no widget to add.
+
 ## Android build
 
 Builds an APK in Expo's cloud, so no Android tools are needed on this computer. First time only:

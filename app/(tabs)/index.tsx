@@ -17,7 +17,6 @@ import { useLanguage } from '../../lib/i18n/LanguageProvider'
 import { useToday } from '../../lib/today'
 import { computeCareItems, getItemTitle, currentRole } from '../../lib/carePlan'
 import { useCarePlan } from '../../lib/useCarePlan'
-import { useAutoScrollEnabled } from '../../lib/useAutoScrollEnabled'
 import { type Entry, loadEntries, formatRelativeTime } from '../../lib/brainDump'
 import { cravingStatus } from '../../lib/cravings'
 import { syncShare, useSharedContractions } from '../../lib/contractionShare'
@@ -49,7 +48,6 @@ export default function HomeScreen() {
   const router = useRouter()
   const notes = brainDumpEntries.filter(e => e.kind !== 'craving')
   const cravingsWaiting = brainDumpEntries.filter(e => e.kind === 'craving' && cravingStatus(e) === 'waiting')
-  const autoScroll = useAutoScrollEnabled()
   const age = gestationalAge(lmp, today)
   const weeklyFact = getWeeklyFact(age.weeks, language)
 
@@ -86,9 +84,7 @@ export default function HomeScreen() {
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
-        scrollEnabled={autoScroll.scrollEnabled}
-        onLayout={autoScroll.onLayout}
-        onContentSizeChange={autoScroll.onContentSizeChange}
+        alwaysBounceVertical={false}
       >
 
         <View style={styles.header}>

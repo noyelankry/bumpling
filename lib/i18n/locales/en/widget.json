@@ -1,0 +1,17 @@
+{
+  "week": "Week {{week}}",
+  "toGo_one": "{{count}} day to go",
+  "toGo_other": "{{count}} days to go",
+  "dueToday": "Due today",
+  "anyDay": "Any day now",
+  "foot": "Foot: about {{cm}} cm",
+  "empty": "Open Bumpling",
+  "section": "Widget",
+  "add": "On your home screen",
+  "addSub": "Hold an empty spot, tap Edit, then Add Widget",
+  "picture": "Widget picture",
+  "pictureFoot": "Footprint",
+  "pictureFruit": "Fruit",
+  "appointment": "Next appointment",
+  "appointmentSub": "Anyone who sees your phone can read it"
+}

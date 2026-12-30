@@ -83,7 +83,26 @@ export function Row({ icon, title, sub, onPress, busy, action, end }: {
           ? <ActivityIndicator color={colors.textSecondary} size="small" />
           : onPress && !action && !end && <Ionicons name={forward} size={16} color={colors.textSecondary} />}
       </TouchableOpacity>
-      {end}
+      {end && <View>{end}</View>}
+    </View>
+  )
+}
+
+export function Segments<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (value: T) => void }) {
+  return (
+    <View style={styles.segments} accessibilityRole="radiogroup">
+      {options.map(([option, label]) => (
+        <TouchableOpacity
+          key={option}
+          style={[styles.segment, value === option && styles.segmentActive]}
+          onPress={() => onChange(option)}
+          activeOpacity={0.7}
+          accessibilityRole="radio"
+          accessibilityState={{ checked: value === option }}
+        >
+          <Text style={[styles.segmentText, value === option && styles.segmentTextActive]}>{label}</Text>
+        </TouchableOpacity>
+      ))}
     </View>
   )
 }
@@ -152,4 +171,10 @@ const styles = StyleSheet.create({
   saveBtn:         { backgroundColor: colors.textPrimary, borderRadius: radius.md, minHeight: 52, alignItems: 'center', justifyContent: 'center' },
   saveBtnDisabled: { opacity: 0.4 },
   saveBtnText:     { color: '#fff', fontWeight: '700', fontSize: 16 },
+
+  segments:          { flexDirection: 'row', backgroundColor: colors.neutralChip, borderRadius: 13, padding: 3 },
+  segment:           { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10 },
+  segmentActive:     { backgroundColor: colors.card },
+  segmentText:       { fontSize: 13, fontWeight: '600', color: colors.textMuted },
+  segmentTextActive: { color: colors.textPrimary },
 })

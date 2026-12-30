@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { colors, radius, fonts } from '../lib/theme'
 import { BabyMark, HeartLine } from '../components/illustrations'
 import { PenIcon } from '../components/PenIcon'
-import { Row, Section, SettingsScreen } from '../components/Settings'
+import { Row, Section, Segments, SettingsScreen } from '../components/Settings'
 import { supabase } from '../lib/supabase'
 import { clearCarePlanData, loadLMP, currentRole } from '../lib/carePlan'
 import { loadConnectedMomName } from '../lib/partnerView'
@@ -29,6 +29,7 @@ import { clearNotePhotos } from '../lib/notePhotos'
 import { exportMyData } from '../lib/dataExport'
 import { type ProfileData, loadProfile, setCachedProfile, clearProfileCache } from '../lib/profileData'
 import { loadShowFruit, saveShowFruit } from '../lib/fruit'
+import { clearWidget, loadWidgetSettings, saveWidgetSettings, widgetSupported, type WidgetSettings } from '../lib/widget'
 import { remindersSupported } from '../lib/reminders'
 import { unregisterPushToken } from '../lib/pushNotifications'
 import { uploadAvatar } from '../lib/avatar'
@@ -42,6 +43,7 @@ export default function ProfileScreen() {
   const router = useRouter()
   const { t } = useTranslation('profile')
   const { t: tFruit } = useTranslation('fruit')
+  const { t: tWidget } = useTranslation('widget')
   const { language, mirrorStyles, setLanguage } = useLanguage()
   const [profile, setProfile] = useState<ProfileData | null>(null)
   const [partner, setPartner] = useState<Partner>({ name: '', email: '' })
@@ -54,9 +56,11 @@ export default function ProfileScreen() {
   const [exporting, setExporting] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [showFruit, setShowFruit] = useState(true)
+  const [widget, setWidget] = useState<WidgetSettings | null>(null)
 
   useFocusEffect(useCallback(() => {
     let cancelled = false
+    if (widgetSupported) loadWidgetSettings().then(settings => { if (!cancelled) setWidget(settings) })
     loadShowFruit().then(show => { if (!cancelled) setShowFruit(show) })
     Promise.all([loadProfile(), loadPartner(), loadLMP(), currentRole(), hasAcceptedPartner()]).then(([p, contact, lmpDate, role, connected]) => {
       if (cancelled) return
@@ -69,6 +73,13 @@ export default function ProfileScreen() {
     })
     return () => { cancelled = true }
   }, []))
+
+  function changeWidget(change: Partial<WidgetSettings>) {
+    if (!widget) return
+    const next = { ...widget, ...change }
+    setWidget(next)
+    saveWidgetSettings(next)
+  }
 
   async function invitePartner() {
     setInviting(true)
@@ -117,6 +128,7 @@ export default function ProfileScreen() {
     }
     await Promise.all([clearContractionData(), clearShare(), clearBumpPhotos(), clearNotePhotos()])
     await supabase.auth.signOut()
+    clearWidget()
     clearProfileCache()
     await Promise.all([
       clearCarePlanData(),
@@ -144,6 +156,7 @@ export default function ProfileScreen() {
     const doSignOut = async () => {
       await unregisterPushToken()
       await supabase.auth.signOut()
+      clearWidget()
       clearProfileCache()
       await Promise.all([
         clearCarePlanData(),
@@ -265,25 +278,44 @@ export default function ProfileScreen() {
               icon="globe"
               title={t('language')}
               end={
-                <View style={styles.segments} accessibilityRole="radiogroup">
-                  {(['en', 'he'] as Language[]).map(lang => (
-                    <TouchableOpacity
-                      key={lang}
-                      style={[styles.segment, language === lang && styles.segmentActive]}
-                      onPress={() => setLanguage(lang)}
-                      activeOpacity={0.7}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: language === lang }}
-                    >
-                      <Text style={[styles.segmentText, language === lang && styles.segmentTextActive]}>
-                        {t(lang === 'en' ? 'languageEnglish' : 'languageHebrew')}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
+                <Segments
+                  value={language}
+                  options={[['en', t('languageEnglish')], ['he', t('languageHebrew')]] as [Language, string][]}
+                  onChange={setLanguage}
+                />
               }
             />
           </Section>
+
+          {widget && (
+            <Section title={tWidget('section')}>
+              <Row icon="home" title={tWidget('add')} sub={tWidget('addSub')} />
+              <Row
+                icon="heart"
+                title={tWidget('picture')}
+                end={
+                  <Segments
+                    value={widget.picture}
+                    options={[['foot', tWidget('pictureFoot')], ['fruit', tWidget('pictureFruit')]] as [WidgetSettings['picture'], string][]}
+                    onChange={picture => changeWidget({ picture })}
+                  />
+                }
+              />
+              <Row
+                icon="calendar"
+                title={tWidget('appointment')}
+                sub={tWidget('appointmentSub')}
+                end={
+                  <Switch
+                    value={widget.appointment}
+                    onValueChange={appointment => changeWidget({ appointment })}
+                    trackColor={{ true: colors.lavenderDeep, false: colors.border }}
+                    accessibilityLabel={tWidget('appointment')}
+                  />
+                }
+              />
+            </Section>
+          )}
 
           <Section title={t('account')}>
             <Row icon="lock" title={t('changePassword')} onPress={() => router.push('/change-password')} />
@@ -325,12 +357,6 @@ const styles = StyleSheet.create({
   inviteBtnText: { fontSize: 12.5, fontWeight: '600', color: colors.accentText },
 
   switchRTL: { direction: 'ltr' },
-
-  segments:          { flexDirection: 'row', backgroundColor: colors.neutralChip, borderRadius: 13, padding: 3 },
-  segment:           { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10 },
-  segmentActive:     { backgroundColor: colors.card },
-  segmentText:       { fontSize: 13, fontWeight: '600', color: colors.textMuted },
-  segmentTextActive: { color: colors.textPrimary },
 
   logOut:     { minHeight: 50, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
   logOutText: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },

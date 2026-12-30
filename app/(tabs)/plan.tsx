@@ -12,7 +12,6 @@ import { formatTimeLabel, formatDate, formatDateRange, formatWeekday, gestationa
 import { useToday } from '../../lib/today'
 import { computeCareItems, getItemTitle } from '../../lib/carePlan'
 import { useCarePlan } from '../../lib/useCarePlan'
-import { useAutoScrollEnabled } from '../../lib/useAutoScrollEnabled'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
 
@@ -63,7 +62,6 @@ export default function PlanScreen() {
   const { t } = useTranslation('plan')
   const { mirrorStyles } = useLanguage()
   const { forward } = useDirectionalIcon()
-  const autoScroll = useAutoScrollEnabled()
   const { items, lmp, isPartnerView, hasPregnancy, hasItems } = useCarePlan()
   const age = useMemo(() => gestationalAge(lmp, today), [lmp, today])
 
@@ -170,9 +168,7 @@ export default function PlanScreen() {
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
-        scrollEnabled={autoScroll.scrollEnabled}
-        onLayout={autoScroll.onLayout}
-        onContentSizeChange={autoScroll.onContentSizeChange}
+        alwaysBounceVertical={false}
       >
 
         <View style={styles.header}>

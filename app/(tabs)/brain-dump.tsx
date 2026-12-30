@@ -9,7 +9,6 @@ import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { BabyMark, LoopLine } from '../../components/illustrations'
 import { PenIcon, type PenIconName } from '../../components/PenIcon'
-import { useAutoScrollEnabled } from '../../lib/useAutoScrollEnabled'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useToday } from '../../lib/today'
@@ -58,7 +57,6 @@ export default function BrainDumpScreen() {
   // feel stable if she checks back a few times, not reshuffle on every tap.
   const partnerTips = t('partnerTips', { returnObjects: true }) as string[]
   const partnerTip = partnerTips[Math.floor(Date.now() / 86400000) % partnerTips.length]
-  const autoScroll = useAutoScrollEnabled()
   const [entries, setEntries] = useState<Entry[]>([])
   const [photos, setPhotos] = useState<Record<string, string>>({})
   const [text, setText] = useState('')
@@ -180,9 +178,9 @@ export default function BrainDumpScreen() {
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
-        scrollEnabled={autoScroll.scrollEnabled}
-        onLayout={autoScroll.onLayout}
-        onContentSizeChange={autoScroll.onContentSizeChange}
+        alwaysBounceVertical={false}
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
