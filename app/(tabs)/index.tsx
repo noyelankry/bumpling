@@ -17,7 +17,7 @@ import { useLanguage } from '../../lib/i18n/LanguageProvider'
 import { useToday } from '../../lib/today'
 import { computeCareItems, getItemTitle, currentRole } from '../../lib/carePlan'
 import { useCarePlan } from '../../lib/useCarePlan'
-import { type Entry, loadEntries, formatRelativeTime } from '../../lib/brainDump'
+import { type Entry, lastSeenEntries, loadEntries, formatRelativeTime } from '../../lib/brainDump'
 import { subscribeToTable } from '../../lib/supabase'
 import { cravingStatus, loadCravingPartner } from '../../lib/cravings'
 import { syncShare, useSharedContractions } from '../../lib/contractionShare'
@@ -28,6 +28,7 @@ import { loadReminderSettings, remindersSupported, saveReminderSettings } from '
 import type { ReminderSetting, ReminderSettings } from '../../lib/reminderPlan'
 import { FIRST_SIZE_WEEK } from '../../lib/babySize'
 import { FIRST_FRUIT_WEEK, loadShowFruit } from '../../lib/fruit'
+import { updateWidgetCravings } from '../../lib/widget'
 import { getWeeklyFact } from '../../lib/pregnancyContent'
 
 export default function HomeScreen() {
@@ -58,7 +59,7 @@ export default function HomeScreen() {
     loadShowFruit().then(setShowFruit)
     loadBumpSettings().then(s => setBumpWanted(s.wanted))
     loadBumpPhotos().then(all => setLastBump(all[all.length - 1] ?? null))
-    const load = () => { loadEntries().then(setBrainDumpEntries) }
+    const load = () => { loadEntries().then(all => { setBrainDumpEntries(all); if (lastSeenEntries()) updateWidgetCravings(all) }) }
     load()
     return subscribeToTable('brain_dump_entries', load)
   }, []))

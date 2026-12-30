@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { View, StyleSheet, TouchableOpacity, TextInput, ScrollView, Alert, Platform } from 'react-native'
 import { Text } from '../../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -14,6 +14,7 @@ import { type Entry, lastSeenEntries, loadEntries, addEntry, removeEntry } from 
 import { type ComposerIconName, type CravingStatus, COMPOSER_ICONS, cravingIcon, cravingStatus, formatAdded, isEarlier, lastSeenCravingPartner, loadComposerIcon, loadCravingPartner, notifyPartner, saveComposerIcon, setCravingStatus, sortCravings } from '../../lib/cravings'
 import { currentRole, lastSeenRole } from '../../lib/carePlan'
 import { subscribeToTable } from '../../lib/supabase'
+import { updateWidgetCravings } from '../../lib/widget'
 import { showAlert } from '../../lib/alert'
 import { enablePush, getPushStatus, type PushStatus } from '../../lib/pushNotifications'
 
@@ -62,6 +63,8 @@ export default function CravingsScreen() {
     // Either of them may be watching this screen when the other changes something.
     return subscribeToTable('brain_dump_entries', load)
   }, []))
+
+  useEffect(() => { if (lastSeenEntries()) updateWidgetCravings(entries) }, [entries])
 
   async function add() {
     const trimmed = text.trim()

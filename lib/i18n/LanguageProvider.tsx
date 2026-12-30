@@ -1,9 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Alert, I18nManager, Platform } from 'react-native'
-import * as Localization from 'expo-localization'
 import { useTranslation } from 'react-i18next'
 import i18next from './index'
-import { loadLanguage, saveLanguage, type Language } from './languageStorage'
+import { resolveLanguage, saveLanguage, type Language } from './languageStorage'
 
 type LanguageContextValue = {
   language: Language
@@ -33,9 +32,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false
     ;(async () => {
-      const stored = await loadLanguage()
-      const deviceLang = Localization.getLocales()[0]?.languageCode === 'he' ? 'he' : 'en'
-      const resolved = stored ?? deviceLang
+      const resolved = await resolveLanguage()
       if (cancelled) return
 
       await i18next.changeLanguage(resolved)

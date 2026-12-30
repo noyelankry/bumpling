@@ -1,22 +1,31 @@
-// Everything the iPhone widget will show, worked out ahead so it stays right while the app is closed.
+// Everything the widget will show. The iPhone gets it worked out ahead; Android is redrawn by widgetTask.
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { Platform } from 'react-native'
 import { requireOptionalNativeModule } from 'expo'
+import type { WidgetView } from '../components/AndroidWidgetView'
 import i18n from './i18n'
 import { getDateLocale } from './i18n/dateLocale'
 import { babySize, FIRST_FOOT_WEEK, FIRST_SIZE_WEEK } from './babySize'
-import { getItemTitle, lastSeenCarePlan, type CareItemWithCustom } from './carePlan'
+import { androidWidgetSupported, drawAndroidWidget } from './androidWidget'
+import type { Entry } from './brainDump'
+import { getItemTitle, lastSeenCarePlan, refreshCareItems, type CareItemWithCustom } from './carePlan'
+import { cravingStatus } from './cravings'
 import { FIRST_FRUIT_WEEK, FIRST_WEIGHT_WEEK, fruitOfWeek } from './fruit'
+import { currentUserId } from './session'
+import { supabase } from './supabase'
+import { today } from './today'
 
 export type WidgetSettings = { picture: 'foot' | 'fruit'; appointment: boolean }
 
-const DEFAULTS: WidgetSettings = { picture: 'foot', appointment: false }
+const DEFAULTS: WidgetSettings = { picture: Platform.OS === 'android' ? 'fruit' : 'foot', appointment: false }
 const SETTINGS_KEY = 'bumpling_widget'
+const CRAVINGS_KEY = 'bumpling_widget_cravings'
 const DUE_DAY = 280
 const LAST_WEEK = 43
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const native = requireOptionalNativeModule<{ set(json: string | null): void }>('WidgetData')
-export const widgetSupported = native !== null
+export const widgetSupported = native !== null || androidWidgetSupported
 
 export async function loadWidgetSettings(): Promise<WidgetSettings> {
   return { ...DEFAULTS, ...JSON.parse((await AsyncStorage.getItem(SETTINGS_KEY)) ?? '{}') }
@@ -67,8 +76,58 @@ export function widgetContent(lmp: Date, items: CareItemWithCustom[], settings: 
 
 export async function updateWidget(lmp: Date, items: CareItemWithCustom[]): Promise<void> {
   if (native) native.set(JSON.stringify(widgetContent(lmp, items, await loadWidgetSettings())))
+  if (androidWidgetSupported) await drawAndroidWidget(await androidView())
 }
 
-export function clearWidget() {
+export async function clearWidget(): Promise<void> {
   native?.set(null)
+  if (!androidWidgetSupported) return
+  await AsyncStorage.removeItem(CRAVINGS_KEY)
+  await drawAndroidWidget({ rtl: i18n.language === 'he', empty: i18n.t('widget:empty'), now: null })
+}
+
+/** What the Android widget says today, from what this phone last saw. */
+export async function androidView(): Promise<WidgetView> {
+  const [seen, settings, waiting] = await Promise.all([lastSeenCarePlan(), loadWidgetSettings(), AsyncStorage.getItem(CRAVINGS_KEY)])
+  const base = { rtl: i18n.language === 'he', empty: i18n.t('widget:empty') }
+  if (!seen) return { ...base, now: null }
+  const content = widgetContent(seen.lmp, seen.items, settings)
+  const day = Math.min(Math.max(0, Math.floor((today().getTime() - seen.lmp.getTime()) / DAY_MS)), content.toGo.length - 1)
+  const { title, image, line } = content.weeks[Math.floor(day / 7)]
+  // "She has…" is written for a partner, so her own widget leaves it out.
+  const count = seen.role === 'partner' ? Number(waiting) : 0
+  return {
+    ...base,
+    now: {
+      title,
+      image,
+      line,
+      toGo: content.toGo[day],
+      appointment: content.appointments.find(a => a.day >= day)?.text ?? '',
+      cravings: count ? i18n.t('home:cravingsWaiting', { count }) : '',
+      cravingsShort: count ? i18n.t('widget:cravings', { count }) : '',
+    },
+  }
+}
+
+async function saveWaiting(count: number): Promise<void> {
+  await AsyncStorage.setItem(CRAVINGS_KEY, String(count))
+}
+
+export async function updateWidgetCravings(entries: Entry[]): Promise<void> {
+  if (!androidWidgetSupported) return
+  await saveWaiting(entries.filter(e => e.kind === 'craving' && cravingStatus(e) === 'waiting').length)
+  await drawAndroidWidget(await androidView())
+}
+
+/** Asks the server for what may have changed while the app was closed. Resolves to whether it answered. */
+export async function refreshWidgetData(): Promise<boolean> {
+  if (!(await currentUserId())) return false
+  const [{ count, error }] = await Promise.all([
+    supabase.from('brain_dump_entries').select('id', { count: 'exact', head: true }).eq('kind', 'craving').eq('done', false).eq('on_the_way', false),
+    refreshCareItems(),
+  ])
+  if (error || count === null) return false
+  await saveWaiting(count)
+  return true
 }

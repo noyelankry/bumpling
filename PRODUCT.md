@@ -106,6 +106,14 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header.
 - The widget's picture and the fruit card on Today are separate settings.
 - It moves to the next day by itself, and is emptied on log out and account deletion.
 
+### Android widget
+
+- Home screen, one widget that can be resized: the week's fruit (or a footprint), the week, days to go and the fruit comparison.
+- On a partner's phone it also says how many cravings are waiting, never which ones. Tapping that opens Cravings. With none waiting it disappears, and her own phone never shows it.
+- The same Profile settings as on iPhone, with the fruit as the default picture and the next appointment off.
+- It refreshes when the app is used and about every 30 minutes by itself, so a craving can show here later than its notification.
+- It is emptied on log out and account deletion.
+
 ### Bump photos (optional, phones only)
 
 - Today invites her once from week 12; Profile always has the way in.
@@ -127,7 +135,7 @@ An optional log in Profile, shown without interpretation. There is deliberately 
 
 ### Profile
 
-- Cards: your pregnancy, your partner, app settings, widget (iPhone) and account. Log out and delete account sit apart at the bottom.
+- Cards: your pregnancy, your partner, app settings, widget and account. Log out and delete account sit apart at the bottom.
 - Personal details and the partner are edited on their own pages, which warn before leaving with unsaved changes.
 - Data can be downloaded as a file. It doesn't include photos.
 - Deleting the account removes everything, including stored photo copies.
@@ -178,7 +186,6 @@ Today and Plan open at once from the last copy seen on the phone. Brain dump and
 |---|---|
 | Cravings Wrapped | A playful recap near the end of the pregnancy, built on the craving history, which starts on 2026-12-30 |
 | Craving notifications on iPhone | They work on Android (first one arrived 2026-12-30). iPhone needs a paid Apple Developer account and an APNs key. |
-| Android widget | Needs a separate tool from the iPhone one |
 | Newer web preview | Idea: today's app with browser storage standing in for the database |
 | Sign in with Apple or Google | See `BACKEND.md` section 13 |
 | Water row on Today | Suggested, not decided: small, off by default, no streaks |

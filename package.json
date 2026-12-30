@@ -9,7 +9,7 @@
     "web": "expo start --web",
     "format": "prettier --cache --write \"**/*.{js,json,md,ts,tsx,jsx,css}\""
   },
-  "main": "expo-router/entry",
+  "main": "index.js",
   "dependencies": {
     "@expo-google-fonts/dm-sans": "^0.4.2",
     "@expo-google-fonts/noto-sans-hebrew": "^0.4.1",
@@ -42,6 +42,7 @@
     "react-dom": "19.2.0",
     "react-i18next": "^17.0.15",
     "react-native": "0.83.6",
+    "react-native-android-widget": "0.26.1",
     "react-native-safe-area-context": "~5.6.2",
     "react-native-screens": "~4.23.0",
     "react-native-svg": "15.15.3",

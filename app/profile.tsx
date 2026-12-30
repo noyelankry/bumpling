@@ -324,7 +324,7 @@ export default function ProfileScreen() {
 
           {widget && (
             <Section title={tWidget('section')}>
-              <Row icon="home" title={tWidget('add')} sub={tWidget('addSub')} />
+              <Row icon="home" title={tWidget('add')} sub={tWidget(Platform.OS === 'android' ? 'addSubAndroid' : 'addSub')} />
               <Row
                 icon="heart"
                 title={tWidget('picture')}

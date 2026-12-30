@@ -71,6 +71,26 @@
           "icon": "./assets/notification-icon.png",
           "color": "#E8927C"
         }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "fonts": ["./widget/Poppins_600SemiBold.ttf"],
+          "widgets": [
+            {
+              "name": "Bumpling",
+              "label": "Bumpling",
+              "description": "Your week, days to go and the baby's size",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "previewImage": "./widget/android-preview.png",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
       ]
     ],
     "extra": {
