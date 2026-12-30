@@ -90,6 +90,18 @@ export default function CravingsScreen() {
     setEntries(all => all.map(e => e.id === id ? { ...e, done: status === 'done', onTheWay: status === 'on_the_way' } : e))
   }
 
+  function confirmCantGet(id: string) {
+    const doUndo = () => changeStatus(id, 'waiting')
+    if (Platform.OS === 'web') {
+      if (window.confirm(`${t('cantGetTitle')}\n\n${t('cantGetBody')}`)) doUndo()
+      return
+    }
+    Alert.alert(t('cantGetTitle'), t('cantGetBody'), [
+      { text: t('cantGetStay'), style: 'cancel' },
+      { text: t('cantGetConfirm'), style: 'destructive', onPress: doUndo },
+    ])
+  }
+
   function confirmDelete(id: string) {
     const doDelete = async () => setEntries(await removeEntry(entries, id))
     if (Platform.OS === 'web') {
@@ -114,7 +126,7 @@ export default function CravingsScreen() {
       if (status === 'done') return []
       return status === 'waiting'
         ? [{ icon: 'bicycle-outline', label: t('onIt'), onPress: () => changeStatus(item.id, 'on_the_way') }]
-        : [{ icon: 'arrow-undo-outline', label: t('undo'), onPress: () => changeStatus(item.id, 'waiting') }]
+        : [{ icon: 'arrow-undo-outline', label: t('undo'), onPress: () => confirmCantGet(item.id) }]
     }
     return [
       status === 'done'

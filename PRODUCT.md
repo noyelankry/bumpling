@@ -84,7 +84,7 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header.
 
 ### Cravings
 
-- Shared with the partner by default. Each is Waiting, On the way or Done. Only she decides when one is done or wanted again, and only she can add, edit or delete. Her partner can say "I'm on it", or take that back.
+- Shared with the partner by default. Each is Waiting, On the way or Done. Only she decides when one is done or wanted again, and only she can add, edit or delete. Her partner can say "I'm on it", or take that back after a playful "are you sure?".
 - A line-drawn food icon is picked from the text. No photos. The icon beside the field can be changed.
 - While a shared craving is waiting, the partner sees a playful nudge. She sees that a notification was sent only if one really was; otherwise, that it shows up for the partner too.
 - Done ones added more than three days ago fold into "Earlier cravings". Nothing is deleted.
