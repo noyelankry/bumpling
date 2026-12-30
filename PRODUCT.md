@@ -177,7 +177,7 @@ Today and Plan open at once from the last copy seen on the phone. Brain dump and
 | Item | Notes |
 |---|---|
 | Cravings Wrapped | A playful recap near the end of the pregnancy, built on the craving history, which starts on 2026-12-30 |
-| Craving notifications that arrive | The server side is live and Android is connected to Firebase, but not yet tried on a real phone. iPhone needs a paid Apple Developer account and an APNs key. |
+| Craving notifications on iPhone | They work on Android (first one arrived 2026-12-30). iPhone needs a paid Apple Developer account and an APNs key. |
 | Android widget | Needs a separate tool from the iPhone one |
 | Newer web preview | Idea: today's app with browser storage standing in for the database |
 | Sign in with Apple or Google | See `BACKEND.md` section 13 |
