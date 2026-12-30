@@ -8,7 +8,7 @@ import { getDateLocale } from './i18n/dateLocale'
 import { babySize, FIRST_FOOT_WEEK, FIRST_SIZE_WEEK } from './babySize'
 import { androidWidgetSupported, drawAndroidWidget } from './androidWidget'
 import type { Entry } from './brainDump'
-import { getItemTitle, lastSeenCarePlan, refreshCareItems, type CareItemWithCustom } from './carePlan'
+import { getItemTitle, LAST_WEEK, lastSeenCarePlan, refreshCareItems, refreshPregnancy, type CareItemWithCustom, type Updates } from './carePlan'
 import { cravingStatus } from './cravings'
 import { FIRST_FRUIT_WEEK, FIRST_WEIGHT_WEEK, fruitOfWeek } from './fruit'
 import { currentUserId } from './session'
@@ -21,7 +21,6 @@ const DEFAULTS: WidgetSettings = { picture: Platform.OS === 'android' ? 'fruit' 
 const SETTINGS_KEY = 'bumpling_widget'
 const CRAVINGS_KEY = 'bumpling_widget_cravings'
 const DUE_DAY = 280
-const LAST_WEEK = 43
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const native = requireOptionalNativeModule<{ set(json: string | null): void }>('WidgetData')
@@ -34,7 +33,7 @@ export async function loadWidgetSettings(): Promise<WidgetSettings> {
 export async function saveWidgetSettings(settings: WidgetSettings): Promise<void> {
   await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
   const seen = await lastSeenCarePlan()
-  if (seen) await updateWidget(seen.lmp, seen.items)
+  if (seen) await updateWidget(seen.lmp, seen.items, seen.updates)
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -74,8 +73,9 @@ export function widgetContent(lmp: Date, items: CareItemWithCustom[], settings: 
   }
 }
 
-export async function updateWidget(lmp: Date, items: CareItemWithCustom[]): Promise<void> {
-  if (native) native.set(JSON.stringify(widgetContent(lmp, items, await loadWidgetSettings())))
+export async function updateWidget(lmp: Date, items: CareItemWithCustom[], updates: Updates): Promise<void> {
+  const settings = await loadWidgetSettings()
+  native?.set(updates === 'on' ? JSON.stringify(widgetContent(lmp, items, settings)) : null)
   if (androidWidgetSupported) await drawAndroidWidget(await androidView())
 }
 
@@ -90,7 +90,7 @@ export async function clearWidget(): Promise<void> {
 export async function androidView(): Promise<WidgetView> {
   const [seen, settings, waiting] = await Promise.all([lastSeenCarePlan(), loadWidgetSettings(), AsyncStorage.getItem(CRAVINGS_KEY)])
   const base = { rtl: i18n.language === 'he', empty: i18n.t('widget:empty') }
-  if (!seen) return { ...base, now: null }
+  if (seen?.updates !== 'on') return { ...base, now: null }
   const content = widgetContent(seen.lmp, seen.items, settings)
   const day = Math.min(Math.max(0, Math.floor((today().getTime() - seen.lmp.getTime()) / DAY_MS)), content.toGo.length - 1)
   const { title, image, line } = content.weeks[Math.floor(day / 7)]
@@ -125,7 +125,7 @@ export async function refreshWidgetData(): Promise<boolean> {
   if (!(await currentUserId())) return false
   const [{ count, error }] = await Promise.all([
     supabase.from('brain_dump_entries').select('id', { count: 'exact', head: true }).eq('kind', 'craving').eq('done', false).eq('on_the_way', false),
-    refreshCareItems(),
+    refreshPregnancy().then(refreshCareItems),
   ])
   if (error || count === null) return false
   await saveWaiting(count)

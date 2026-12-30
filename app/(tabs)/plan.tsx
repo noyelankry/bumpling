@@ -6,6 +6,8 @@ import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
+import { AppointmentLists } from '../../components/AppointmentLists'
+import { HeaderMark } from '../../components/HeaderMark'
 import { BabyMark } from '../../components/illustrations'
 import { ItemIcon } from '../../components/ItemIcon'
 import { formatTimeLabel, formatDate, formatDateRange, formatWeekday, gestationalAge, nextUp } from '../../lib/pregnancy'
@@ -60,9 +62,10 @@ export default function PlanScreen() {
   const today = useToday()
   const router = useRouter()
   const { t } = useTranslation('plan')
+  const { t: tAppointments } = useTranslation('appointments')
   const { mirrorStyles } = useLanguage()
   const { forward } = useDirectionalIcon()
-  const { items, lmp, isPartnerView, hasPregnancy, hasItems } = useCarePlan()
+  const { items, lmp, isPartnerView, hasPregnancy, hasItems, updates } = useCarePlan()
   const age = useMemo(() => gestationalAge(lmp, today), [lmp, today])
 
   const computed = useMemo(() => computeCareItems(items, lmp, today), [items, lmp, today])
@@ -173,7 +176,7 @@ export default function PlanScreen() {
 
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <BabyMark size={34} />
+            <HeaderMark />
             <Text style={styles.appName}>Bumpling</Text>
           </View>
           <View style={styles.headerRight}>
@@ -183,13 +186,22 @@ export default function PlanScreen() {
           </View>
         </View>
 
-        <Text style={styles.title}>{t('title')}</Text>
-        <Text style={styles.subtitle}>{t('subtitle')}</Text>
+        {updates === 'on' && (
+          <>
+            <Text style={styles.title}>{t('title')}</Text>
+            <Text style={styles.subtitle}>{t('subtitle')}</Text>
+          </>
+        )}
 
         {!(hasPregnancy && hasItems) ? (
           <View style={styles.loadingState}>
             <ActivityIndicator color={colors.primary} />
           </View>
+        ) : updates !== 'on' ? (
+          <>
+            <Text style={styles.title}>{tAppointments('title')}</Text>
+            <AppointmentLists items={computed} bookedOnly />
+          </>
         ) : (
         <>
         <View style={styles.summaryCard}>

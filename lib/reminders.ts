@@ -4,7 +4,7 @@ import { AppState } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Notifications from 'expo-notifications'
 import i18next from './i18n'
-import { currentRole, loadCareItems, loadLMP, onCarePlanChange } from './carePlan'
+import { currentRole, loadCareItems, loadLMP, onCarePlanChange, updatesState } from './carePlan'
 import { formatDate, formatTimeLabel } from './pregnancy'
 import { getPushStatus } from './pushNotifications'
 import { lastUserId } from './session'
@@ -41,7 +41,11 @@ function words(r: Reminder, forPartner: boolean): { title: string; body: string 
 
 async function wanted(): Promise<Reminder[] | null> {
   if (!(await lastUserId()) || !(await currentRole())) return []
-  const [items, lmp, settings] = await Promise.all([loadCareItems(), loadLMP(), loadReminderSettings()])
+  const updates = await updatesState()
+  if (updates === 'stopped') return []
+  const [items, lmp, saved] = await Promise.all([loadCareItems(), loadLMP(), loadReminderSettings()])
+  // Past the last week she never chose to stop, so visits she booked still count.
+  const settings = updates === 'on' ? saved : { ...saved, bookBy: { ...saved.bookBy, on: false }, newWeek: { ...saved.newWeek, on: false } }
   // Empty means the request failed; leave what's already scheduled.
   return items.length ? planReminders(items, lmp, settings, new Date()) : null
 }
@@ -67,12 +71,15 @@ async function sync(): Promise<void> {
 let timer: ReturnType<typeof setTimeout> | undefined
 let running: Promise<void> = Promise.resolve()
 
+export function syncRemindersNow(): Promise<void> {
+  running = running.then(sync).catch(error => console.warn('Reminder sync failed', error))
+  return running
+}
+
 /** Brings the phone's scheduled reminders in line with the plan. Bursts of calls run once, and never overlap. */
 export function syncReminders(): void {
   clearTimeout(timer)
-  timer = setTimeout(() => {
-    running = running.then(sync).catch(error => console.warn('Reminder sync failed', error))
-  }, 800)
+  timer = setTimeout(syncRemindersNow, 800)
 }
 
 export function useReminderSync(userId: string | null | undefined, language: string) {

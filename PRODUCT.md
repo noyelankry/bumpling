@@ -139,6 +139,15 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header.
 - **Report a problem** opens an email with the app version and phone model filled in, to read and change before sending. The address is `SUPPORT_EMAIL` in `lib/support.ts`, also shown in the legal pages.
 - Legal pages stay reachable without an account, so consent links work during sign-up.
 
+### Stopping pregnancy updates
+
+- **Stop pregnancy updates** in Profile, at any time. It never asks why, and the app never mentions birth or loss.
+- It turns off the week count, sizes, facts, booking deadlines, the widget and every reminder. Notes, photos, cravings and booked appointments stay. The baby face leaves the headers.
+- The partner's phone follows without a notification: at once if the app is open, otherwise on the widget's next refresh (Android) or when the app is opened. An iPhone partner who doesn't open the app can still get reminders already scheduled.
+- From week 41 Today asks once whether to keep the weekly updates, with equal buttons.
+- After week 43 updates turn off by themselves, but reminders for booked appointments continue, because she didn't choose to stop them.
+- Only she can turn updates back on.
+
 ### Languages
 
 English and Hebrew, switchable in Profile. Hebrew mirrors the layout, icons and swipe direction, not only the text. Every string exists in both.

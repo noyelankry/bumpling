@@ -6,7 +6,8 @@ import { useRouter, useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
-import { BabyMark, HeartLine } from '../../components/illustrations'
+import { HeaderMark } from '../../components/HeaderMark'
+import { HeartLine } from '../../components/illustrations'
 import { PenIcon } from '../../components/PenIcon'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
 import { useToday } from '../../lib/today'
@@ -178,7 +179,7 @@ export default function CravingsScreen() {
       >
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <BabyMark size={34} />
+            <HeaderMark />
             <Text style={styles.appName}>Bumpling</Text>
           </View>
           <TouchableOpacity style={styles.profileBtn} onPress={() => router.push('/profile')} accessibilityLabel={t('profileLabel')}>

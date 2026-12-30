@@ -10,11 +10,12 @@ import { BabyMark, HeartLine } from '../components/illustrations'
 import { PenIcon } from '../components/PenIcon'
 import { Row, Section, Segments, SettingsScreen } from '../components/Settings'
 import { supabase } from '../lib/supabase'
-import { clearCarePlanData, loadLMP, currentRole } from '../lib/carePlan'
+import { clearCarePlanData, loadLMP, currentRole, LAST_WEEK } from '../lib/carePlan'
 import { loadConnectedMomName } from '../lib/partnerView'
 import { gestationalAge, formatDate } from '../lib/pregnancy'
 import { useToday } from '../lib/today'
 import { DEV_BYPASS_KEY } from '../lib/devBypass'
+import { resumeUpdates, useUpdates } from '../lib/updates'
 import { goBack } from '../lib/navigation'
 import { tryChange } from '../lib/saving'
 import { reportProblem } from '../lib/support'
@@ -45,6 +46,8 @@ export default function ProfileScreen() {
   const { t } = useTranslation('profile')
   const { t: tFruit } = useTranslation('fruit')
   const { t: tWidget } = useTranslation('widget')
+  const { t: tUpdates } = useTranslation('updates')
+  const updates = useUpdates()
   const { t: tSupport } = useTranslation('support')
   const { language, mirrorStyles, setLanguage } = useLanguage()
   const [profile, setProfile] = useState<ProfileData | null>(null)
@@ -203,7 +206,9 @@ export default function ProfileScreen() {
     }
   }
 
-  const week = lmp && t('week', gestationalAge(lmp, today))
+  const updatesOn = updates === 'on'
+  const canResume = !!lmp && gestationalAge(lmp, today).weeks <= LAST_WEEK
+  const week = lmp && updatesOn && t('week', gestationalAge(lmp, today))
   const canInvite = !partnerConnected && isValidEmail(partner.email)
   const partnerSub = partnerConnected ? t('partnerOnApp')
     : canInvite ? t('partnerNotYet')
@@ -220,7 +225,7 @@ export default function ProfileScreen() {
               <View style={styles.avatar}>
                 {profile.avatar_url
                   ? <Image source={{ uri: profile.avatar_url }} style={styles.avatarImage} />
-                  : <BabyMark size={74} />}
+                  : updatesOn ? <BabyMark size={74} /> : <Ionicons name="person-outline" size={34} color={colors.textMuted} />}
               </View>
               <TouchableOpacity
                 style={[styles.cameraBtn, mirrorStyles && styles.cameraBtnRTL]}
@@ -253,9 +258,11 @@ export default function ProfileScreen() {
             </Section>
           ) : (
             <>
-              <Section title={t('yourPregnancy')}>
+              <Section title={updatesOn ? t('yourPregnancy') : undefined}>
                 <Row icon="calendar" title={t('lastPeriod')} sub={lmp ? formatDate(lmp) : t('lastPeriodNotSet')} onPress={() => router.push('/change-lmp')} />
                 {bumpPhotosSupported && <Row icon="camera" title={t('bumpPhotos')} sub={t('bumpPhotosSub')} onPress={() => router.push('/bump-photos')} />}
+                {updatesOn && <Row icon="pause" title={tUpdates('stopRow')} sub={tUpdates('stopRowSub')} onPress={() => router.push('/stop-updates')} />}
+                {updates === 'stopped' && canResume && <Row icon="replay" title={tUpdates('resume')} sub={tUpdates('resumeSub')} onPress={() => tryChange(resumeUpdates())} action />}
               </Section>
               <Section title={t('yourPartner')}>
                 <Row
@@ -276,8 +283,8 @@ export default function ProfileScreen() {
           )}
 
           <Section title={t('app')}>
-            {remindersSupported && <Row icon="bell" title={t('reminders')} sub={t('remindersSub')} onPress={() => router.push('/reminders')} />}
-            <Row
+            {remindersSupported && updates !== 'stopped' && <Row icon="bell" title={t('reminders')} sub={t('remindersSub')} onPress={() => router.push('/reminders')} />}
+            {updatesOn && <Row
               icon="strawberry"
               title={tFruit('setting')}
               sub={tFruit('settingSub')}
@@ -292,7 +299,7 @@ export default function ProfileScreen() {
                   />
                 </View>
               }
-            />
+            />}
             {notePhotosSupported && !isPartnerView && (
               <Row
                 icon="camera"
@@ -323,7 +330,7 @@ export default function ProfileScreen() {
             />
           </Section>
 
-          {widget && (
+          {widget && updatesOn && (
             <Section title={tWidget('section')}>
               <Row icon="home" title={tWidget('add')} sub={tWidget(Platform.OS === 'android' ? 'addSubAndroid' : 'addSub')} />
               <Row

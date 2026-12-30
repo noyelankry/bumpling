@@ -7,7 +7,9 @@ import { Ionicons } from '@expo/vector-icons'
 import { useRouter, useFocusEffect } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
-import { BabyMark, BumpGrowth, FetusIllustration } from '../../components/illustrations'
+import { HeaderMark } from '../../components/HeaderMark'
+import { UpdatesOff } from '../../components/UpdatesOff'
+import { BumpGrowth, FetusIllustration } from '../../components/illustrations'
 import { PenIcon } from '../../components/PenIcon'
 import { FruitCard } from '../../components/FruitCard'
 import { gestationalAge, formatDate, nextUp } from '../../lib/pregnancy'
@@ -15,7 +17,8 @@ import { getDateLocale } from '../../lib/i18n/dateLocale'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
 import { useToday } from '../../lib/today'
-import { computeCareItems, getItemTitle, currentRole } from '../../lib/carePlan'
+import { computeCareItems, getItemTitle, currentRole, LAST_WEEK } from '../../lib/carePlan'
+import { FIRST_ASK_WEEK, keepUpdates, keptUpdates } from '../../lib/updates'
 import { useCarePlan } from '../../lib/useCarePlan'
 import { type Entry, lastSeenEntries, loadEntries, formatRelativeTime } from '../../lib/brainDump'
 import { subscribeToTable } from '../../lib/supabase'
@@ -37,14 +40,16 @@ export default function HomeScreen() {
   const { t: tContractions } = useTranslation('contractions')
   const { t: tBump } = useTranslation('bumpPhotos')
   const { t: tReminders } = useTranslation('reminders')
+  const { t: tUpdates } = useTranslation('updates')
   const { t: tSize } = useTranslation('babySize')
   const { isRTL, mirrorStyles, language } = useLanguage()
   const { forward } = useDirectionalIcon()
-  const { items, lmp, isPartnerView, hasPregnancy } = useCarePlan()
+  const { items, lmp, isPartnerView, hasPregnancy, updates } = useCarePlan()
   const [brainDumpEntries, setBrainDumpEntries] = useState<Entry[]>([])
   const [bumpWanted, setBumpWanted] = useState<boolean | null>(false)
   const [reminders, setReminders] = useState<ReminderSettings | null>(null)
   const [lastBump, setLastBump] = useState<BumpPhoto | null>(null)
+  const [kept, setKept] = useState(true)
   const [showFruit, setShowFruit] = useState(false)
   const { shared } = useSharedContractions(isPartnerView)
   const router = useRouter()
@@ -57,6 +62,7 @@ export default function HomeScreen() {
     currentRole().then(role => { if (role === 'partner') return; syncShare(); loadCravingPartner() })
     if (remindersSupported) loadReminderSettings().then(setReminders)
     loadShowFruit().then(setShowFruit)
+    keptUpdates().then(setKept)
     loadBumpSettings().then(s => setBumpWanted(s.wanted))
     loadBumpPhotos().then(all => setLastBump(all[all.length - 1] ?? null))
     const load = () => { loadEntries().then(all => { setBrainDumpEntries(all); if (lastSeenEntries()) updateWidgetCravings(all) }) }
@@ -77,6 +83,11 @@ export default function HomeScreen() {
     await saveReminderSettings(next)
   }
 
+  function keepGoing() {
+    setKept(true)
+    keepUpdates()
+  }
+
   function answerBumpInvite(wanted: boolean) {
     setBumpWanted(wanted)
     saveBumpSettings({ wanted })
@@ -93,7 +104,7 @@ export default function HomeScreen() {
 
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <BabyMark size={34} />
+            <HeaderMark />
             <Text style={styles.appName}>Bumpling</Text>
           </View>
           <View style={styles.headerRight}>
@@ -107,6 +118,8 @@ export default function HomeScreen() {
           <View style={styles.loadingState}>
             <ActivityIndicator color={colors.primary} />
           </View>
+        ) : updates !== 'on' ? (
+          <UpdatesOff isPartnerView={isPartnerView} canResume={!isPartnerView && age.weeks <= LAST_WEEK} />
         ) : (
         <>
         <View style={styles.weekRow}>
@@ -130,6 +143,21 @@ export default function HomeScreen() {
             </TouchableOpacity>
           ) : <FetusIllustration size={190} />}
         </View>
+
+        {!isPartnerView && !kept && age.weeks >= FIRST_ASK_WEEK && (
+          <View style={[styles.bumpInvite, styles.askCard]}>
+            <Text style={[styles.bumpTitle, styles.reminderTitle]}>{tUpdates('askTitle')}</Text>
+            <Text style={styles.bumpBody}>{tUpdates('askBody')}</Text>
+            <View style={styles.bumpButtons}>
+              <TouchableOpacity style={styles.bumpNo} activeOpacity={0.8} accessibilityRole="button" onPress={keepGoing}>
+                <Text style={styles.bumpNoText}>{tUpdates('askKeep')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.bumpNo} activeOpacity={0.8} accessibilityRole="button" onPress={() => router.push('/stop-updates')}>
+                <Text style={styles.bumpNoText}>{tUpdates('askStop')}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
 
         {!isPartnerView && age.weeks >= 36 && (
           <TouchableOpacity style={styles.brainDumpCard} activeOpacity={0.7} onPress={() => router.push('/contractions')}>
@@ -344,6 +372,7 @@ const styles = StyleSheet.create({
   bumpInvite:  { backgroundColor: colors.peach, borderRadius: radius.xl, padding: spacing.md, marginBottom: spacing.sm, alignItems: 'center' },
   bumpTitle:   { fontFamily: fonts.headline, fontSize: 18, lineHeight: 25, color: colors.textPrimary, textAlign: 'center', marginTop: spacing.sm },
   reminderTitle: { marginTop: 0 },
+  askCard:     { backgroundColor: colors.cream },
   bumpBody:    { fontSize: 14, lineHeight: 20, color: colors.textPrimary, textAlign: 'center', marginTop: 4 },
   bumpButtons: { alignSelf: 'stretch', flexDirection: 'row', gap: spacing.xs, marginTop: spacing.sm },
   bumpNo:      { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.card },

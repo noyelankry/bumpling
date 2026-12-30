@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { confirmed, requireAccount } from './saving'
 import { supabase } from './supabase'
 import { currentUserId, lastUserId, orWhenOffline } from './session'
-import { addDays, computeCareItems, type CareItem } from './pregnancy'
+import { addDays, computeCareItems, gestationalAge, type CareItem } from './pregnancy'
 import { today } from './today'
 import i18next from './i18n'
 
@@ -69,7 +69,17 @@ export function getItemTitle(item: Pick<CareItemWithCustom, 'id' | 'title' | 'cu
   return i18next.t(`carePlan:${item.id}`, { defaultValue: item.title })
 }
 
-type PregnancyRow = { id: string; lmp_date: string; catchup_done: boolean; booked_done: boolean; role: 'owner' | 'partner' }
+type PregnancyRow = { id: string; lmp_date: string; catchup_done: boolean; booked_done: boolean; updates_off?: boolean; role: 'owner' | 'partner' }
+const PREGNANCY_COLUMNS = 'id,lmp_date,catchup_done,booked_done,updates_off'
+
+/** 'stopped' is her choice; 'over' is past the last week the app has anything to say about. */
+export type Updates = 'on' | 'stopped' | 'over'
+export const LAST_WEEK = 43
+
+function updatesOf(row: PregnancyRow): Updates {
+  if (row.updates_off) return 'stopped'
+  return gestationalAge(fromLocalDateString(row.lmp_date), today()).weeks > LAST_WEEK ? 'over' : 'on'
+}
 
 // In-memory, session-only cache — 13 different screens independently call
 // into this module on every focus, each re-fetching the same pregnancy row
@@ -128,9 +138,15 @@ function fetchPregnancy(userId: string, retry: boolean): Promise<PregnancyRow | 
   pregnancyRequest = request
   request.result = request.result.then(async row => {
     if (row && pregnancyRequest === request) {
+      const copy = JSON.stringify({ userId, row })
+      const changed = copy !== (await AsyncStorage.getItem(PREGNANCY_KEY))
+      if (pregnancyRequest !== request) return row
       pregnancyCache = { userId, row }
       seenRole = row.role
-      await AsyncStorage.setItem(PREGNANCY_KEY, JSON.stringify({ userId, row }))
+      if (changed) {
+        await AsyncStorage.setItem(PREGNANCY_KEY, copy)
+        planListeners.forEach(listener => listener())
+      }
     }
     return row
   }).finally(() => { if (pregnancyRequest === request) pregnancyRequest = null })
@@ -138,7 +154,7 @@ function fetchPregnancy(userId: string, retry: boolean): Promise<PregnancyRow | 
 }
 
 async function queryPregnancy(userId: string, retry: boolean): Promise<PregnancyRow | null> {
-  const { data: owned, error } = await supabase.from('pregnancies').select('id,lmp_date,catchup_done,booked_done').eq('user_id', userId).retry(retry).maybeSingle()
+  const { data: owned, error } = await supabase.from('pregnancies').select(PREGNANCY_COLUMNS).eq('user_id', userId).retry(retry).maybeSingle()
   if (error) throw error
   if (owned) return { ...owned, role: 'owner' }
 
@@ -156,12 +172,46 @@ async function queryPregnancy(userId: string, retry: boolean): Promise<Pregnancy
 
   const { data: partnerPregnancy, error: partnerError } = await supabase
     .from('pregnancies')
-    .select('id,lmp_date,catchup_done,booked_done')
+    .select(PREGNANCY_COLUMNS)
     .eq('id', membership.pregnancy_id)
     .retry(retry)
     .maybeSingle()
   if (partnerError) throw partnerError
   return partnerPregnancy ? { ...partnerPregnancy, role: 'partner' } : null
+}
+
+/** Asks the server again, for what may have changed on her phone. Keeps the last answer if there is none. */
+export async function refreshPregnancy(): Promise<void> {
+  const userId = await currentUserId()
+  if (userId) await fetchPregnancy(userId, false).catch(() => null)
+}
+
+export async function updatesState(): Promise<Updates> {
+  const pregnancy = await currentPregnancy()
+  return pregnancy ? updatesOf(pregnancy) : 'on'
+}
+
+/** Without waiting; null before anything has loaded. */
+export function lastSeenUpdates(): Updates | null {
+  return pregnancyCache && updatesOf(pregnancyCache.row)
+}
+
+/** From this phone's copy, without the network. */
+export async function savedUpdates(): Promise<Updates | null> {
+  const userId = await lastUserId()
+  const row = userId && await savedPregnancy(userId)
+  return row ? updatesOf(row) : null
+}
+
+export async function saveUpdatesOff(off: boolean): Promise<void> {
+  const [pregnancy, userId] = await Promise.all([currentPregnancy(), currentUserId()])
+  if (!pregnancy || !userId) return requireAccount()
+  await confirmed(supabase.from('pregnancies').update({ updates_off: off }).eq('id', pregnancy.id).select('id').single())
+  // Kept rather than cleared, so no screen shows the old state while it reloads.
+  pregnancyRequest = null
+  pregnancyCache = { userId, row: { ...pregnancy, updates_off: off } }
+  await AsyncStorage.setItem(PREGNANCY_KEY, JSON.stringify(pregnancyCache))
+  planListeners.forEach(listener => listener())
 }
 
 /** For other modules (birth_preferences) that need to scope their own rows to the current pregnancy. */
@@ -293,7 +343,7 @@ export async function refreshCareItems(): Promise<CareItemWithCustom[]> {
   return items
 }
 
-export type CarePlan = { items: CareItemWithCustom[]; lmp: Date; role: 'owner' | 'partner' }
+export type CarePlan = { items: CareItemWithCustom[]; lmp: Date; role: 'owner' | 'partner'; updates: Updates }
 
 /** The plan as last seen on this phone, for showing at once while the real one loads. Never save from it. */
 export async function lastSeenCarePlan(): Promise<CarePlan | null> {
@@ -305,6 +355,7 @@ export async function lastSeenCarePlan(): Promise<CarePlan | null> {
     items: saved.rows.length ? saved.rows.map(fromRow) : DEFAULT_CARE_ITEMS,
     lmp: fromLocalDateString(pregnancy.lmp_date),
     role: pregnancy.role,
+    updates: updatesOf(pregnancy),
   }
 }
 

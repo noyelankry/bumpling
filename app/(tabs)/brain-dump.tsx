@@ -7,7 +7,8 @@ import { useRouter, useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
-import { BabyMark, LoopLine } from '../../components/illustrations'
+import { HeaderMark } from '../../components/HeaderMark'
+import { LoopLine } from '../../components/illustrations'
 import { PenIcon, type PenIconName } from '../../components/PenIcon'
 import { SearchBar } from '../../components/SearchBar'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
@@ -208,7 +209,7 @@ export default function BrainDumpScreen() {
       >
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <BabyMark size={34} />
+            <HeaderMark />
             <Text style={styles.appName}>Bumpling</Text>
           </View>
           <TouchableOpacity style={styles.profileBtn} onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel={t('profileLabel')}>

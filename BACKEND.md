@@ -420,3 +420,9 @@ An owner can let her linked partner follow the contraction timer live.
 - **Live updates**: `subscribeToTable()` in `lib/supabase.ts` joins realtime only once the session is read, and also reloads when the app returns to the front, after a reconnect, and on a timer (20 seconds by default).
 - **Password reset** (`components/ForgotPassword.tsx`): `resetPasswordForEmail`, then `verifyOtp` with type `recovery`, then `updateUser`. The "Reset password" email template must contain `{{ .Token }}`. `lib/passwordReset.ts` holds back the root layout between checking the code and saving the password.
 - **Craving status**: `set_craving_status()` refuses a partner who tries to mark a craving done or reopen one (migration `partner_craving_status`, deployed 2026-12-30).
+
+## 22. Stopping pregnancy updates
+
+- **Column**: `pregnancies.updates_off` (migration `pregnancy_updates_off`). A plain yes or no: no reason and no time are stored. It is on the pregnancy, not the profile, so a later pregnancy starts fresh. `pregnancies` also joins realtime.
+- **`updatesState()`** in `lib/carePlan.ts` gives `on`, `stopped` (her choice) or `over` (past week 43, worked out from the date). `useUpdates()` in `lib/updates.ts` follows it in screens.
+- **Closed apps**: `lib/widgetTask.tsx` refreshes the pregnancy and the scheduled reminders about every 30 minutes, only where the Android widget is on the home screen.

@@ -2,8 +2,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { today } from './today'
-import { currentRole, lastSeenCarePlan, loadCareItems, loadLMP, refreshCareItems, type CareItemWithCustom } from './carePlan'
+import { currentRole, lastSeenCarePlan, loadCareItems, loadLMP, refreshCareItems, refreshPregnancy, type CareItemWithCustom } from './carePlan'
 import { subscribeToTable } from './supabase'
+import { useUpdates } from './updates'
 import { updateWidget } from './widget'
 
 const NO_ITEMS: CareItemWithCustom[] = []
@@ -11,6 +12,8 @@ const NO_ITEMS: CareItemWithCustom[] = []
 export function useCarePlan() {
   const [pregnancy, setPregnancy] = useState<{ lmp: Date; isPartnerView: boolean } | null>(null)
   const [items, setItems] = useState<CareItemWithCustom[] | null>(null)
+
+  const updates = useUpdates()
 
   useFocusEffect(useCallback(() => {
     let gone = false
@@ -20,25 +23,30 @@ export function useCarePlan() {
       setPregnancy(now => now ?? { lmp: seen.lmp, isPartnerView: seen.role === 'partner' })
       setItems(now => now ?? seen.items)
     })
-    Promise.all([loadLMP(), currentRole()]).then(([lmp, role]) => {
-      if (!gone) setPregnancy({ lmp, isPartnerView: role === 'partner' })
+    const showPregnancy = () => Promise.all([loadLMP(), currentRole()]).then(([lmp, role]) => {
+      if (!gone) setPregnancy(now => (now?.lmp.getTime() === lmp.getTime() && now.isPartnerView === (role === 'partner') ? now : { lmp, isPartnerView: role === 'partner' }))
     })
+    showPregnancy()
     const show = (loaded: CareItemWithCustom[]) => {
       // Empty means the request failed; keep what's on screen.
       if (!gone) setItems(now => (loaded.length || !now ? loaded : now))
     }
     loadCareItems().then(show)
-    const unsubscribe = subscribeToTable('care_items', () => { refreshCareItems().then(show) })
-    return () => { gone = true; unsubscribe() }
+    const unsubscribe = [
+      subscribeToTable('care_items', () => { refreshCareItems().then(show) }),
+      subscribeToTable('pregnancies', () => { refreshPregnancy().then(showPregnancy) }),
+    ]
+    return () => { gone = true; unsubscribe.forEach(stop => stop()) }
   }, []))
 
-  useEffect(() => { if (pregnancy && items) updateWidget(pregnancy.lmp, items) }, [pregnancy, items])
+  useEffect(() => { if (pregnancy && items && updates) updateWidget(pregnancy.lmp, items, updates) }, [pregnancy, items, updates])
 
   return {
     lmp: pregnancy?.lmp ?? today(),
     isPartnerView: pregnancy?.isPartnerView ?? false,
     items: items ?? NO_ITEMS,
-    hasPregnancy: pregnancy !== null,
+    updates,
+    hasPregnancy: pregnancy !== null && updates !== null,
     hasItems: items !== null,
   }
 }

@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { Text } from '../components/Text'
 import { BumpGrowth } from '../components/illustrations'
 import { colors, spacing, radius, fonts } from '../lib/theme'
+import { useUpdates } from '../lib/updates'
 import { goBack } from '../lib/navigation'
 import { showAlert } from '../lib/alert'
 import { currentRole, loadLMP } from '../lib/carePlan'
@@ -37,6 +38,7 @@ export default function BumpPhotosScreen() {
   const [playing, setPlaying] = useState(false)
   const [busy, setBusy] = useState(false)
   const [fade, setFade] = useState(true)
+  const updates = useUpdates()
   const strip = useRef<ScrollView>(null)
 
   useFocusEffect(useCallback(() => {
@@ -222,7 +224,7 @@ export default function BumpPhotosScreen() {
         <Text style={styles.note}>{t('privacy')}</Text>
       </ScrollView>
 
-      <View style={styles.footer}>
+      {updates === 'on' && <View style={styles.footer}>
         <TouchableOpacity style={styles.importBtn} onPress={importPhotos} disabled={busy} activeOpacity={0.8} accessibilityRole="button">
           <Text style={styles.importText}>{t('import')}</Text>
         </TouchableOpacity>
@@ -230,7 +232,7 @@ export default function BumpPhotosScreen() {
           <Ionicons name="camera-outline" size={19} color="#fff" />
           <Text style={styles.takeText}>{t('take', { week: thisWeek })}</Text>
         </TouchableOpacity>
-      </View>
+      </View>}
     </SafeAreaView>
   )
 }

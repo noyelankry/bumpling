@@ -29,6 +29,23 @@ export function BabyMark({ size = 36 }: { size?: number }) {
   )
 }
 
+/** The line from the app icon. */
+export function BumplingLine({ size = 84 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="150 130 760 800">
+      <Path
+        d="M668 878C676 812 652 772 590 768L330 768A146 146 0 0 1 206 520A140 140 0 0 1 330 304A150 150 0 0 1 590 224A146 146 0 0 1 806 366C900 440 880 640 740 640L560 640C470 640 404 612 380 560"
+        stroke={colors.primary}
+        strokeWidth={58}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+      <Circle cx={520} cy={470} r={90} fill={colors.primary} />
+    </Svg>
+  )
+}
+
 export function FetusIllustration({ size = 200 }: { size?: number }) {
   return (
     <Svg width={size} height={size * 1.15} viewBox="0 0 200 230">

@@ -14,6 +14,7 @@ import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, removeItem, markDone, unmar
 import { addAppointmentToCalendar } from '../../lib/calendar'
 import { shareAppointmentWithPartner } from '../../lib/shareAppointment'
 import { type Partner, loadPartner } from '../../lib/partner'
+import { useUpdates } from '../../lib/updates'
 import { goBack } from '../../lib/navigation'
 import { subscribeToTable } from '../../lib/supabase'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
@@ -107,13 +108,14 @@ export default function AppointmentDetailScreen() {
   // trimester" just because of when its date happens to fall. Skipped
   // entirely when the title already leads with it (e.g. "Second trimester
   // biochemical screening"), so the eyebrow never just repeats the headline.
-  const rawTrimesterLabel = item && !item.custom
+  const updatesOn = useUpdates() === 'on'
+  const rawTrimesterLabel = item && !item.custom && updatesOn
     ? (item.windowStartWeek < 14 ? t('trimester1') : item.windowStartWeek < 28 ? t('trimester2') : t('trimester3'))
     : undefined
   const trimesterLabel = rawTrimesterLabel && !title.toLowerCase().startsWith(rawTrimesterLabel.toLowerCase())
     ? rawTrimesterLabel
     : undefined
-  const testPurpose = item && !item.custom ? getTestPurpose(item.id, language) : undefined
+  const testPurpose = item && !item.custom && updatesOn ? getTestPurpose(item.id, language) : undefined
 
   if (!loaded) {
     return (
