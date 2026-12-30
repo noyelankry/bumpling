@@ -185,4 +185,4 @@ Today and Plan open at once from the last copy seen on the phone.
 
 - `README.md` screenshots come from the October preview and predate the current design.
 - `BACKEND.md` sections 0–12 are the original migration plan; `supabase/migrations/` is the truth for the schema.
-- `SPECS.md` and the two `bonap` / `food_logs` migrations describe an unrelated nutrition app from an earlier life of this repo. The unused `protein`, `carbs`, `fat` and `fiber` colours in `lib/theme.ts` are from it too. Ignore them.
+- The two `bonap` / `food_logs` migrations describe an unrelated nutrition app from an earlier life of this repo. The unused `protein`, `carbs`, `fat` and `fiber` colours in `lib/theme.ts` are from it too. Ignore them.
