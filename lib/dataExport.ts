@@ -1,7 +1,6 @@
 // Assembles everything in the user-owned Supabase tables into one JSON file
 // and hands it to the share sheet — covers GDPR data portability / access
-// requests without any server-side export endpoint (RLS already scopes every
-// query below to the signed-in user).
+// requests without any server-side export endpoint.
 import { Platform } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
 import * as Sharing from 'expo-sharing'
@@ -9,18 +8,19 @@ import { supabase } from './supabase'
 import { currentUserId } from './session'
 import { loadContractions, loadContractionPlan } from './contractions'
 
-const TABLES = [
-  'profiles',
-  'pregnancies',
-  'care_items',
-  'brain_dump_entries',
-  'craving_events',
-  'birth_preferences',
-  'partner_contacts',
-  'mom_contacts',
-  'consent_logs',
-  'push_tokens',
-] as const
+// RLS also lets a partner read her rows, so each table names the column that says whose they are.
+const OWNER_COLUMN = {
+  profiles: 'id',
+  pregnancies: 'user_id',
+  care_items: 'user_id',
+  brain_dump_entries: 'user_id',
+  craving_events: null, // RLS shows these only to the notes' owner.
+  birth_preferences: 'user_id',
+  partner_contacts: 'user_id',
+  mom_contacts: 'user_id',
+  consent_logs: 'user_id',
+  push_tokens: 'user_id',
+} as const
 
 export type ExportResult = { ok: boolean; message?: string }
 
@@ -30,14 +30,15 @@ export async function exportMyData(): Promise<ExportResult> {
     if (!userId) return { ok: false, message: 'not-signed-in' }
 
     const results = await Promise.all(
-      TABLES.map(table => table === 'profiles'
-        ? supabase.from(table).select('*').eq('id', userId)
-        : supabase.from(table).select('*'))
+      Object.entries(OWNER_COLUMN).map(([table, column]) => {
+        const rows = supabase.from(table).select('*')
+        return column ? rows.eq(column, userId) : rows
+      })
     )
     // A missing table must not look like an empty one.
     if (results.some(r => r.error)) return { ok: false, message: 'export-failed' }
     const payload: Record<string, unknown> = { exportedAt: new Date().toISOString(), userId }
-    TABLES.forEach((table, i) => { payload[table] = results[i].data ?? [] })
+    Object.keys(OWNER_COLUMN).forEach((table, i) => { payload[table] = results[i].data ?? [] })
     const { data: previous, error } = await supabase.rpc('export_previous_pregnancies')
     if (error) return { ok: false, message: 'export-failed' }
     payload.previous_pregnancies = {
