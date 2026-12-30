@@ -83,13 +83,17 @@ export function computeCareItems<T extends CareItem>(items: T[], lmp: Date, toda
   })
 }
 
-/** What's next: a booked appointment by its date, anything else by its booking deadline. Appointments from past days are over. */
-export function nextUp<T extends ComputedCareItem>(items: T[], today: Date): T | undefined {
-  const dayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()
+/** What's still ahead: a booked appointment by its date, anything else by its booking deadline. Appointments from past days are over. */
+export function inOrder<T extends ComputedCareItem>(items: T[]): T[] {
   const when = (i: T) => (i.status === 'scheduled' && i.scheduledAt ? i.scheduledAt : i.bookBy).getTime()
   return items
-    .filter(i => i.status === 'actionable' || i.status === 'future' || (i.status === 'scheduled' && when(i) >= dayStart))
-    .sort((a, b) => when(a) - when(b))[0]
+    .filter(i => i.status === 'actionable' || i.status === 'future' || i.status === 'scheduled')
+    .sort((a, b) => when(a) - when(b))
+}
+
+export function nextUp<T extends ComputedCareItem>(items: T[], today: Date): T | undefined {
+  const dayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+  return inOrder(items).find(i => i.status !== 'scheduled' || !i.scheduledAt || i.scheduledAt >= dayStart)
 }
 
 export function formatDate(date: Date): string {

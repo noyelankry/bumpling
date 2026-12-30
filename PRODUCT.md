@@ -69,9 +69,11 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header.
 
 ### Plan and appointments
 
-- The full care-item list by trimester, with booking deadlines and status. People can add their own items.
+- A bar with the three trimesters, the week, the due date and the time left.
+- "What needs your attention" has up to two tests to book now. "Everything else can wait" shows only when there are no others.
+- "What's ahead" is a path: how many are done, where she is, everything booked or due for booking, and later ones up to three. "View all" opens the full list. People can add their own items.
 - Dates and times use native pickers. The time is optional; an untimed appointment goes to the phone's calendar as an all-day event.
-- A booked appointment moves to Past once its day is over, and can be marked done. "Next up" is the same on Today and Plan.
+- A booked appointment moves to Past once its day is over, and can be marked done. The first one on the Plan path is also "Next up" on Today.
 - An appointment has visit notes and can be shared through the share sheet or a saved email.
 - "Catch-up review" collects items whose window closed with no action, to mark done or skip in one pass.
 

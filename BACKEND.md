@@ -403,7 +403,7 @@ An owner can let her linked partner follow the contraction timer live.
 - **Note photo backup** (migration `note_photo_backup`, deployed 2026-12-30): opt-in through `profiles.back_up_note_photos`. Files go to the private `note-photos` bucket under `<user id>/`, with the same names as on the phone, and `syncNotePhotos()` matches the two sides when Brain dump or Profile opens. A partner reads a file only while its note is shared, through short-lived signed links. Database cascades don't touch stored files, so account deletion empties the backup first.
 - **Health tab removed**, and later the weight and blood pressure log with it. Migration `drop_health_logs` removes the `health_logs` table, and stops if it holds any row. Earlier sections describe it as it was.
 - **Tab bar**: `components/TabBar.tsx` replaces `RadialTabBar`; owner and partner have the same tabs (four since Cravings got its own).
-- **"Next up"**: `nextUp()` in `lib/pregnancy.ts` is shared by Today and Plan. It includes booked appointments by their date and drops ones from past days.
+- **"Next up"**: `nextUp()` in `lib/pregnancy.ts` is the first of `inOrder()`, which orders the path on Plan. It includes booked appointments by their date and drops ones from past days.
 - **Not built**: exporting a time-lapse video, and photos in "Download my data".
 
 ## 20. Craving history (built, migration deployed 2026-12-30)
