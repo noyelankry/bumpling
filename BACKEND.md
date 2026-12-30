@@ -1,5 +1,7 @@
 # Backend Migration — Technical Guide
 
+> **Status, 2026-12-30:** the move to Supabase is done, and every migration in `supabase/migrations/` is live. Sections 0–12 are the original plan, kept for its reasoning. Sections 12a and up describe what was built since. For the current schema, read the migrations.
+
 For whoever (human or agent) implements the Supabase migration described in the product-level backend plan. This document is the executable version of that plan: real table definitions, real file-by-file porting instructions, grounded in the actual shapes currently in `lib/*.ts` and `app/(tabs)/health.tsx` — not a generic schema.
 
 ## 0. Decided inputs — don't re-litigate these
@@ -374,7 +376,7 @@ Profile's "Invite to app" button stayed visible forever, even after the partner 
 
 When the owner adds a craving, the accepted partner gets a push notification.
 
-- **Flow**: `addEntry()` invokes the `notify-craving` Edge Function with the new entry's id, without waiting on it. The function verifies the caller, claims the entry through `partner_notified_at` (so it is announced at most once), finds the accepted partner's tokens, and sends through Expo's push service.
+- **Flow**: `notifyPartner()` in `lib/cravings.ts` invokes the `notify-craving` Edge Function with the new entry's id. The screen doesn't wait for it, but remembers on the phone whether anything was sent, so the owner only reads "We sent … a notification" when it is true. The function verifies the caller, claims the entry through `partner_notified_at` (so it is announced at most once), finds the accepted partner's tokens, and sends through Expo's push service.
 - **Privacy**: the notification names the owner but never includes the craving text, since it shows on a lock screen and passes through Expo and Apple.
 - **Tokens**: `push_tokens` has one row per device. Writes only go through `register_push_token()`, which moves a token to whoever signed in last. Sign-out deletes the row; account deletion cascades.
 - **Permission**: only requested when a partner taps the card on their Brain Dump tab. `lib/pushNotifications.web.ts` stubs everything out on web.
@@ -399,6 +401,6 @@ An owner can let her linked partner follow the contraction timer live.
 - **Note photos** (`lib/notePhotos.ts`): the same approach for Brain dump, one file per note, named by the note's id. Deleting the note, clearing Brain dump or deleting the account removes them; signing out keeps them. Native only.
 - **Note photo backup** (migration `note_photo_backup`, deployed 2026-12-30): opt-in through `profiles.back_up_note_photos`. Files go to the private `note-photos` bucket under `<user id>/`, with the same names as on the phone, and `syncNotePhotos()` matches the two sides when Brain dump or Profile opens. A partner reads a file only while its note is shared, through short-lived signed links. Database cascades don't touch stored files, so account deletion empties the backup first.
 - **Health tab removed**: `app/vitals.tsx` (from Profile) reads and writes only `weight` and `blood_pressure` in `health_logs`, so older mood and symptom check-ins stay in the table and in the data export.
-- **Tab bar**: `components/TabBar.tsx` replaces `RadialTabBar`; owner and partner now have the same three tabs.
+- **Tab bar**: `components/TabBar.tsx` replaces `RadialTabBar`; owner and partner have the same tabs (four since Cravings got its own).
 - **"Next up"**: `nextUp()` in `lib/pregnancy.ts` is shared by Today and Plan. It includes booked appointments by their date and drops ones from past days.
 - **Not built**: exporting a time-lapse video, and photos in "Download my data".

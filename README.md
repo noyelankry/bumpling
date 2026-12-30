@@ -1,14 +1,14 @@
 # Bumpling
 
-A calm, all-in-one pregnancy companion: a personal, deadline-aware care plan (tests, scans, appointments — mapped to your own trimester, not a generic timeline), plus day-to-day mood/symptom logging, free-form "brain dump" notes, and a guided flow for a shareable birth plan.
+A calm, all-in-one pregnancy companion: a personal, deadline-aware care plan (tests, scans, appointments — mapped to your own trimester, not a generic timeline), plus reminders, free-form "brain dump" notes, cravings your partner can act on, baby's estimated size, a contraction timer, and a guided flow for a shareable birth plan.
 
 **[Try the live web preview →](https://noyelankry.github.io/bumpling/)**
 
-No backend is wired up on the preview build — a banner marks it as such, and a "skip sign-in" button lets you explore the full app without an account. Nothing you enter there is saved anywhere.
+No backend is wired up on the preview build — a banner marks it as such, and a "skip sign-in" button lets you explore the full app without an account. Nothing you enter there is saved anywhere. The preview is from October 2026 and doesn't show the newer features.
 
 ## A visual tour
 
-Every screenshot below is a real screen from the app (captured from the live preview above), not a mockup.
+Every screenshot below is a real screen, captured from the October preview above. The design has changed since, and the Health tab has been retired.
 
 ### Onboarding & account
 
@@ -53,16 +53,16 @@ Every screenshot below is a real screen from the app (captured from the live pre
 <td><b>Today</b> — current week, this week's development fact, and what needs attention next.</td>
 <td><b>Plan</b> — the full trimester-by-trimester care-item list, with booking deadlines.</td>
 <td><b>Brain dump</b> — a free-form note space, filterable by "for doctor" vs. personal.</td>
-<td><b>Health</b> — a daily mood/symptom/vitals check-in with a running history.</td>
+<td><b>Health</b> — retired. Weight and blood pressure moved to Profile, and Cravings is now the fourth tab.</td>
 </tr>
 </table>
 
-Beyond these four tabs, the app also covers: appointment detail + visit notes + partner share-out, a "Prepare for birth" guided flow that produces a shareable PDF birth plan, a Profile screen (partner contact, language switch between English/Hebrew with full RTL, change password, delete account, data export), and legal pages. See [PRODUCT.md](PRODUCT.md) for the full product spec.
+The app also covers: a connected partner account, appointment detail + visit notes, reminders, bump photos, an iPhone widget, a "Prepare for birth" guided flow that produces a shareable PDF birth plan, a Profile screen (partner contact, language switch between English/Hebrew with full RTL, change password, delete account, data export), and legal pages. See [PRODUCT.md](PRODUCT.md) for the full product spec.
 
 ## Tech stack
 
-- [Expo](https://expo.dev) + [expo-router](https://docs.expo.dev/router/introduction/) (React Native, targeting iOS — see [PRODUCT.md](PRODUCT.md))
-- [Supabase](https://supabase.com) for auth (data layer is mid-migration from on-device storage — see [BACKEND.md](BACKEND.md))
+- [Expo](https://expo.dev) + [expo-router](https://docs.expo.dev/router/introduction/) (React Native, for iPhone and Android — see [PRODUCT.md](PRODUCT.md))
+- [Supabase](https://supabase.com) for accounts, data, live updates and private photo storage (see [BACKEND.md](BACKEND.md))
 - [react-i18next](https://react.i18next.com) for English/Hebrew localization with RTL layout
 
 ## Setup & run locally
@@ -117,4 +117,13 @@ The first build asks to create a signing key: say yes, and let Expo keep it, bec
 
 Push notifications on Android also need a Firebase project connected to Expo ([guide](https://docs.expo.dev/push-notifications/fcm-credentials/)). Everything else works without it.
 
-The Supabase schema this app expects is not yet live anywhere — see [BACKEND.md](BACKEND.md) for the full migration plan from the current on-device storage.
+## Database
+
+The schema is in [`supabase/migrations/`](supabase/migrations/). Preview what would change on the linked project, then apply it:
+
+```bash
+supabase db push --dry-run
+supabase db push
+```
+
+Apply a migration before installing an app version that needs it.
