@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { formatTimeLabel, formatDate, formatDateRange, formatWeekday, type CareStatus } from '../../lib/pregnancy'
+import { tryChange } from '../../lib/saving'
 import { showAlert } from '../../lib/alert'
 import { useToday } from '../../lib/today'
 import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, removeItem, markDone, unmarkDone, markSkipped, unmarkSkipped, saveVisitNotes, computeCareItems, getItemTitle, currentRole, currentPregnancyId, refreshCareItems, type CareItemWithCustom } from '../../lib/carePlan'
@@ -136,11 +137,15 @@ export default function AppointmentDetailScreen() {
     )
   }
 
+  async function change(next: Promise<CareItemWithCustom[]>): Promise<boolean> {
+    const changed = await tryChange(next)
+    if (changed) setItems(changed)
+    return changed !== null
+  }
+
   async function handleRemove() {
     const doRemove = async () => {
-      const next = await removeItem(items, item!.id)
-      setItems(next)
-      back()
+      if (await change(removeItem(items, item!.id))) back()
     }
     if (Platform.OS === 'web') {
       if (window.confirm(t('removeConfirmTitle'))) doRemove()
@@ -153,23 +158,19 @@ export default function AppointmentDetailScreen() {
   }
 
   async function handleMarkDone() {
-    const next = await markDone(items, item!.id)
-    setItems(next)
+    await change(markDone(items, item!.id))
   }
 
   async function handleUnmarkDone() {
-    const next = await unmarkDone(items, item!.id)
-    setItems(next)
+    await change(unmarkDone(items, item!.id))
   }
 
   async function handleSkip() {
-    const next = await markSkipped(items, item!.id)
-    setItems(next)
+    await change(markSkipped(items, item!.id))
   }
 
   async function handleUnmarkSkip() {
-    const next = await unmarkSkipped(items, item!.id)
-    setItems(next)
+    await change(unmarkSkipped(items, item!.id))
   }
 
   async function handleAddToCalendar() {
@@ -185,10 +186,9 @@ export default function AppointmentDetailScreen() {
 
   async function handleSaveNotes() {
     setSavingNotes(true)
-    const next = await saveVisitNotes(items, item!.id, notesDraft)
-    setItems(next)
+    const saved = await change(saveVisitNotes(items, item!.id, notesDraft))
     setSavingNotes(false)
-    setNotesEditing(false)
+    if (saved) setNotesEditing(false)
   }
 
   function cancelNotesEdit() {

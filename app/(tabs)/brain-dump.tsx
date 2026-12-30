@@ -24,6 +24,7 @@ import { useNotePhotoPicker } from '../../lib/useNotePhotoPicker'
 import { currentRole, lastSeenRole } from '../../lib/carePlan'
 import { lastSeenSharedNotes, loadSharedNotes, type SharedNote } from '../../lib/partnerView'
 import { subscribeToTable } from '../../lib/supabase'
+import { tryChange } from '../../lib/saving'
 import { showAlert } from '../../lib/alert'
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name']
@@ -131,8 +132,13 @@ export default function BrainDumpScreen() {
     setSaving(false)
   }
 
+  async function change(next: Promise<Entry[]>) {
+    const changed = await tryChange(next)
+    if (changed) setEntries(changed)
+  }
+
   function confirmDelete(id: string) {
-    const doDelete = async () => setEntries(await removeEntry(entries, id))
+    const doDelete = () => change(removeEntry(entries, id))
     if (Platform.OS === 'web') {
       if (window.confirm(t('deleteEntryTitle'))) doDelete()
       return
@@ -167,13 +173,13 @@ export default function BrainDumpScreen() {
     {
       icon: item.done ? 'refresh' : 'checkmark',
       label: t(item.done ? 'notDone' : 'done'),
-      onPress: async () => { setOpenId(null); setEntries(await toggleDone(entries, item.id)) },
+      onPress: () => { setOpenId(null); change(toggleDone(entries, item.id)) },
     },
     { icon: 'create-outline', label: t('edit'), onPress: () => edit(item.id) },
     {
       icon: item.sharedWithPartner ? 'people' : 'people-outline',
       label: t(item.sharedWithPartner ? 'unshareEntry' : 'shareEntry'),
-      onPress: async () => { setOpenId(null); setEntries(await toggleSharedWithPartner(entries, item.id)) },
+      onPress: () => { setOpenId(null); change(toggleSharedWithPartner(entries, item.id)) },
     },
     { icon: 'trash-outline', label: t('delete'), onPress: () => confirmDelete(item.id), color: colors.urgent },
   ]

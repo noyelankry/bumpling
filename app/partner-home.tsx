@@ -9,8 +9,8 @@ import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { colors, spacing, radius, fonts } from '../lib/theme'
-import { supabase } from '../lib/supabase'
-import { unregisterPushToken } from '../lib/pushNotifications'
+import { tryChange } from '../lib/saving'
+import { logOut } from '../lib/logOut'
 import { DEV_BYPASS_KEY } from '../lib/devBypass'
 import { BabyMark } from '../components/illustrations'
 
@@ -19,8 +19,7 @@ export default function PartnerHomeScreen() {
 
   function signOut() {
     const doSignOut = async () => {
-      await unregisterPushToken()
-      await supabase.auth.signOut()
+      if (!await tryChange(logOut().then(() => true))) return
       await AsyncStorage.removeItem(DEV_BYPASS_KEY)
     }
     if (Platform.OS === 'web') {

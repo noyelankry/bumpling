@@ -13,6 +13,7 @@ import { formatDate } from '../lib/pregnancy'
 import { useToday } from '../lib/today'
 import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, computeCareItems, getItemTitle, type CareItemWithCustom } from '../lib/carePlan'
 import { type Entry, type EntryKind, loadEntries, updateEntry, removeEntry, SUGGESTED_TAGS } from '../lib/brainDump'
+import { tryChange } from '../lib/saving'
 import { showAlert } from '../lib/alert'
 import { type PhotoSource } from '../lib/bumpPhotos'
 import { loadNotePhotos, notePhotosSupported, setNotePhoto } from '../lib/notePhotos'
@@ -110,7 +111,7 @@ export default function EditBrainDumpScreen() {
     const trimmed = text.trim()
     if (!trimmed || saving || !id) return
     setSaving(true)
-    await updateEntry(entries, id, {
+    const saved = await tryChange(updateEntry(entries, id, {
       text: trimmed,
       kind,
       details,
@@ -118,7 +119,8 @@ export default function EditBrainDumpScreen() {
       linkedAppointmentId: appointmentId,
       linkedAppointmentTitle: appointmentTitle,
       sharedWithPartner,
-    })
+    }))
+    if (!saved) return setSaving(false)
     try {
       if (newPhoto !== undefined) await setNotePhoto(id, newPhoto)
     } catch {
@@ -131,7 +133,7 @@ export default function EditBrainDumpScreen() {
   function confirmDelete() {
     if (!id) return
     const deleteTitle = t(isCraving ? 'deleteCravingTitle' : 'deleteEntryTitle')
-    const doDelete = async () => { await removeEntry(entries, id); back() }
+    const doDelete = async () => { if (await tryChange(removeEntry(entries, id))) back() }
     if (Platform.OS === 'web') {
       if (window.confirm(deleteTitle)) doDelete()
       return

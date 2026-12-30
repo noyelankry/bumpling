@@ -9,6 +9,7 @@ import { colors, spacing, radius, fonts } from '../lib/theme'
 import { formatDateRange } from '../lib/pregnancy'
 import { useToday } from '../lib/today'
 import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, computeCareItems, markManyDone, markManySkipped, getItemTitle, currentRole, type CareItemWithCustom } from '../lib/carePlan'
+import { tryChange } from '../lib/saving'
 import { goBack } from '../lib/navigation'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 
@@ -56,14 +57,17 @@ export default function CatchUpReviewScreen() {
   // linger — the whole point is to clear the backlog, not relocate it.
   async function handleSave() {
     setSaving(true)
-    const current = await loadCareItems()
     const doneIds = Array.from(selected)
     const skipIds = missed.filter(i => !selected.has(i.id)).map(i => i.id)
-    let next = current
-    if (doneIds.length > 0) next = await markManyDone(next, doneIds)
-    if (skipIds.length > 0) next = await markManySkipped(next, skipIds)
-    setItems(next)
+    const next = await tryChange((async () => {
+      let current = await loadCareItems()
+      if (doneIds.length > 0) current = await markManyDone(current, doneIds)
+      if (skipIds.length > 0) current = await markManySkipped(current, skipIds)
+      return current
+    })())
     setSaving(false)
+    if (!next) return
+    setItems(next)
     back()
   }
 

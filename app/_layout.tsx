@@ -12,6 +12,7 @@ import { DEV_BYPASS_KEY, allowDevBypass } from '../lib/devBypass'
 import { hasLMP, hasCompletedCatchUp, hasCompletedBooked, clearCarePlanData } from '../lib/carePlan'
 import { clearBrainDumpData } from '../lib/brainDump'
 import { clearCravingPartner } from '../lib/cravings'
+import { retryConsent } from '../lib/consent'
 import { isPartner, PARTNER_REDEEM_FLAG } from '../lib/partnerInvite'
 import { isResettingPassword } from '../lib/passwordReset'
 import { fonts, colors, spacing } from '../lib/theme'
@@ -69,7 +70,7 @@ export default function RootLayout() {
   useEffect(() => {
     currentUserId().then(id => {
       setUserId(id)
-      if (id) verifySession()
+      if (id) { verifySession(); retryConsent(id) }
     })
 
     const { data: listener } = supabase.auth.onAuthStateChange(event => {

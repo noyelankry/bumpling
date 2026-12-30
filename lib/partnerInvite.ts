@@ -2,6 +2,7 @@
 // hosted domain/universal-link infrastructure exists for this app), the
 // partner types it in during signup/sign-in to get linked via
 // pregnancy_members. See BACKEND.md for the full design.
+import { confirmed, requireAccount } from './saving'
 import { supabase } from './supabase'
 import { currentPregnancyId, currentRole } from './carePlan'
 import { currentUserId } from './session'
@@ -71,8 +72,8 @@ export async function hasAcceptedPartner(): Promise<boolean> {
  */
 export async function removePartnerAccess(): Promise<void> {
   const pregnancyId = await currentPregnancyId()
-  if (!pregnancyId) return
+  if (!pregnancyId) return requireAccount()
   await setShare(null)
-  await supabase.from('pregnancy_members').delete().eq('pregnancy_id', pregnancyId).eq('role', 'partner')
-  await supabase.from('pregnancy_invites').delete().eq('pregnancy_id', pregnancyId).is('redeemed_at', null)
+  await confirmed(supabase.from('pregnancy_invites').delete().eq('pregnancy_id', pregnancyId).is('redeemed_at', null))
+  await confirmed(supabase.from('pregnancy_members').delete().eq('pregnancy_id', pregnancyId).eq('role', 'partner'))
 }

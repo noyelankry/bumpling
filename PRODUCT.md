@@ -171,6 +171,8 @@ Changing the partner's email removes their access after a confirmation. The data
 
 Today and Plan open at once from the last copy seen on the phone. Brain dump and Cravings open with what Today already loaded, which is held only while the app is open.
 
+A change that the server refuses, or that never reaches it, says so and leaves the screen as it was. That includes logging out, which needs a connection so the phone stops getting notifications.
+
 ## Brand Commitments
 
 - **Name**: Bumpling (`com.bumpling.app`; test builds on iPhone use `com.bumpling.companion.dev`).

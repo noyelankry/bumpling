@@ -15,6 +15,7 @@ import { type ComposerIconName, type CravingStatus, COMPOSER_ICONS, cravingIcon,
 import { currentRole, lastSeenRole } from '../../lib/carePlan'
 import { subscribeToTable } from '../../lib/supabase'
 import { updateWidgetCravings } from '../../lib/widget'
+import { tryChange } from '../../lib/saving'
 import { showAlert } from '../../lib/alert'
 import { enablePush, getPushStatus, type PushStatus } from '../../lib/pushNotifications'
 
@@ -105,8 +106,13 @@ export default function CravingsScreen() {
     ])
   }
 
+  async function change(next: Promise<Entry[]>) {
+    const changed = await tryChange(next)
+    if (changed) setEntries(changed)
+  }
+
   function confirmDelete(id: string) {
-    const doDelete = async () => setEntries(await removeEntry(entries, id))
+    const doDelete = () => change(removeEntry(entries, id))
     if (Platform.OS === 'web') {
       if (window.confirm(t('deleteTitle'))) doDelete()
       return

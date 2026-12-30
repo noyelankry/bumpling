@@ -10,7 +10,7 @@ import { supabase } from '../lib/supabase'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { DEV_BYPASS_KEY, allowDevBypass } from '../lib/devBypass'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
-import { TERMS_VERSION, PRIVACY_VERSION, HEALTH_CONSENT_VERSION } from '../lib/legal'
+import { recordConsent } from '../lib/consent'
 import { redeemInvite, PARTNER_REDEEM_FLAG } from '../lib/partnerInvite'
 import { showAlert } from '../lib/alert'
 import { BabyMark } from './illustrations'
@@ -60,20 +60,6 @@ export default function Auth() {
     return () => clearTimeout(handle)
   }, [username, mode])
 
-  // RLS requires a real session to write here, so a signup that doesn't
-  // return one immediately (email confirmation pending) can't record consent
-  // yet — this runs again on the first successful sign-in to backfill it.
-  async function writeConsentIfMissing(userId: string) {
-    const { data: existing } = await supabase.from('consent_logs').select('id').eq('user_id', userId).limit(1)
-    if (existing && existing.length > 0) return
-    await supabase.from('consent_logs').insert([
-      { user_id: userId, document: 'terms', version: TERMS_VERSION },
-      { user_id: userId, document: 'privacy', version: PRIVACY_VERSION },
-      { user_id: userId, document: 'health_data', version: HEALTH_CONSENT_VERSION },
-      { user_id: userId, document: 'age_attestation', version: TERMS_VERSION },
-    ])
-  }
-
   const PENDING_INVITE_KEY = 'bumpling_pending_invite_code'
 
   // Handles both a code typed this submit and one stashed earlier (see the
@@ -118,7 +104,7 @@ export default function Auth() {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password })
         if (error) { showAlert(error.message); setLoading(false); return }
         await AsyncStorage.removeItem(DEV_BYPASS_KEY)
-        if (data.user) await writeConsentIfMissing(data.user.id)
+        if (data.user) await recordConsent(data.user.id)
         const joined = await redeemCodeIfPresent()
         setLoading(false)
         if (joined) goToPartnerHome()
@@ -132,7 +118,7 @@ export default function Auth() {
       }
       if (data.user && data.session) {
         await AsyncStorage.removeItem(DEV_BYPASS_KEY)
-        await writeConsentIfMissing(data.user.id)
+        await recordConsent(data.user.id)
         const joined = await redeemCodeIfPresent()
         setLoading(false)
         if (joined) goToPartnerHome()
@@ -196,7 +182,7 @@ export default function Auth() {
               onBack={() => setForgot(false)}
               onDone={async user => {
                 await AsyncStorage.removeItem(DEV_BYPASS_KEY)
-                await writeConsentIfMissing(user.id)
+                await recordConsent(user.id)
                 if (await redeemCodeIfPresent()) goToPartnerHome()
                 else router.replace('/(tabs)')
               }}

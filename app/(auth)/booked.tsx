@@ -10,6 +10,7 @@ import { BabyMark, FetusIllustration } from '../../components/illustrations'
 import { formatTimeLabel, formatDateRange, formatWeekday, computeCareItems } from '../../lib/pregnancy'
 import { useToday } from '../../lib/today'
 import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, markBookedDone, getItemTitle, type CareItemWithCustom } from '../../lib/carePlan'
+import { tryChange } from '../../lib/saving'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
 
@@ -41,8 +42,7 @@ export default function BookedScreen() {
   const bookedCount = remaining.filter(i => i.scheduledAt).length
 
   async function continueOn() {
-    await markBookedDone()
-    router.replace('/(tabs)')
+    if (await tryChange(markBookedDone().then(() => true))) router.replace('/(tabs)')
   }
 
   return (

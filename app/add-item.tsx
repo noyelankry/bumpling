@@ -12,6 +12,7 @@ import { formatDateRange } from '../lib/pregnancy'
 import { loadCareItems, loadLMP, scheduleItem, addCustomItem, currentRole } from '../lib/carePlan'
 import { addAppointmentToCalendar } from '../lib/calendar'
 import { goBack } from '../lib/navigation'
+import { tryChange } from '../lib/saving'
 import { showAlert } from '../lib/alert'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
@@ -53,12 +54,10 @@ export default function AddItemScreen() {
     setSaving(true)
     const current = await loadCareItems()
     const details = { title: title.trim(), date, timeLabel: time.trim() || undefined, location: location.trim() || undefined, prepNote: prepNote.trim() || undefined }
-    if (isEditing && params.id) {
-      await scheduleItem(current, params.id, details)
-    } else {
-      const lmp = await loadLMP()
-      await addCustomItem(current, lmp, details)
-    }
+    const saved = await tryChange(isEditing && params.id
+      ? scheduleItem(current, params.id, details)
+      : loadLMP().then(lmp => addCustomItem(current, lmp, details)))
+    if (!saved) return setSaving(false)
 
     if (addToCalendar) {
       const result = await addAppointmentToCalendar({

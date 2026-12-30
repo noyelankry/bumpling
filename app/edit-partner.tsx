@@ -10,6 +10,7 @@ import { type Partner, loadPartner, savePartner } from '../lib/partner'
 import { hasAcceptedPartner, removePartnerAccess } from '../lib/partnerInvite'
 import { isValidEmail } from '../lib/validation'
 import { goBack } from '../lib/navigation'
+import { tryChange } from '../lib/saving'
 import { showAlert } from '../lib/alert'
 import { useUnsavedGuard } from '../lib/useUnsavedGuard'
 
@@ -39,7 +40,8 @@ export default function EditPartnerScreen() {
     setSaving(true)
     // A new email means a different person, so the old one loses access.
     if (connected && emailChanged) {
-      await removePartnerAccess()
+      const removed = await tryChange(removePartnerAccess().then(() => true))
+      if (!removed) return setSaving(false)
       setConnected(false)
     }
     const ok = await savePartner(form)

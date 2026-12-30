@@ -8,6 +8,8 @@ import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { goBack } from '../lib/navigation'
 import { orWhenOffline } from '../lib/session'
+import { showAlert } from '../lib/alert'
+import { tryChange } from '../lib/saving'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
 import {
@@ -39,6 +41,7 @@ export default function BirthPreferencesScreen() {
   const [formOpen, setFormOpen] = useState(false)
   const [draft, setDraft] = useState(EMPTY_DRAFT)
   const closing = useRef(false)
+  const warned = useRef(false)
 
   useEffect(() => {
     loadBirthPrefs().then(loadedPrefs => {
@@ -76,12 +79,11 @@ export default function BirthPreferencesScreen() {
   }
 
   async function next() {
-    let current = prefs
-    if (isContacts) {
-      current = await saveSupportContacts(prefs, contacts)
-    } else if (pending) {
-      current = await saveBirthPrefAnswer(prefs, topic.id, pending)
-    }
+    const current = await tryChange(
+      isContacts ? saveSupportContacts(prefs, contacts)
+      : pending ? saveBirthPrefAnswer(prefs, topic.id, pending)
+      : Promise.resolve(prefs))
+    if (!current) return
     setPrefs(current)
     if (isLast) router.replace('/birth-preferences-summary')
     else goToStep(step + 1, current)
@@ -94,7 +96,12 @@ export default function BirthPreferencesScreen() {
     const saving = isContacts
       ? saveSupportContacts(prefs, contactsWithDraft())
       : pending ? saveBirthPrefAnswer(prefs, topic.id, pending) : null
-    if (saving) await orWhenOffline<unknown>(saving, null, 2000).catch(() => {})
+    const saved = !saving || await orWhenOffline<unknown>(saving, null, 2000).catch(() => null)
+    if (!saved && !warned.current) {
+      warned.current = true
+      closing.current = false
+      return showAlert(tCommon('changeFailedTitle'), t('closeUnsaved'))
+    }
     goBack(router, '/prepare-for-birth')
   }
 

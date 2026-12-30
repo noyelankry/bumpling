@@ -1,5 +1,6 @@
 // Shared brain-dump storage: free-form notes, doctor questions and cravings,
 // optionally enriched with details/tags/an appointment link.
+import { confirmed } from './saving'
 import { supabase } from './supabase'
 import { currentUserId, lastUserId } from './session'
 import i18next from './i18n'
@@ -99,7 +100,7 @@ export async function updateEntry(entries: Entry[], id: string, details: {
   linkedAppointmentTitle?: string
   sharedWithPartner?: boolean
 }): Promise<Entry[]> {
-  await supabase.from('brain_dump_entries').update({
+  await confirmed(supabase.from('brain_dump_entries').update({
     text: details.text,
     details: details.details?.trim() || null,
     kind: details.kind,
@@ -107,7 +108,7 @@ export async function updateEntry(entries: Entry[], id: string, details: {
     linked_appointment_id: details.linkedAppointmentId ?? null,
     linked_appointment_title: details.linkedAppointmentTitle ?? null,
     shared_with_partner: details.sharedWithPartner ?? false,
-  }).eq('id', id)
+  }).eq('id', id).select('id').single())
   return entries.map(e => e.id === id ? {
     ...e,
     text: details.text,
@@ -123,20 +124,19 @@ export async function updateEntry(entries: Entry[], id: string, details: {
 export async function toggleDone(entries: Entry[], id: string): Promise<Entry[]> {
   const entry = entries.find(e => e.id === id)
   if (!entry) return entries
-  await supabase.from('brain_dump_entries').update({ done: !entry.done }).eq('id', id)
+  await confirmed(supabase.from('brain_dump_entries').update({ done: !entry.done }).eq('id', id).select('id').single())
   return entries.map(e => e.id === id ? { ...e, done: !e.done } : e)
 }
 
 export async function toggleSharedWithPartner(entries: Entry[], id: string): Promise<Entry[]> {
   const entry = entries.find(e => e.id === id)
   if (!entry) return entries
-  await supabase.from('brain_dump_entries').update({ shared_with_partner: !entry.sharedWithPartner }).eq('id', id)
+  await confirmed(supabase.from('brain_dump_entries').update({ shared_with_partner: !entry.sharedWithPartner }).eq('id', id).select('id').single())
   return entries.map(e => e.id === id ? { ...e, sharedWithPartner: !e.sharedWithPartner } : e)
 }
 
 export async function removeEntry(entries: Entry[], id: string): Promise<Entry[]> {
-  const { error } = await supabase.from('brain_dump_entries').delete().eq('id', id)
-  if (error) return entries
+  await confirmed(supabase.from('brain_dump_entries').delete().eq('id', id))
   await setNotePhoto(id, null)
   return entries.filter(e => e.id !== id)
 }

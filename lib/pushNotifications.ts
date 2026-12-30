@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import Constants from 'expo-constants'
 import * as Notifications from 'expo-notifications'
 import i18next from './i18n'
+import { confirmed } from './saving'
 import { lastUserId } from './session'
 import { supabase } from './supabase'
 
@@ -67,11 +68,11 @@ export async function enablePush(): Promise<{ status: PushStatus; registered: bo
   return { status, registered: status === 'granted' && await registerPushToken() }
 }
 
-/** Call before signing out, while the session can still delete its own row. */
+/** Call before signing out, while the session can still delete its own row. Throws if it couldn't. */
 export async function unregisterPushToken(): Promise<void> {
   const token = await AsyncStorage.getItem(TOKEN_KEY)
   if (!token) return
-  await supabase.from('push_tokens').delete().eq('token', token)
+  await confirmed(supabase.from('push_tokens').delete().eq('token', token))
   await AsyncStorage.removeItem(TOKEN_KEY)
 }
 

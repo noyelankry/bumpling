@@ -16,6 +16,8 @@ import { gestationalAge, formatDate } from '../lib/pregnancy'
 import { useToday } from '../lib/today'
 import { DEV_BYPASS_KEY } from '../lib/devBypass'
 import { goBack } from '../lib/navigation'
+import { tryChange } from '../lib/saving'
+import { logOut } from '../lib/logOut'
 import { showAlert } from '../lib/alert'
 import { clearBrainDumpData } from '../lib/brainDump'
 import { type Partner, loadPartner, clearPartnerData } from '../lib/partner'
@@ -30,7 +32,6 @@ import { type ProfileData, loadProfile, setCachedProfile, clearProfileCache } fr
 import { loadShowFruit, saveShowFruit } from '../lib/fruit'
 import { clearWidget, loadWidgetSettings, saveWidgetSettings, widgetSupported, type WidgetSettings } from '../lib/widget'
 import { remindersSupported } from '../lib/reminders'
-import { unregisterPushToken } from '../lib/pushNotifications'
 import { deleteAvatars, uploadAvatar } from '../lib/avatar'
 import { createInvite, hasAcceptedPartner } from '../lib/partnerInvite'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
@@ -177,8 +178,7 @@ export default function ProfileScreen() {
 
   function signOut() {
     const doSignOut = async () => {
-      await unregisterPushToken()
-      await supabase.auth.signOut()
+      if (!await tryChange(logOut().then(() => true))) return
       clearWidget()
       clearProfileCache()
       await Promise.all([

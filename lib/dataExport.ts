@@ -35,6 +35,8 @@ export async function exportMyData(): Promise<ExportResult> {
         ? supabase.from(table).select('*').eq('id', userId)
         : supabase.from(table).select('*'))
     )
+    // A missing table must not look like an empty one.
+    if (results.some(r => r.error)) return { ok: false, message: 'export-failed' }
     const payload: Record<string, unknown> = { exportedAt: new Date().toISOString(), userId }
     TABLES.forEach((table, i) => { payload[table] = results[i].data ?? [] })
     payload.contractions = await loadContractions()

@@ -1,6 +1,7 @@
 // Single source of truth for the pregnancy timeline, shared by Today, Plan,
 // Appointment Detail and Add Item so every screen sees the same state.
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { confirmed, requireAccount } from './saving'
 import { supabase } from './supabase'
 import { currentUserId, lastUserId, orWhenOffline } from './session'
 import { addDays, computeCareItems, type CareItem } from './pregnancy'
@@ -224,17 +225,17 @@ async function persistOne(id: string, items: CareItemWithCustom[]): Promise<void
   const item = items.find(i => i.id === id)
   const pregnancy = await currentPregnancy()
   const userId = await currentUserId()
-  if (!item || !pregnancy || !userId) return
-  await supabase.from('care_items').upsert(toRow(pregnancy.id, userId, item))
+  if (!item || !pregnancy || !userId) return requireAccount()
+  await confirmed(supabase.from('care_items').upsert(toRow(pregnancy.id, userId, item)))
   invalidateCareItemsCache()
 }
 
 async function persistMany(ids: string[], items: CareItemWithCustom[]): Promise<void> {
   const pregnancy = await currentPregnancy()
   const userId = await currentUserId()
-  if (!pregnancy || !userId) return
+  if (!pregnancy || !userId) return requireAccount()
   const rows = items.filter(i => ids.includes(i.id)).map(i => toRow(pregnancy.id, userId, i))
-  if (rows.length) await supabase.from('care_items').upsert(rows)
+  if (rows.length) await confirmed(supabase.from('care_items').upsert(rows))
   invalidateCareItemsCache()
 }
 
@@ -318,12 +319,14 @@ export async function hasLMP(): Promise<boolean> {
 
 export async function saveLMP(date: Date): Promise<void> {
   const userId = await currentUserId()
-  if (!userId) return
+  if (!userId) return requireAccount()
   const existing = await currentPregnancy()
   const lmpDate = toLocalDateString(date)
   if (existing) {
-    await supabase.from('pregnancies').update({ lmp_date: lmpDate }).eq('id', existing.id)
+    await confirmed(supabase.from('pregnancies').update({ lmp_date: lmpDate }).eq('id', existing.id).select('id').single())
     await invalidateCache()
+    // An earlier try may have saved the date but not the plan.
+    if (!existing.catchup_done) await seedCareItems(existing.id, userId)
     return
   }
   // First time this user has ever saved an LMP — create the pregnancy row
@@ -334,10 +337,16 @@ export async function saveLMP(date: Date): Promise<void> {
     .insert({ user_id: userId, lmp_date: lmpDate })
     .select('id')
     .single()
-  if (error || !created) return
-  const seedRows = DEFAULT_CARE_ITEMS.map(item => toRow(created.id, userId, item))
-  await supabase.from('care_items').insert(seedRows)
+  if (error) throw error
   await invalidateCache()
+  await seedCareItems(created.id, userId)
+}
+
+/** Adds the standard items that are missing; never touches ones already there. */
+async function seedCareItems(pregnancyId: string, userId: string): Promise<void> {
+  const rows = DEFAULT_CARE_ITEMS.map(item => toRow(pregnancyId, userId, item))
+  await confirmed(supabase.from('care_items').upsert(rows, { ignoreDuplicates: true }))
+  invalidateCareItemsCache()
 }
 
 export async function hasCompletedCatchUp(): Promise<boolean> {
@@ -345,9 +354,10 @@ export async function hasCompletedCatchUp(): Promise<boolean> {
 }
 
 export async function markCatchUpDone(): Promise<void> {
-  const pregnancy = await currentPregnancy()
-  if (!pregnancy) return
-  await supabase.from('pregnancies').update({ catchup_done: true }).eq('id', pregnancy.id)
+  const [pregnancy, userId] = await Promise.all([currentPregnancy(), currentUserId()])
+  if (!pregnancy || !userId) return requireAccount()
+  await seedCareItems(pregnancy.id, userId)
+  await confirmed(supabase.from('pregnancies').update({ catchup_done: true }).eq('id', pregnancy.id).select('id').single())
   await invalidateCache()
 }
 
@@ -357,8 +367,8 @@ export async function hasCompletedBooked(): Promise<boolean> {
 
 export async function markBookedDone(): Promise<void> {
   const pregnancy = await currentPregnancy()
-  if (!pregnancy) return
-  await supabase.from('pregnancies').update({ booked_done: true }).eq('id', pregnancy.id)
+  if (!pregnancy) return requireAccount()
+  await confirmed(supabase.from('pregnancies').update({ booked_done: true }).eq('id', pregnancy.id).select('id').single())
   await invalidateCache()
 }
 
@@ -456,9 +466,9 @@ export async function removeItem(items: CareItemWithCustom[], id: string): Promi
   const next = items.filter(i => i.id !== id)
   const pregnancy = await currentPregnancy()
   if (pregnancy) {
-    await supabase.from('care_items').delete().eq('pregnancy_id', pregnancy.id).eq('id', id)
+    await confirmed(supabase.from('care_items').delete().eq('pregnancy_id', pregnancy.id).eq('id', id))
     invalidateCareItemsCache()
-  }
+  } else requireAccount()
   return next
 }
 

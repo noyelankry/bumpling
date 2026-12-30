@@ -9,6 +9,7 @@ import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { BabyMark, FetusIllustration } from '../../components/illustrations'
 import { formatDateRange, computeCareItems, gestationalAge } from '../../lib/pregnancy'
 import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, markManyDone, markCatchUpDone, getItemTitle, type CareItemWithCustom } from '../../lib/carePlan'
+import { tryChange } from '../../lib/saving'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
 
@@ -50,11 +51,12 @@ export default function CatchUpScreen() {
 
   async function continueOn() {
     setSaving(true)
-    if (selected.size > 0) {
-      const current = await loadCareItems()
-      await markManyDone(current, Array.from(selected))
-    }
-    await markCatchUpDone()
+    const saved = await tryChange((async () => {
+      if (selected.size > 0) await markManyDone(await loadCareItems(), Array.from(selected))
+      await markCatchUpDone()
+      return true
+    })())
+    if (!saved) return setSaving(false)
     router.replace('/(auth)/booked')
   }
 
