@@ -3,7 +3,7 @@
   "errorBody": "This screen ran into a problem. Everything you already saved is safe. If it keeps happening, close Bumpling and open it again.",
   "tryAgain": "Try again",
   "report": "Report a problem",
-  "reportSub": "Opens an email to us",
+  "reportSub": "Send us an email",
   "emailSubject": "A problem in Bumpling",
   "emailIntro": "What happened, and what were you doing just before?",
   "emailPrivacy": "Please leave out medical details. The lines below tell us your app version and phone. You can delete them.",

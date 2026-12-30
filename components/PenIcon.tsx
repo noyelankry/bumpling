@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react'
+import { AccessibilityInfo, Animated, Easing, Platform } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { colors } from '../lib/theme'
 
@@ -65,19 +67,50 @@ export function PenIcon({ name, size = 24, color = colors.textPrimary }: { name:
   )
 }
 
-/** A back-and-forth highlighter scribble, to sit behind a PenIcon. */
-export function MarkerScribble({ width = 58 }: { width?: number }) {
+const AnimatedPath = Animated.createAnimatedComponent(Path)
+const SCRIBBLE_LENGTH = 270
+const useNativeDriver = Platform.OS !== 'web'
+
+/** A back-and-forth highlighter scribble, to sit behind a PenIcon. Draws itself when `shown` turns on, and fades when it turns off. */
+export function MarkerScribble({ shown, width = 58 }: { shown: boolean; width?: number }) {
+  const undrawn = useRef(new Animated.Value(0)).current
+  const opacity = useRef(new Animated.Value(shown ? 1 : 0)).current
+  const wasShown = useRef(shown)
+  const [still, setStill] = useState(false)
+
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setStill)
+    const change = AccessibilityInfo.addEventListener('reduceMotionChanged', setStill)
+    return () => change.remove()
+  }, [])
+
+  useEffect(() => {
+    if (wasShown.current === shown) return
+    wasShown.current = shown
+    if (!shown) {
+      Animated.timing(opacity, { toValue: 0, duration: still ? 0 : 120, useNativeDriver }).start()
+      return
+    }
+    undrawn.setValue(still ? 0 : SCRIBBLE_LENGTH)
+    opacity.setValue(1)
+    if (!still) Animated.timing(undrawn, { toValue: 0, duration: 320, easing: Easing.out(Easing.quad), useNativeDriver }).start()
+  }, [shown, still, undrawn, opacity])
+
   return (
-    <Svg width={width} height={width * 44 / 58} viewBox="0 0 58 44">
-      <Path
-        d="M9 15C20 10 33 8 46 9C34 13 20 17 8 23C22 19 37 17 50 18C36 21 20 26 9 31C23 28 37 26 49 27C38 30 25 33 15 37C25 36 35 35 44 35"
-        stroke={colors.peachDeep}
-        strokeOpacity={0.65}
-        strokeWidth={6.5}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
-    </Svg>
+    <Animated.View style={{ opacity }}>
+      <Svg width={width} height={width * 44 / 58} viewBox="0 0 58 44">
+        <AnimatedPath
+          d="M9 15C20 10 33 8 46 9C34 13 20 17 8 23C22 19 37 17 50 18C36 21 20 26 9 31C23 28 37 26 49 27C38 30 25 33 15 37C25 36 35 35 44 35"
+          stroke={colors.peachDeep}
+          strokeOpacity={0.65}
+          strokeWidth={6.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray={[SCRIBBLE_LENGTH, SCRIBBLE_LENGTH]}
+          strokeDashoffset={undrawn}
+          fill="none"
+        />
+      </Svg>
+    </Animated.View>
   )
 }

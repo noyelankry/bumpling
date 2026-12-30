@@ -38,7 +38,7 @@ export default function TabBar({ state, descriptors, navigation }: BottomTabBarP
             accessibilityState={{ selected: focused }}
           >
             <View style={styles.icon}>
-              {focused && <View style={styles.marker}><MarkerScribble /></View>}
+              <View style={styles.marker}><MarkerScribble shown={focused} /></View>
               <View style={styles.onTop}><PenIcon name={ICON[route.name] ?? 'home'} size={26} color={color} /></View>
             </View>
             <Text style={[styles.label, { color }]} numberOfLines={1}>{label}</Text>
