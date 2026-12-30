@@ -72,15 +72,15 @@ export default function RootLayout() {
       if (id) verifySession()
     })
 
-    const { data: listener } = supabase.auth.onAuthStateChange(async event => {
+    const { data: listener } = supabase.auth.onAuthStateChange(event => {
       if (event === 'SIGNED_OUT') {
         // First, so a routing check still running for the old account is cancelled.
         setUserId(null)
         clearCravingPartner()
-        await Promise.all([forgetLastUser(), clearBrainDumpData(), clearCarePlanData()])
-        return
+        return Promise.all([forgetLastUser(), clearBrainDumpData(), clearCarePlanData()]).then(() => {})
       }
-      setUserId(await currentUserId())
+      // Not awaited: Supabase waits for this callback, so asking it for the session here would block both.
+      currentUserId().then(setUserId)
     })
 
     return () => listener.subscription.unsubscribe()

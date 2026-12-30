@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import Constants from 'expo-constants'
 import * as Notifications from 'expo-notifications'
 import i18next from './i18n'
+import { lastUserId } from './session'
 import { supabase } from './supabase'
 
 export type PushStatus = 'granted' | 'askable' | 'blocked' | 'unsupported'
@@ -84,8 +85,14 @@ export function usePushNotifications(userId: string | null | undefined, language
 
   useEffect(() => {
     const data = response?.notification.request.content.data
-    if (!userId || (data?.type !== 'craving' && data?.type !== 'reminder')) return
-    Notifications.clearLastNotificationResponse()
-    router.navigate(data.type === 'reminder' ? (data.path as Href) : '/(tabs)/cravings')
+    if (data?.type !== 'craving' && data?.type !== 'reminder') return
+    let cancelled = false
+    // The account saved on the phone is enough here: confirming it can take seconds.
+    lastUserId().then(id => {
+      if (cancelled || !(userId || id)) return
+      Notifications.clearLastNotificationResponse()
+      router.navigate(data.type === 'reminder' ? (data.path as Href) : '/(tabs)/cravings')
+    })
+    return () => { cancelled = true }
   }, [userId, response])
 }
