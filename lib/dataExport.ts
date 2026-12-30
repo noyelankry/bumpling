@@ -38,6 +38,14 @@ export async function exportMyData(): Promise<ExportResult> {
     if (results.some(r => r.error)) return { ok: false, message: 'export-failed' }
     const payload: Record<string, unknown> = { exportedAt: new Date().toISOString(), userId }
     TABLES.forEach((table, i) => { payload[table] = results[i].data ?? [] })
+    const { data: previous, error } = await supabase.rpc('export_previous_pregnancies')
+    if (error) return { ok: false, message: 'export-failed' }
+    payload.previous_pregnancies = {
+      ...previous,
+      contractions: await Promise.all(previous.pregnancies.map(async ({ id }: { id: string }) => ({
+        pregnancy_id: id, contractions: await loadContractions(id), contraction_plan: await loadContractionPlan(id),
+      }))),
+    }
     payload.contractions = await loadContractions()
     payload.contraction_plan = await loadContractionPlan()
     const json = JSON.stringify(payload, null, 2)

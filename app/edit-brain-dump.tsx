@@ -16,6 +16,7 @@ import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, computeCareItems, getItemTi
 import { type Entry, type EntryKind, loadEntries, updateEntry, removeEntry, SUGGESTED_TAGS } from '../lib/brainDump'
 import { tryChange } from '../lib/saving'
 import { showAlert } from '../lib/alert'
+import { partnerAccess } from '../lib/partnerInvite'
 import { type PhotoSource } from '../lib/bumpPhotos'
 import { loadNotePhotos, notePhotosSupported, setNotePhoto } from '../lib/notePhotos'
 import { useNotePhotoPicker } from '../lib/useNotePhotoPicker'
@@ -52,6 +53,7 @@ export default function EditBrainDumpScreen() {
   const [appointmentId, setAppointmentId] = useState<string | undefined>()
   const [appointmentTitle, setAppointmentTitle] = useState<string | undefined>()
   const [sharedWithPartner, setSharedWithPartner] = useState(false)
+  const [waiting, setWaiting] = useState(false)
   const [openSection, setOpenSection] = useState<Section>(null)
   const [saving, setSaving] = useState(false)
   const [savedPhoto, setSavedPhoto] = useState<string | undefined>()
@@ -66,6 +68,7 @@ export default function EditBrainDumpScreen() {
   useFocusEffect(useCallback(() => {
     loadCareItems().then(setCareItems)
     loadLMP().then(setLmp)
+    partnerAccess().then(access => setWaiting(access === 'waiting'))
     loadNotePhotos().then(all => setSavedPhoto(id ? all[id] : undefined))
     loadEntries().then(all => {
       setEntries(all)
@@ -317,7 +320,7 @@ export default function EditBrainDumpScreen() {
               <Ionicons name="people-outline" size={18} color={colors.textSecondary} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.optionLabel}>{t('shareWithPartner')}</Text>
-                {sharedWithPartner && <Text style={styles.optionSummary}>{t('shareWithPartnerOn')}</Text>}
+                {sharedWithPartner && <Text style={styles.optionSummary}>{t(waiting ? 'shareWithPartnerLater' : 'shareWithPartnerOn')}</Text>}
               </View>
               <Ionicons
                 name={sharedWithPartner ? 'checkmark-circle' : 'ellipse-outline'}

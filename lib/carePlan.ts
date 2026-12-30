@@ -6,6 +6,7 @@ import { supabase } from './supabase'
 import { currentUserId, lastUserId, orWhenOffline } from './session'
 import { addDays, computeCareItems, gestationalAge, type CareItem } from './pregnancy'
 import { today } from './today'
+import { rememberPregnancy } from './phonePregnancy'
 import i18next from './i18n'
 
 // Used only until the user has entered their own LMP during onboarding.
@@ -143,6 +144,7 @@ function fetchPregnancy(userId: string, retry: boolean): Promise<PregnancyRow | 
       if (pregnancyRequest !== request) return row
       pregnancyCache = { userId, row }
       seenRole = row.role
+      if (row.role === 'owner') await rememberPregnancy(userId, row.id)
       if (changed) {
         await AsyncStorage.setItem(PREGNANCY_KEY, copy)
         planListeners.forEach(listener => listener())
@@ -391,6 +393,19 @@ export async function saveLMP(date: Date): Promise<void> {
   if (error) throw error
   await invalidateCache()
   await seedCareItems(created.id, userId)
+}
+
+/** Keeps the pregnancy she has now as a previous one. Nobody else sees the new one unless `share`. */
+export async function startPregnancy(date: Date, share: boolean): Promise<void> {
+  const [previous, userId] = await Promise.all([currentPregnancy(), currentUserId()])
+  if (!previous || !userId) return requireAccount()
+  await rememberPregnancy(userId, previous.id)
+  const { data: id, error } = await supabase.rpc('start_new_pregnancy', { previous_id: previous.id, new_lmp: toLocalDateString(date), share })
+  if (error) throw error
+  await rememberPregnancy(userId, id)
+  await invalidateCache()
+  // If this fails, the setup page that follows adds them.
+  await seedCareItems(id, userId).catch(() => {})
 }
 
 /** Adds the standard items that are missing; never touches ones already there. */

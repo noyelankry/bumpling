@@ -34,7 +34,7 @@ export function useCarePlan() {
     loadCareItems().then(show)
     const unsubscribe = [
       subscribeToTable('care_items', () => { refreshCareItems().then(show) }),
-      subscribeToTable('pregnancies', () => { refreshPregnancy().then(showPregnancy) }),
+      subscribeToTable('pregnancies', () => { refreshPregnancy().then(() => { showPregnancy(); return loadCareItems() }).then(show) }),
     ]
     return () => { gone = true; unsubscribe.forEach(stop => stop()) }
   }, []))

@@ -3,12 +3,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { supabase } from './supabase'
 import { currentPregnancyId } from './carePlan'
 import { lastUserId } from './session'
+import { pregnancySuffix, removeForAll } from './phonePregnancy'
 import { EMPTY_PLAN, type Contraction, type ContractionPlan } from './contractionRules'
 
 export * from './contractionRules'
 
-const logKey = async () => `bumpling_contractions_${(await lastUserId()) ?? 'local'}`
-const planKey = async () => `bumpling_contraction_plan_${(await lastUserId()) ?? 'local'}`
+const logBase = async () => `bumpling_contractions_${(await lastUserId()) ?? 'local'}`
+const planBase = async () => `bumpling_contraction_plan_${(await lastUserId()) ?? 'local'}`
+const logKey = async (pregnancyId?: string) => (await logBase()) + (await pregnancySuffix(pregnancyId))
+const planKey = async (pregnancyId?: string) => (await planBase()) + (await pregnancySuffix(pregnancyId))
 
 async function read<T>(key: string, fallback: T): Promise<T> {
   const saved = await AsyncStorage.getItem(key)
@@ -19,8 +22,9 @@ async function read<T>(key: string, fallback: T): Promise<T> {
   }
 }
 
-export async function loadContractions(): Promise<Contraction[]> {
-  return read(await logKey(), [])
+/** The current pregnancy's, or an earlier one's. */
+export async function loadContractions(pregnancyId?: string): Promise<Contraction[]> {
+  return read(await logKey(pregnancyId), [])
 }
 
 // Queued so two quick taps can't be written out of order.
@@ -32,8 +36,8 @@ export function saveContractions(list: Contraction[]): Promise<void> {
   return write
 }
 
-export async function loadContractionPlan(): Promise<ContractionPlan> {
-  return { ...EMPTY_PLAN, ...(await read<Partial<ContractionPlan>>(await planKey(), {})) }
+export async function loadContractionPlan(pregnancyId?: string): Promise<ContractionPlan> {
+  return { ...EMPTY_PLAN, ...(await read<Partial<ContractionPlan>>(await planKey(pregnancyId), {})) }
 }
 
 export async function saveContractionPlan(plan: ContractionPlan): Promise<void> {
@@ -65,7 +69,17 @@ export async function refreshPartner(): Promise<LinkedPartner | null> {
   return partner
 }
 
+/** Forgets who is linked until the server says so again. */
+export async function forgetSavedPartner(): Promise<void> {
+  await AsyncStorage.removeItem(await partnerKey())
+}
+
+/** One earlier pregnancy's, when she deletes it. */
+export async function clearContractionsOf(pregnancyId: string): Promise<void> {
+  await Promise.all([AsyncStorage.removeItem(await logKey(pregnancyId)), AsyncStorage.removeItem(await planKey(pregnancyId))])
+}
+
 /** For account deletion only; call it before signing out. Signing out keeps the log. */
 export async function clearContractionData(): Promise<void> {
-  await Promise.all([AsyncStorage.removeItem(await logKey()), AsyncStorage.removeItem(await planKey()), AsyncStorage.removeItem(await partnerKey())])
+  await Promise.all([removeForAll(await logBase()), removeForAll(await planBase()), forgetSavedPartner()])
 }

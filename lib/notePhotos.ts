@@ -66,11 +66,12 @@ export async function setNotePhoto(noteId: string, source: PhotoSource | null): 
   if (source || old.length) syncNotePhotos().catch(() => {})
 }
 
-/** Every note's photo, when Brain dump is cleared. */
-export async function removeAllNotePhotos(): Promise<void> {
-  if (!notePhotosSupported) return
+/** The photos of these notes, once the notes are deleted. */
+export async function removeNotePhotos(noteIds: string[]): Promise<void> {
+  if (!notePhotosSupported || !noteIds.length) return
   const dir = await folder()
-  await removePhotos(dir, [...new Set([...(await localNames(dir)), ...(await backupState()).synced])])
+  const names = new Set([...(await localNames(dir)), ...(await backupState()).synced])
+  await removePhotos(dir, [...names].filter(name => noteIds.includes(noteIdOf(name)!)))
   syncNotePhotos().catch(() => {})
 }
 

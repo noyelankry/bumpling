@@ -4,7 +4,7 @@ import { Image } from 'expo-image'
 import * as ImagePicker from 'expo-image-picker'
 import * as Sharing from 'expo-sharing'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useFocusEffect, useRouter } from 'expo-router'
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { Text } from '../components/Text'
@@ -15,6 +15,7 @@ import { goBack } from '../lib/navigation'
 import { showAlert } from '../lib/alert'
 import { currentRole, loadLMP } from '../lib/carePlan'
 import { gestationalAge } from '../lib/pregnancy'
+import { lastSeenPrevious } from '../lib/previousPregnancies'
 import { getDateLocale } from '../lib/i18n/dateLocale'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import {
@@ -39,11 +40,17 @@ export default function BumpPhotosScreen() {
   const [busy, setBusy] = useState(false)
   const [fade, setFade] = useState(true)
   const updates = useUpdates()
+  // Set for an earlier pregnancy, which is read only.
+  const { previous } = useLocalSearchParams<{ previous?: string }>()
   const strip = useRef<ScrollView>(null)
 
   useFocusEffect(useCallback(() => {
     currentRole().then(role => { if (role === 'partner' || !bumpPhotosSupported) router.replace('/(tabs)') })
-    loadLMP().then(setLmp)
+    if (previous) {
+      const earlier = lastSeenPrevious().find(p => p.id === previous)
+      if (!earlier) return router.replace('/profile')
+      setLmp(earlier.lmp)
+    } else loadLMP().then(setLmp)
     show(null)
     AccessibilityInfo.isReduceMotionEnabled().then(reduced => setFade(!reduced))
     return () => setPlaying(false)
@@ -60,7 +67,7 @@ export default function BumpPhotosScreen() {
 
   /** Reloads and selects `photo`, or the newest one. */
   async function show(photo: BumpPhoto | null) {
-    const all = await loadBumpPhotos()
+    const all = await loadBumpPhotos(previous)
     const index = photo ? all.findIndex(p => p.uri === photo.uri) : -1
     setPhotos(all)
     setShown(index >= 0 ? index : Math.max(0, all.length - 1))
@@ -205,17 +212,17 @@ export default function BumpPhotosScreen() {
               <View style={styles.details}>
                 <View style={styles.weekRow}>
                   <Text style={styles.date}>{new Date(photo.takenAt).toLocaleDateString(getDateLocale(), { day: 'numeric', month: 'long' })}</Text>
-                  <TouchableOpacity style={styles.stepBtn} disabled={busy || weekOf(photo.takenAt) <= 0} onPress={() => moveWeek(-1)} accessibilityRole="button" accessibilityLabel={t('weekEarlier')}>
+                  {!previous && <TouchableOpacity style={styles.stepBtn} disabled={busy || weekOf(photo.takenAt) <= 0} onPress={() => moveWeek(-1)} accessibilityRole="button" accessibilityLabel={t('weekEarlier')}>
                     <Ionicons name="remove" size={20} color={colors.textPrimary} />
-                  </TouchableOpacity>
+                  </TouchableOpacity>}
                   <Text style={styles.weekValue}>{weekLabel(photo)}</Text>
-                  <TouchableOpacity style={[styles.stepBtn, weekOf(photo.takenAt) >= thisWeek && styles.disabled]} disabled={busy || weekOf(photo.takenAt) >= thisWeek} onPress={() => moveWeek(1)} accessibilityRole="button" accessibilityLabel={t('weekLater')}>
+                  {!previous && <TouchableOpacity style={[styles.stepBtn, weekOf(photo.takenAt) >= thisWeek && styles.disabled]} disabled={busy || weekOf(photo.takenAt) >= thisWeek} onPress={() => moveWeek(1)} accessibilityRole="button" accessibilityLabel={t('weekLater')}>
                     <Ionicons name="add" size={20} color={colors.textPrimary} />
-                  </TouchableOpacity>
+                  </TouchableOpacity>}
                 </View>
                 <View style={styles.modes}>
                   <Action icon="share-outline" label={t('share')} onPress={share} />
-                  <Action icon="trash-outline" label={t('delete')} onPress={confirmDelete} />
+                  {!previous && <Action icon="trash-outline" label={t('delete')} onPress={confirmDelete} />}
                 </View>
               </View>
             )}
@@ -224,7 +231,7 @@ export default function BumpPhotosScreen() {
         <Text style={styles.note}>{t('privacy')}</Text>
       </ScrollView>
 
-      {updates === 'on' && <View style={styles.footer}>
+      {updates === 'on' && !previous && <View style={styles.footer}>
         <TouchableOpacity style={styles.importBtn} onPress={importPhotos} disabled={busy} activeOpacity={0.8} accessibilityRole="button">
           <Text style={styles.importText}>{t('import')}</Text>
         </TouchableOpacity>

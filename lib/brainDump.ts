@@ -4,7 +4,7 @@ import { confirmed } from './saving'
 import { supabase } from './supabase'
 import { currentUserId, lastUserId } from './session'
 import i18next from './i18n'
-import { removeAllNotePhotos, setNotePhoto } from './notePhotos'
+import { removeNotePhotos, setNotePhoto } from './notePhotos'
 
 export type EntryKind = 'thought' | 'doctor' | 'craving'
 export type Filter = 'all' | 'doctor' | 'personal'
@@ -32,7 +32,7 @@ export function filterGroupOf(kind: EntryKind): Filter {
   return kind === 'doctor' ? 'doctor' : 'personal'
 }
 
-function fromRow(row: Record<string, any>): Entry {
+export function fromRow(row: Record<string, any>): Entry {
   return {
     id: row.id,
     text: row.text,
@@ -141,12 +141,12 @@ export async function removeEntry(entries: Entry[], id: string): Promise<Entry[]
   return entries.filter(e => e.id !== id)
 }
 
-/** Permanently deletes every entry the signed-in user owns, except cravings, which have their own tab. */
+/** Permanently deletes every note of the current pregnancy. Cravings have their own tab. */
 export async function deleteAllEntries(): Promise<boolean> {
   const userId = await currentUserId()
   if (!userId) return false
-  const { error } = await supabase.from('brain_dump_entries').delete().eq('user_id', userId).neq('kind', 'craving')
-  if (!error) await removeAllNotePhotos()
+  const { data, error } = await supabase.from('brain_dump_entries').delete().eq('user_id', userId).neq('kind', 'craving').select('id')
+  if (!error) await removeNotePhotos(data.map(row => row.id))
   return !error
 }
 

@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { goBack } from '../lib/navigation'
 import { showAlert } from '../lib/alert'
+import { partnerAccess } from '../lib/partnerInvite'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import { useBreathing } from '../lib/useBreathing'
 import {
@@ -32,6 +33,7 @@ export default function ContractionsScreen() {
   const [list, setList] = useState<Contraction[] | null>(null)
   const [plan, setPlan] = useState(EMPTY_PLAN)
   const [partner, setPartner] = useState<LinkedPartner | null>(null)
+  const [canInvite, setCanInvite] = useState(false)
   const [now, setNow] = useState(Date.now())
   const [editing, setEditing] = useState<string | null>(null)
   const [showWhen, setShowWhen] = useState(false)
@@ -46,6 +48,7 @@ export default function ContractionsScreen() {
       const { partnerId } = await loadShare()
       if (partnerId && found?.id !== partnerId) setShare(null)
     })
+    partnerAccess().then(access => setCanInvite(access === 'none'))
     loadShare().then(setShareState)
     const stopListening = onShareChange(setShareState)
     syncShare()
@@ -291,7 +294,7 @@ export default function ContractionsScreen() {
             />
           </View>
         )}
-        {partner && !partner.id && (
+        {partner && !partner.id && canInvite && (
           <TouchableOpacity style={styles.textBtn} accessibilityRole="button" onPress={() => router.push('/profile')}>
             <Text style={styles.textBtnLabel}>{t('share.invite')}</Text>
           </TouchableOpacity>

@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as FileSystem from 'expo-file-system/legacy'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import { lastUserId } from './session'
+import { pregnancySuffix, removeForAll } from './phonePregnancy'
 
 export type PhotoSource = { uri: string; width: number }
 export type BumpPhoto = { uri: string; takenAt: number }
@@ -16,8 +17,14 @@ export const FIRST_BUMP_WEEK = 12
 const MAX_WIDTH = 1600
 const DEFAULTS: BumpSettings = { wanted: null, facing: 'back' }
 
-const settingsKey = async () => `bumpling_bump_photos_${(await lastUserId()) ?? 'local'}`
-const folder = async () => `${FileSystem.documentDirectory}bump-photos/${(await lastUserId()) ?? 'local'}/`
+const settingsBase = async () => `bumpling_bump_photos_${(await lastUserId()) ?? 'local'}`
+const settingsKey = async () => (await settingsBase()) + (await pregnancySuffix())
+const userFolder = async () => `${FileSystem.documentDirectory}bump-photos/${(await lastUserId()) ?? 'local'}/`
+/** The first pregnancy's photos sit in her folder itself; each later one has a folder inside it. */
+const folder = async (pregnancyId?: string) => {
+  const suffix = await pregnancySuffix(pregnancyId)
+  return (await userFolder()) + (suffix && `${suffix.slice(1)}/`)
+}
 
 export async function loadBumpSettings(): Promise<BumpSettings> {
   const saved = await AsyncStorage.getItem(await settingsKey())
@@ -28,10 +35,10 @@ export async function saveBumpSettings(change: Partial<BumpSettings>): Promise<v
   await AsyncStorage.setItem(await settingsKey(), JSON.stringify({ ...(await loadBumpSettings()), ...change }))
 }
 
-/** Oldest first. */
-export async function loadBumpPhotos(): Promise<BumpPhoto[]> {
+/** Oldest first; the current pregnancy's, or an earlier one's. */
+export async function loadBumpPhotos(pregnancyId?: string): Promise<BumpPhoto[]> {
   if (!bumpPhotosSupported) return []
-  const dir = await folder()
+  const dir = await folder(pregnancyId)
   if (!(await FileSystem.getInfoAsync(dir)).exists) return []
   const names = await FileSystem.readDirectoryAsync(dir)
   return names
@@ -75,8 +82,8 @@ export async function deleteBumpPhoto(photo: BumpPhoto): Promise<void> {
 
 /** For account deletion only; call it before signing out. Signing out keeps the photos. */
 export async function clearBumpPhotos(): Promise<void> {
-  if (bumpPhotosSupported) await FileSystem.deleteAsync(await folder(), { idempotent: true })
-  await AsyncStorage.removeItem(await settingsKey())
+  if (bumpPhotosSupported) await FileSystem.deleteAsync(await userFolder(), { idempotent: true })
+  await removeForAll(await settingsBase())
 }
 
 /** When a gallery photo was taken, if it says so and it falls within this pregnancy. */

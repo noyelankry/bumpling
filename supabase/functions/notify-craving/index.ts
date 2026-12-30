@@ -41,15 +41,16 @@ Deno.serve(async req => {
     .eq('kind', 'craving')
     .eq('shared_with_partner', true)
     .is('partner_notified_at', null)
-    .select('id')
+    .select('id, pregnancy_id')
     .maybeSingle()
   if (claimError) return json({ error: claimError.message }, 500)
-  if (!entry) return json({ sent: 0 })
+  if (!entry?.pregnancy_id) return json({ sent: 0 })
 
+  // Only who can see this pregnancy: a new one may still be private.
   const { data: members, error: membersError } = await admin
     .from('pregnancy_members')
-    .select('user_id, pregnancies!inner(user_id)')
-    .eq('pregnancies.user_id', userId)
+    .select('user_id')
+    .eq('pregnancy_id', entry.pregnancy_id)
     .eq('role', 'partner')
     .not('accepted_at', 'is', null)
   if (membersError) return json({ error: membersError.message }, 500)

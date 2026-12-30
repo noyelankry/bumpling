@@ -148,6 +148,17 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header.
 - After week 43 updates turn off by themselves, but reminders for booked appointments continue, because she didn't choose to stop them.
 - Only she can turn updates back on.
 
+### Starting a new pregnancy
+
+- Profile offers **Start a new pregnancy** only while updates are off. The "Updates are off" page never mentions it.
+- One page says what starts fresh, then she picks the date and goes through the same first steps as at sign-up. Bump photos and the contraction timer start fresh too.
+- **Private until she shares it.** The switch on that page is off, and she can share later from the partner page. Until then her partner's phone shows exactly what it showed before, and nothing on it hints at a new pregnancy.
+- Sharing moves her partner from the previous pregnancy to the new one. They also see cravings she added while it was private, and she is told so first. Private notes stay private.
+- **Previous pregnancies** open from Profile, any number of them, newest first. Notes, cravings, appointments, birth preferences and bump photos can be read but not changed. Empty rows are hidden.
+- Until she shares the new one, the page says her partner can still see what she shared in the previous one. After that, only she can see it.
+- Old contraction times aren't on that page. They stay on the phone and are in "Download my data".
+- She can delete a previous pregnancy after a confirmation. If her partner is still linked to it, their phone keeps the "Updates are off" page, now empty.
+
 ### Languages
 
 English and Hebrew, switchable in Profile. Hebrew mirrors the layout, icons and swipe direction, not only the text. Every string exists in both.
@@ -163,14 +174,15 @@ English and Hebrew, switchable in Profile. Hebrew mirrors the layout, icons and 
 | Cravings | Read shared ones, and say they're on it |
 | Reminders | Their own, on their own phone |
 | Bump photos, private notes, craving history | Nothing |
+| A new pregnancy she hasn't shared, or previous ones after she shares it | Nothing |
 
-Changing the partner's email removes their access after a confirmation. The database enforces these limits, not only the screens.
+Changing the partner's email removes their access to every pregnancy after a confirmation. The database enforces these limits, not only the screens.
 
 ## Where Data Lives
 
 | Data | Place |
 |---|---|
-| Profile, dates, care plan, notes, cravings and their history, birth preferences | Supabase |
+| Profile, dates, care plan, notes, cravings and their history, birth preferences, for the current and previous pregnancies | Supabase |
 | Note photos | The phone, plus a private storage bucket if the backup is on |
 | Bump photos | The phone only |
 | Contraction history, the doctor's numbers, the birth-day plan | The phone only; a copy of the current contractions is stored while live sharing is on |

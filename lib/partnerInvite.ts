@@ -49,6 +49,27 @@ export async function isPartner(): Promise<boolean> {
   return data != null
 }
 
+/** 'waiting': still linked to an earlier pregnancy, because she hasn't shared the current one. */
+export type PartnerAccess = 'none' | 'waiting' | 'connected'
+
+export async function partnerAccess(): Promise<PartnerAccess> {
+  const [pregnancyId, userId] = await Promise.all([currentPregnancyId(), currentUserId()])
+  if (!pregnancyId || !userId) return 'none'
+  const { data } = await supabase
+    .from('pregnancy_members')
+    .select('pregnancy_id')
+    .neq('user_id', userId)
+    .eq('role', 'partner')
+    .not('accepted_at', 'is', null)
+  if (!data?.length) return 'none'
+  return data.some(member => member.pregnancy_id === pregnancyId) ? 'connected' : 'waiting'
+}
+
+/** Her partner moves from the previous pregnancy to the current one. */
+export async function sharePregnancy(): Promise<void> {
+  await confirmed(supabase.rpc('share_current_pregnancy'))
+}
+
 /** Does the signed-in owner's own pregnancy already have an accepted partner? Used on Profile to swap the invite button for a "connected" state. */
 export async function hasAcceptedPartner(): Promise<boolean> {
   const pregnancyId = await currentPregnancyId()
@@ -65,7 +86,7 @@ export async function hasAcceptedPartner(): Promise<boolean> {
 }
 
 /**
- * Revokes the current partner's access to this pregnancy — used when the
+ * Revokes the partner's access to every pregnancy — used when the
  * owner changes the partner contact's email (a different person) or clears
  * it. Also drops any outstanding unredeemed invite, so an old code lying
  * around in a text thread can't quietly re-grant access later.
@@ -74,6 +95,5 @@ export async function removePartnerAccess(): Promise<void> {
   const pregnancyId = await currentPregnancyId()
   if (!pregnancyId) return requireAccount()
   await setShare(null)
-  await confirmed(supabase.from('pregnancy_invites').delete().eq('pregnancy_id', pregnancyId).is('redeemed_at', null))
-  await confirmed(supabase.from('pregnancy_members').delete().eq('pregnancy_id', pregnancyId).eq('role', 'partner'))
+  await confirmed(supabase.rpc('remove_partner'))
 }

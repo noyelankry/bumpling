@@ -35,7 +35,8 @@ import { loadShowFruit, saveShowFruit } from '../lib/fruit'
 import { clearWidget, loadWidgetSettings, saveWidgetSettings, widgetSupported, type WidgetSettings } from '../lib/widget'
 import { remindersSupported } from '../lib/reminders'
 import { deleteAvatars, uploadAvatar } from '../lib/avatar'
-import { createInvite, hasAcceptedPartner } from '../lib/partnerInvite'
+import { createInvite, partnerAccess, type PartnerAccess } from '../lib/partnerInvite'
+import { lastSeenPrevious, loadPrevious, monthAndYear } from '../lib/previousPregnancies'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
 import type { Language } from '../lib/i18n/languageStorage'
 import { isValidEmail } from '../lib/validation'
@@ -47,6 +48,7 @@ export default function ProfileScreen() {
   const { t: tFruit } = useTranslation('fruit')
   const { t: tWidget } = useTranslation('widget')
   const { t: tUpdates } = useTranslation('updates')
+  const { t: tPregnancies } = useTranslation('pregnancies')
   const updates = useUpdates()
   const { t: tSupport } = useTranslation('support')
   const { language, mirrorStyles, setLanguage } = useLanguage()
@@ -55,7 +57,8 @@ export default function ProfileScreen() {
   const [lmp, setLmp] = useState<Date | null>(null)
   const [isPartnerView, setIsPartnerView] = useState(false)
   const [connectedMomName, setConnectedMomName] = useState<string | null>(null)
-  const [partnerConnected, setPartnerConnected] = useState(false)
+  const [access, setAccess] = useState<PartnerAccess>('none')
+  const [previous, setPrevious] = useState(lastSeenPrevious)
   const [avatarUploading, setAvatarUploading] = useState(false)
   const [inviting, setInviting] = useState(false)
   const [exporting, setExporting] = useState(false)
@@ -72,12 +75,13 @@ export default function ProfileScreen() {
     showPhotoBackup()
     syncNotePhotos().then(showPhotoBackup, () => {})
     loadShowFruit().then(show => { if (!cancelled) setShowFruit(show) })
-    Promise.all([loadProfile(), loadPartner(), loadLMP(), currentRole(), hasAcceptedPartner()]).then(([p, contact, lmpDate, role, connected]) => {
+    loadPrevious().then(all => { if (!cancelled) setPrevious(all) }, () => {})
+    Promise.all([loadProfile(), loadPartner(), loadLMP(), currentRole(), partnerAccess()]).then(([p, contact, lmpDate, role, partnerCan]) => {
       if (cancelled) return
       setProfile(p)
       setPartner(contact)
       setLmp(lmpDate)
-      setPartnerConnected(connected)
+      setAccess(partnerCan)
       setIsPartnerView(role === 'partner')
       if (role === 'partner') loadConnectedMomName().then(name => { if (!cancelled) setConnectedMomName(name) })
     })
@@ -209,8 +213,9 @@ export default function ProfileScreen() {
   const updatesOn = updates === 'on'
   const canResume = !!lmp && gestationalAge(lmp, today).weeks <= LAST_WEEK
   const week = lmp && updatesOn && t('week', gestationalAge(lmp, today))
-  const canInvite = !partnerConnected && isValidEmail(partner.email)
-  const partnerSub = partnerConnected ? t('partnerOnApp')
+  const canInvite = access === 'none' && isValidEmail(partner.email)
+  const partnerSub = access === 'connected' ? t('partnerOnApp')
+    : access === 'waiting' ? tPregnancies('partnerWaiting')
     : canInvite ? t('partnerNotYet')
     : t(partner.name || partner.email ? 'partnerNeedsEmail' : 'partnerAddSub')
 
@@ -263,6 +268,9 @@ export default function ProfileScreen() {
                 {bumpPhotosSupported && <Row icon="camera" title={t('bumpPhotos')} sub={t('bumpPhotosSub')} onPress={() => router.push('/bump-photos')} />}
                 {updatesOn && <Row icon="pause" title={tUpdates('stopRow')} sub={tUpdates('stopRowSub')} onPress={() => router.push('/stop-updates')} />}
                 {updates === 'stopped' && canResume && <Row icon="replay" title={tUpdates('resume')} sub={tUpdates('resumeSub')} onPress={() => tryChange(resumeUpdates())} action />}
+                {updates && !updatesOn && <Row icon="sprig" title={tPregnancies('start')} sub={tPregnancies('startSub')} onPress={() => router.push('/start-pregnancy')} />}
+                {previous.length === 1 && <Row icon="folder" title={tPregnancies('previous')} sub={tPregnancies('started', { date: monthAndYear(previous[0].lmp) })} onPress={() => router.push({ pathname: '/previous-pregnancy', params: { id: previous[0].id } })} />}
+                {previous.length > 1 && <Row icon="folder" title={tPregnancies('previousMany')} sub={String(previous.length)} onPress={() => router.push('/previous-pregnancies')} />}
               </Section>
               <Section title={t('yourPartner')}>
                 <Row

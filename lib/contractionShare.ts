@@ -45,7 +45,7 @@ let version = 0
 let queue: Promise<void> = Promise.resolve()
 let retry: ReturnType<typeof setTimeout> | undefined
 
-/** For account deletion; the server's copy goes with the account. */
+/** For account deletion and a new pregnancy; the server's copy is stopped with either. */
 export async function clearShare(): Promise<void> {
   const userId = await lastUserId()
   if (userId) await AsyncStorage.removeItem(shareKey(userId))

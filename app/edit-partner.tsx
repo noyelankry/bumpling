@@ -4,10 +4,10 @@ import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { Text } from '../components/Text'
-import { Field, SaveButton, Section, SettingsScreen } from '../components/Settings'
+import { Field, Row, SaveButton, Section, SettingsScreen } from '../components/Settings'
 import { colors, radius } from '../lib/theme'
 import { type Partner, loadPartner, savePartner } from '../lib/partner'
-import { hasAcceptedPartner, removePartnerAccess } from '../lib/partnerInvite'
+import { partnerAccess, removePartnerAccess, sharePregnancy, type PartnerAccess } from '../lib/partnerInvite'
 import { isValidEmail } from '../lib/validation'
 import { goBack } from '../lib/navigation'
 import { tryChange } from '../lib/saving'
@@ -17,32 +17,36 @@ import { useUnsavedGuard } from '../lib/useUnsavedGuard'
 export default function EditPartnerScreen() {
   const router = useRouter()
   const { t } = useTranslation('profile')
+  const { t: tPregnancies } = useTranslation('pregnancies')
   const [saved, setSaved] = useState<Partner | null>(null)
   const [form, setForm] = useState<Partner>({ name: '', email: '' })
-  const [connected, setConnected] = useState(false)
+  const [access, setAccess] = useState<PartnerAccess>('none')
+  const [sharing, setSharing] = useState(false)
   const [saving, setSaving] = useState(false)
   const back = () => goBack(router, '/profile')
 
+  const linked = access !== 'none'
+  const partnerName = saved?.name.trim().split(/\s+/)[0] || tPregnancies('partner')
   const emailChanged = !!saved && saved.email !== form.email
   const isDirty = emailChanged || (!!saved && saved.name !== form.name)
   const emailError = form.email.trim() !== '' && !isValidEmail(form.email)
   const allowLeave = useUnsavedGuard(isDirty)
 
   useEffect(() => {
-    Promise.all([loadPartner(), hasAcceptedPartner()]).then(([partner, accepted]) => {
+    Promise.all([loadPartner(), partnerAccess()]).then(([partner, now]) => {
       setSaved(partner)
       setForm(partner)
-      setConnected(accepted)
+      setAccess(now)
     })
   }, [])
 
   async function save() {
     setSaving(true)
     // A new email means a different person, so the old one loses access.
-    if (connected && emailChanged) {
+    if (linked && emailChanged) {
       const removed = await tryChange(removePartnerAccess().then(() => true))
       if (!removed) return setSaving(false)
-      setConnected(false)
+      setAccess('none')
     }
     const ok = await savePartner(form)
     setSaving(false)
@@ -53,7 +57,7 @@ export default function EditPartnerScreen() {
 
   function confirmSave() {
     Keyboard.dismiss()
-    if (!(connected && emailChanged)) return save()
+    if (!(linked && emailChanged)) return save()
     if (Platform.OS === 'web') {
       if (window.confirm(t('partnerUnlinkConfirmWeb'))) save()
       return
@@ -64,10 +68,35 @@ export default function EditPartnerScreen() {
     ])
   }
 
+  async function share() {
+    setSharing(true)
+    const shared = await tryChange(sharePregnancy().then(() => true))
+    setSharing(false)
+    if (shared) setAccess('connected')
+  }
+
+  function confirmShare() {
+    const title = tPregnancies('shareTitle', { name: partnerName })
+    const body = tPregnancies('shareBody', { name: partnerName })
+    if (Platform.OS === 'web') {
+      if (window.confirm(`${title}\n\n${body}`)) share()
+      return
+    }
+    Alert.alert(title, body, [
+      { text: t('cancel'), style: 'cancel' },
+      { text: tPregnancies('shareConfirm'), onPress: share },
+    ])
+  }
+
   return (
     <SettingsScreen title={t('yourPartner')} onBack={back}>
       {saved && (
         <>
+          {access === 'waiting' && !emailChanged && (
+            <Section>
+              <Row icon="heart" title={tPregnancies('share')} sub={tPregnancies('shareSub', { name: partnerName })} onPress={confirmShare} busy={sharing} />
+            </Section>
+          )}
           <Text style={styles.hint}>{t('partnerHint')}</Text>
           <Section>
             <Field label={t('partnerName')} value={form.name} onChangeText={name => setForm(f => ({ ...f, name }))} placeholder={t('partnerNamePlaceholder')} />
@@ -82,7 +111,7 @@ export default function EditPartnerScreen() {
               error={emailError && t('emailInvalid')}
             />
           </Section>
-          {connected && !emailChanged && (
+          {access === 'connected' && !emailChanged && (
             <View style={styles.connected}>
               <Ionicons name="checkmark-circle" size={18} color={colors.scheduledDot} />
               <Text style={styles.connectedText}>{t('partnerConnected')}</Text>

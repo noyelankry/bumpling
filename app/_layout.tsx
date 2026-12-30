@@ -12,6 +12,7 @@ import { DEV_BYPASS_KEY, allowDevBypass } from '../lib/devBypass'
 import { hasLMP, hasCompletedCatchUp, hasCompletedBooked, clearCarePlanData } from '../lib/carePlan'
 import { clearBrainDumpData } from '../lib/brainDump'
 import { clearCravingPartner } from '../lib/cravings'
+import { clearPrevious } from '../lib/previousPregnancies'
 import { retryConsent } from '../lib/consent'
 import { isPartner, PARTNER_REDEEM_FLAG } from '../lib/partnerInvite'
 import { isResettingPassword } from '../lib/passwordReset'
@@ -80,6 +81,7 @@ export default function RootLayout() {
         // First, so a routing check still running for the old account is cancelled.
         setUserId(null)
         clearCravingPartner()
+        clearPrevious()
         return Promise.all([forgetLastUser(), clearBrainDumpData(), clearCarePlanData()]).then(() => {})
       }
       // Not awaited: Supabase waits for this callback, so asking it for the session here would block both.

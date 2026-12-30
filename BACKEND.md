@@ -423,6 +423,20 @@ An owner can let her linked partner follow the contraction timer live.
 
 ## 22. Stopping pregnancy updates
 
-- **Column**: `pregnancies.updates_off` (migration `pregnancy_updates_off`). A plain yes or no: no reason and no time are stored. It is on the pregnancy, not the profile, so a later pregnancy starts fresh. `pregnancies` also joins realtime.
+- **Column**: `pregnancies.updates_off` (migration `pregnancy_updates_off`). A plain yes or no: no reason and no time are stored. It is on the pregnancy, not the profile, so a new pregnancy starts fresh (section 23). `pregnancies` also joins realtime.
 - **`updatesState()`** in `lib/carePlan.ts` gives `on`, `stopped` (her choice) or `over` (past week 43, worked out from the date). `useUpdates()` in `lib/updates.ts` follows it in screens.
 - **Closed apps**: `lib/widgetTask.tsx` refreshes the pregnancy and the scheduled reminders about every 30 minutes, only where the Android widget is on the home screen.
+
+## 23. Starting a new pregnancy
+
+An account can have any number of pregnancies. Migration `previous_pregnancies` and `notify-craving`, deployed 2026-12-30.
+
+- **The current one is the newest**, by `created_at`. There is no "current" or "ended" column, because a partner reads the row they are linked to and it would say that a newer one exists.
+- **Older rows are hidden from ordinary reads.** The owner's policies on `pregnancies` and `brain_dump_entries` cover the current pregnancy only, so app versions that expect one pregnancy keep working. She reads older ones through `previous_pregnancies()`, `previous_entries()` and `export_previous_pregnancies()`.
+- **Notes and cravings** have `pregnancy_id`, set by a trigger whatever the app sends. A partner's access to them, and to note photos, is checked per pregnancy, not per account.
+- **`start_new_pregnancy(previous_id, new_lmp, share)`** is safe to repeat after a lost answer. It also ends live contraction sharing and drops unused invite codes for the old pregnancy.
+- **`share_current_pregnancy()`** moves the partner's membership in one step. Redeeming a new code does the same. `remove_partner()` removes it from every pregnancy.
+- **`delete_previous_pregnancy()`** deletes the row, unless a partner is still linked. Then it empties the pregnancy, notes that in `emptied_pregnancies` (which no one can read), and the row goes once the partner moves on. Deleting it at once would send their phone to the "waiting" page.
+- **Live updates no longer send deletions**, because realtime doesn't apply access rules to them. Screens pick deletions up on their timer.
+- **`notify-craving`** looks up the partner of the craving's own pregnancy, so a private one sends nothing.
+- **On the phone** (`lib/phonePregnancy.ts`): bump photos and contractions of the first pregnancy a phone knew keep their old names, so nothing is moved. Later ones add the pregnancy's id.
