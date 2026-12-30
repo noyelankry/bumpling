@@ -25,6 +25,7 @@ import { clearMomContactData } from '../lib/momContact'
 import { clearContractionData } from '../lib/contractions'
 import { clearShare } from '../lib/contractionShare'
 import { bumpPhotosSupported, clearBumpPhotos } from '../lib/bumpPhotos'
+import { clearNotePhotos } from '../lib/notePhotos'
 import { exportMyData } from '../lib/dataExport'
 import { type ProfileData, loadProfile, setCachedProfile, clearProfileCache } from '../lib/profileData'
 import { remindersSupported } from '../lib/reminders'
@@ -110,7 +111,7 @@ export default function ProfileScreen() {
       showAlert(t('error'), error.message)
       return
     }
-    await Promise.all([clearContractionData(), clearShare(), clearBumpPhotos()])
+    await Promise.all([clearContractionData(), clearShare(), clearBumpPhotos(), clearNotePhotos()])
     await supabase.auth.signOut()
     clearProfileCache()
     await Promise.all([

@@ -17,7 +17,7 @@
   },
   "newWeek": {
     "name": "A new week",
-    "detail": "A small hello when you reach a new week, with baby's actual size.",
+    "detail": "A small hello when you reach a new week, with baby's estimated size.",
     "time": "Remind me at"
   },
   "note": "Test names never appear in a notification. Booked, done or skipped something? Its booking reminders stop.",
@@ -39,14 +39,14 @@
     "visitBodyAt": "At {{time}}. The details are in Bumpling.",
     "visitBody": "The details are in Bumpling.",
     "newWeekTitle": "Hello, week {{week}}",
-    "newWeekBody": "See baby's actual size this week."
+    "newWeekBody": "See baby's estimated size this week."
   },
   "partner": {
     "inviteTitle": "Want a reminder before appointments?",
     "inviteBody": "We can tell you the day before, and again two hours ahead. You choose the time.",
     "bookBy": "A week before one of her booking deadlines, and again the day before if it's still open.",
     "appointments": "The day before, and two hours before if a time was added.",
-    "newWeek": "A small hello when she reaches a new week, with baby's actual size.",
+    "newWeek": "A small hello when she reaches a new week, with baby's estimated size.",
     "note": "Test names never appear in a notification. This phone picks up changes to appointments when you open Bumpling.",
     "visitTomorrowTitle": "There's an appointment tomorrow",
     "visitSoonTitle": "The appointment is in two hours",

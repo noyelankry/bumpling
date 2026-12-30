@@ -5,6 +5,7 @@ import * as FileSystem from 'expo-file-system/legacy'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import { lastUserId } from './session'
 
+export type PhotoSource = { uri: string; width: number }
 export type BumpPhoto = { uri: string; takenAt: number }
 /** `wanted` is null until she answers the invitation on Today. */
 export type BumpSettings = { wanted: boolean | null; facing: 'front' | 'back' }
@@ -46,14 +47,18 @@ async function freeSlot(dir: string, takenAt: number): Promise<{ uri: string; ta
 }
 
 /** Re-encoding keeps files small and drops the location a gallery photo may carry. */
-export async function addBumpPhoto(source: { uri: string; width: number }, takenAt: number): Promise<BumpPhoto> {
-  const dir = await folder()
-  await FileSystem.makeDirectoryAsync(dir, { intermediates: true })
+export async function encodePhoto(source: PhotoSource): Promise<string> {
   const job = ImageManipulator.manipulate(source.uri)
   if (source.width > MAX_WIDTH) job.resize({ width: MAX_WIDTH })
-  const image = await (await job.renderAsync()).saveAsync({ compress: 0.85, format: SaveFormat.JPEG })
+  return (await (await job.renderAsync()).saveAsync({ compress: 0.85, format: SaveFormat.JPEG })).uri
+}
+
+export async function addBumpPhoto(source: PhotoSource, takenAt: number): Promise<BumpPhoto> {
+  const dir = await folder()
+  await FileSystem.makeDirectoryAsync(dir, { intermediates: true })
+  const uri = await encodePhoto(source)
   const photo = await freeSlot(dir, takenAt)
-  await FileSystem.moveAsync({ from: image.uri, to: photo.uri })
+  await FileSystem.moveAsync({ from: uri, to: photo.uri })
   await saveBumpSettings({ wanted: true })
   return photo
 }

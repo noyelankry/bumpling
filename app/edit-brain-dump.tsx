@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState } from 'react'
 import { View, StyleSheet, TouchableOpacity, TextInput, ScrollView, KeyboardAvoidingView, Platform, Alert, ActivityIndicator } from 'react-native'
+import { Image } from 'expo-image'
 import { Text } from '../components/Text'
+import { PenIcon, type PenIconName } from '../components/PenIcon'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -11,6 +13,10 @@ import { formatDate } from '../lib/pregnancy'
 import { useToday } from '../lib/today'
 import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, computeCareItems, getItemTitle, type CareItemWithCustom } from '../lib/carePlan'
 import { type Entry, type EntryKind, loadEntries, updateEntry, removeEntry, SUGGESTED_TAGS } from '../lib/brainDump'
+import { showAlert } from '../lib/alert'
+import { type PhotoSource } from '../lib/bumpPhotos'
+import { loadNotePhotos, notePhotosSupported, setNotePhoto } from '../lib/notePhotos'
+import { useNotePhotoPicker } from '../lib/useNotePhotoPicker'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
 
@@ -25,9 +31,9 @@ export default function EditBrainDumpScreen() {
   const { t: tCommon } = useTranslation('common')
   const { back: backIcon, forward } = useDirectionalIcon()
   const { isRTL } = useLanguage()
-  const KIND_OPTIONS: { kind: EntryKind; icon: IoniconsName; label: string }[] = [
-    { kind: 'thought', icon: 'bulb-outline', label: t('kindThought') },
-    { kind: 'doctor', icon: 'medical-outline', label: t('kindDoctor') },
+  const KIND_OPTIONS: { kind: EntryKind; icon: PenIconName; label: string }[] = [
+    { kind: 'thought', icon: 'heart', label: t('kindThought') },
+    { kind: 'doctor', icon: 'stethoscope', label: t('kindDoctor') },
   ]
   const tagLabel = (tag: string): string =>
     SUGGESTED_TAGS.includes(tag.toLowerCase()) ? tTag(`tag.${tag.toLowerCase()}` as 'tag.sleep') : tag
@@ -46,6 +52,11 @@ export default function EditBrainDumpScreen() {
   const [sharedWithPartner, setSharedWithPartner] = useState(false)
   const [openSection, setOpenSection] = useState<Section>(null)
   const [saving, setSaving] = useState(false)
+  const [savedPhoto, setSavedPhoto] = useState<string | undefined>()
+  // Undefined until she changes the photo; null once she removes it.
+  const [newPhoto, setNewPhoto] = useState<PhotoSource | null | undefined>()
+  const choosePhoto = useNotePhotoPicker(setNewPhoto)
+  const photoUri = newPhoto === undefined ? savedPhoto : newPhoto?.uri
 
   const [careItems, setCareItems] = useState<CareItemWithCustom[]>(DEFAULT_CARE_ITEMS)
   const [lmp, setLmp] = useState<Date>(today)
@@ -53,6 +64,7 @@ export default function EditBrainDumpScreen() {
   useFocusEffect(useCallback(() => {
     loadCareItems().then(setCareItems)
     loadLMP().then(setLmp)
+    loadNotePhotos().then(all => setSavedPhoto(id ? all[id] : undefined))
     loadEntries().then(all => {
       setEntries(all)
       const entry = all.find(e => e.id === id)
@@ -107,6 +119,11 @@ export default function EditBrainDumpScreen() {
       linkedAppointmentTitle: appointmentTitle,
       sharedWithPartner,
     })
+    try {
+      if (newPhoto !== undefined) await setNotePhoto(id, newPhoto)
+    } catch {
+      showAlert(tTag('photoSaveError'))
+    }
     setSaving(false)
     back()
   }
@@ -189,14 +206,31 @@ export default function EditBrainDumpScreen() {
                   style={[styles.typeChip, active && styles.typeChipActive]}
                   onPress={() => setKind(opt.kind)}
                 >
-                  <Ionicons name={opt.icon} size={13} color={active ? '#fff' : colors.textSecondary} />
-                  <Text style={[styles.typeChipText, active && styles.typeChipTextActive]}>{opt.label}</Text>
+                  <PenIcon name={opt.icon} size={18} />
+                  <Text style={styles.typeChipText}>{opt.label}</Text>
                 </TouchableOpacity>
               )
             })}
           </View>}
 
+          {photoUri && (
+            <>
+              <Image source={photoUri} style={styles.photo} contentFit="contain" accessibilityLabel={tTag('notePhoto')} />
+              <TouchableOpacity style={styles.photoRemove} onPress={() => setNewPhoto(null)} accessibilityRole="button">
+                <Ionicons name="close" size={15} color={colors.textMuted} />
+                <Text style={styles.photoRemoveText}>{tTag('removePhoto')}</Text>
+              </TouchableOpacity>
+            </>
+          )}
+
           <View style={styles.list}>
+            {!isCraving && notePhotosSupported && !photoUri && (
+              <TouchableOpacity style={[styles.optionRow, styles.optionWrap]} onPress={choosePhoto} activeOpacity={0.7} accessibilityRole="button">
+                <Ionicons name="camera-outline" size={18} color={colors.textSecondary} />
+                <Text style={[styles.optionLabel, { flex: 1 }]}>{tTag('addPhoto')}</Text>
+                <Ionicons name={forward} size={18} color={colors.textSecondary} />
+              </TouchableOpacity>
+            )}
             <OptionRow
               icon="reader-outline"
               label={t('addDetails')}
@@ -348,10 +382,13 @@ const styles = StyleSheet.create({
   inputRTL: { textAlign: 'right' },
 
   typeToggle:      { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.xs },
-  typeChip:        { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 7, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
-  typeChipActive:  { backgroundColor: colors.primary, borderColor: colors.primary },
-  typeChipText:    { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
-  typeChipTextActive: { color: '#fff' },
+  typeChip:        { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
+  typeChipActive:  { backgroundColor: colors.peach, borderColor: colors.peachDeep },
+  typeChipText:    { fontSize: 13, fontWeight: '500', color: colors.textPrimary },
+
+  photo:       { width: '100%', height: 260, borderRadius: radius.lg, marginTop: spacing.xs },
+  photoRemove: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start' },
+  photoRemoveText: { fontSize: 13.5, color: colors.textMuted },
 
   list:       { borderTopWidth: 1, borderTopColor: colors.border, marginBottom: spacing.md },
   optionWrap: { borderBottomWidth: 1, borderBottomColor: colors.border },

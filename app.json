@@ -50,15 +50,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Bumpling uses the photos you choose for your profile picture and bump photos.",
-          "cameraPermission": "Bumpling uses the camera to take your bump photos.",
+          "photosPermission": "Bumpling uses the photos you choose for your profile picture, bump photos and notes.",
+          "cameraPermission": "Bumpling uses the camera to take your bump photos and photos for your notes.",
           "microphonePermission": false
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Bumpling uses the camera to take your bump photos.",
+          "cameraPermission": "Bumpling uses the camera to take your bump photos and photos for your notes.",
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": false

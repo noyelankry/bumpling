@@ -181,3 +181,21 @@ export function HeartLine({ width = 120 }: { width?: number }) {
     </Svg>
   )
 }
+
+/** A loose pen loop that runs off the edge of the screen. */
+export function LoopLine({ width = 120 }: { width?: number }) {
+  const { isRTL } = useLanguage()
+  return (
+    <Svg width={width} height={width * 0.34} viewBox="0 0 120 41" style={isRTL && { transform: [{ scaleX: -1 }] }}>
+      <Path
+        d="M2 37C11 25 22 25 34 28C48 31 65 28 67 14C67 5 57 2 53 11C49 21 53 31 66 33C83 35 97 17 120 13"
+        stroke={colors.primaryDark}
+        strokeWidth={1.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity={0.75}
+        fill="none"
+      />
+    </Svg>
+  )
+}

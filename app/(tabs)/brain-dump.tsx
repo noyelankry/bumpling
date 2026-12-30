@@ -1,61 +1,82 @@
 import { useCallback, useState } from 'react'
 import { View, StyleSheet, TouchableOpacity, TextInput, ScrollView, Alert, Platform } from 'react-native'
+import { Image } from 'expo-image'
 import { Text } from '../../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter, useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
-import { BabyMark } from '../../components/illustrations'
+import { BabyMark, LoopLine } from '../../components/illustrations'
+import { PenIcon, type PenIconName } from '../../components/PenIcon'
 import { useAutoScrollEnabled } from '../../lib/useAutoScrollEnabled'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
+import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
+import { useToday } from '../../lib/today'
 import {
   type Entry, type EntryKind, type Filter,
-  loadEntries, addEntry, toggleDone, toggleSharedWithPartner, removeEntry, deleteAllEntries,
-  groupByDay, formatEntryTime, formatEntryDay, filterGroupOf,
+  loadEntries, addEntry, toggleDone, toggleSharedWithPartner, removeEntry, deleteAllEntries, filterGroupOf,
 } from '../../lib/brainDump'
+import { formatAdded } from '../../lib/cravings'
+import { type PhotoSource } from '../../lib/bumpPhotos'
+import { loadNotePhotos, notePhotosSupported, setNotePhoto } from '../../lib/notePhotos'
+import { useNotePhotoPicker } from '../../lib/useNotePhotoPicker'
 import { currentRole } from '../../lib/carePlan'
 import { loadSharedNotes, type SharedNote } from '../../lib/partnerView'
 import { subscribeToTable } from '../../lib/supabase'
 import { showAlert } from '../../lib/alert'
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name']
-
 type NoteKind = Exclude<EntryKind, 'craving'>
+type Action = { icon: IoniconsName; label: string; onPress: () => void; color?: string }
 
-const KIND_ICON: Record<NoteKind, { icon: IoniconsName; color: string }> = {
-  thought: { icon: 'bulb-outline', color: colors.creamDeep },
-  doctor: { icon: 'medical-outline', color: colors.lavenderDeep },
+const RECENT_COUNT = 3
+
+const KINDS: { kind: NoteKind; icon: PenIconName; label: 'filterDoctor' | 'filterPersonal' }[] = [
+  { kind: 'doctor', icon: 'stethoscope', label: 'filterDoctor' },
+  { kind: 'thought', icon: 'heart', label: 'filterPersonal' },
+]
+
+const FILTERS: { key: Filter; label: 'filterAll' | 'filterDoctor' | 'filterPersonal' }[] = [
+  { key: 'all', label: 'filterAll' },
+  { key: 'doctor', label: 'filterDoctor' },
+  { key: 'personal', label: 'filterPersonal' },
+]
+
+function noteIcon(note: { kind: EntryKind; text: string }): PenIconName {
+  if (note.kind === 'doctor') return 'stethoscope'
+  return note.text.trim().endsWith('?') ? 'bulb' : 'heart'
 }
 
 export default function BrainDumpScreen() {
+  useToday()
   const router = useRouter()
   const { t } = useTranslation('brainDump')
   const { isRTL, mirrorStyles } = useLanguage()
-  const KIND_META: Record<NoteKind, { icon: IoniconsName; color: string; label: string }> = {
-    thought: { ...KIND_ICON.thought, label: t('kindThought') },
-    doctor: { ...KIND_ICON.doctor, label: t('kindDoctor') },
-  }
-  const FILTERS: { key: Filter; label: string }[] = [
-    { key: 'all', label: t('filterAll') },
-    { key: 'doctor', label: t('filterDoctor') },
-    { key: 'personal', label: t('filterPersonal') },
-  ]
+  const { forward } = useDirectionalIcon()
   // A new one each day rather than every render — "tip of the day" should
   // feel stable if she checks back a few times, not reshuffle on every tap.
   const partnerTips = t('partnerTips', { returnObjects: true }) as string[]
   const partnerTip = partnerTips[Math.floor(Date.now() / 86400000) % partnerTips.length]
   const autoScroll = useAutoScrollEnabled()
   const [entries, setEntries] = useState<Entry[]>([])
+  const [photos, setPhotos] = useState<Record<string, string>>({})
   const [text, setText] = useState('')
   const [kind, setKind] = useState<NoteKind>('thought')
+  const [photo, setPhoto] = useState<PhotoSource | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [showAll, setShowAll] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
-  const [isPartnerView, setIsPartnerView] = useState(false)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [isPartnerView, setIsPartnerView] = useState<boolean | null>(null)
   const [sharedNotes, setSharedNotes] = useState<SharedNote[]>([])
+  const choosePhoto = useNotePhotoPicker(setPhoto)
 
   useFocusEffect(useCallback(() => {
+    let active = true
     let unsubscribe: (() => void) | undefined
     currentRole().then(role => {
+      if (!active) return
       const partner = role === 'partner'
       setIsPartnerView(partner)
       if (partner) {
@@ -64,29 +85,38 @@ export default function BrainDumpScreen() {
         // screen — push the change instead of waiting for the next focus.
         unsubscribe = subscribeToTable('brain_dump_entries', () => { loadSharedNotes().then(setSharedNotes) })
       } else {
-        load()
+        loadEntries().then(setEntries)
+        loadNotePhotos().then(setPhotos)
       }
     })
-    return () => unsubscribe?.()
+    return () => {
+      active = false
+      unsubscribe?.()
+    }
   }, []))
 
-  async function load() {
-    setEntries(await loadEntries())
-  }
+  const canAdd = !!(text.trim() || photo) && !saving
 
-  async function quickAdd() {
-    const trimmed = text.trim()
-    if (!trimmed) return
-    setEntries(await addEntry(entries, { text: trimmed, kind }))
+  async function add() {
+    if (!canAdd) return
+    setSaving(true)
+    const next = await addEntry(entries, { text: text.trim() || t('photoOnly'), kind })
+    if (next === entries) {
+      setSaving(false)
+      return showAlert(t('addError'))
+    }
+    if (photo) {
+      try {
+        await setNotePhoto(next[0].id, photo)
+        setPhotos(await loadNotePhotos())
+      } catch {
+        showAlert(t('photoSaveError'))
+      }
+    }
+    setEntries(next)
     setText('')
-  }
-
-  async function handleToggleDone(id: string) {
-    setEntries(await toggleDone(entries, id))
-  }
-
-  async function handleToggleShared(id: string) {
-    setEntries(await toggleSharedWithPartner(entries, id))
+    setPhoto(null)
+    setSaving(false)
   }
 
   function confirmDelete(id: string) {
@@ -101,43 +131,52 @@ export default function BrainDumpScreen() {
     ])
   }
 
-  function handleMenu() {
+  function confirmClear() {
     const doClear = async () => {
-      if (await deleteAllEntries()) setEntries([])
+      if (await deleteAllEntries()) setEntries(all => all.filter(e => e.kind === 'craving'))
       else showAlert(t('clearAllError'))
     }
     if (Platform.OS === 'web') {
       if (window.confirm(`${t('clearAllConfirm')}\n\n${t('clearAllWarning')}`)) doClear()
       return
     }
-    const confirmClear = () => Alert.alert(t('clearAllConfirm'), t('clearAllWarning'), [
+    Alert.alert(t('clearAllConfirm'), t('clearAllWarning'), [
       { text: t('cancel'), style: 'cancel' },
       { text: t('delete'), style: 'destructive', onPress: doClear },
     ])
-    Alert.alert(t('menuTitle'), undefined, [
-      { text: t('clearAll'), style: 'destructive', onPress: confirmClear },
-      { text: t('cancel'), style: 'cancel' },
-    ])
   }
+
+  const edit = (id: string) => {
+    setOpenId(null)
+    router.push({ pathname: '/edit-brain-dump', params: { id } })
+  }
+
+  const actionsFor = (item: Entry): Action[] => [
+    {
+      icon: item.done ? 'refresh' : 'checkmark',
+      label: t(item.done ? 'notDone' : 'done'),
+      onPress: async () => { setOpenId(null); setEntries(await toggleDone(entries, item.id)) },
+    },
+    { icon: 'create-outline', label: t('edit'), onPress: () => edit(item.id) },
+    {
+      icon: item.sharedWithPartner ? 'people' : 'people-outline',
+      label: t(item.sharedWithPartner ? 'unshareEntry' : 'shareEntry'),
+      onPress: async () => { setOpenId(null); setEntries(await toggleSharedWithPartner(entries, item.id)) },
+    },
+    { icon: 'trash-outline', label: t('delete'), onPress: () => confirmDelete(item.id), color: colors.urgent },
+  ]
 
   // Cravings have their own tab.
-  const notes = entries.filter(e => e.kind !== 'craving')
-
-  const counts = {
-    all: notes.length,
-    doctor: notes.filter(e => e.kind === 'doctor').length,
-    personal: notes.filter(e => filterGroupOf(e.kind) === 'personal').length,
-  }
-
-  const filtered = notes.filter(e => filter === 'all' || filterGroupOf(e.kind) === filter)
-  const sorted = [...filtered].sort((a, b) => Number(a.done) - Number(b.done) || b.createdAt.localeCompare(a.createdAt))
-  const groups = groupByDay(sorted)
-
+  const notes = entries
+    .filter(e => e.kind !== 'craving')
+    .sort((a, b) => Number(a.done) - Number(b.done) || b.createdAt.localeCompare(a.createdAt))
+  const inFilter = (key: Filter) => notes.filter(e => key === 'all' || filterGroupOf(e.kind) === key)
+  const shown = showAll ? inFilter(filter) : notes.slice(0, RECENT_COUNT)
   const partnerNotes = sharedNotes.filter(n => n.kind !== 'craving')
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <View style={styles.blobTopRight} pointerEvents="none" />
+      <View style={[styles.blob, mirrorStyles && styles.blobRTL]} pointerEvents="none" />
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
@@ -146,251 +185,280 @@ export default function BrainDumpScreen() {
         onContentSizeChange={autoScroll.onContentSizeChange}
         keyboardShouldPersistTaps="handled"
       >
-
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <BabyMark size={34} />
             <Text style={styles.appName}>Bumpling</Text>
           </View>
-          <View style={styles.headerRight}>
-            <TouchableOpacity style={styles.profileBtn} onPress={() => router.push('/profile')} accessibilityLabel={t('profileLabel')}>
-              <Ionicons name="person-outline" size={20} color={colors.textPrimary} />
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity style={styles.profileBtn} onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel={t('profileLabel')}>
+            <Ionicons name="person-outline" size={20} color={colors.textPrimary} />
+          </TouchableOpacity>
         </View>
 
-        {isPartnerView ? (
-          <>
-            <View style={styles.titleRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.title}>{t('partnerTitle')}</Text>
-                <Text style={styles.subtitle}>{t('partnerSub')}</Text>
-              </View>
+        {isPartnerView !== null && (
+          <View style={styles.titleRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.title}>{t(isPartnerView ? 'partnerTitle' : 'heroTitle')}</Text>
+              <Text style={styles.subtitle}>{t(isPartnerView ? 'partnerSub' : 'heroSub')}</Text>
             </View>
+            <View style={[styles.loop, mirrorStyles && styles.loopRTL]}><LoopLine width={122} /></View>
+          </View>
+        )}
 
-            {partnerNotes.length === 0 ? (
-              <View style={styles.partnerTipCard}>
-                <Ionicons name="heart-outline" size={18} color={colors.lavenderDeep} />
-                <Text style={styles.partnerTipText}>{partnerTip}</Text>
-              </View>
-            ) : (
-              <View style={styles.list}>
-                {partnerNotes.map(note => (
-                  <View key={note.id} style={styles.row}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.rowTitle}>{note.text}</Text>
-                      <Text style={styles.rowDetail}>{formatEntryDay(note.createdAt)} · {formatEntryTime(note.createdAt)}</Text>
-                    </View>
-                  </View>
-                ))}
-              </View>
-            )}
-          </>
+        {isPartnerView === true && (partnerNotes.length === 0 ? (
+          <View style={styles.softCard}>
+            <PenIcon name="heart" size={26} color={colors.accentText} />
+            <Text style={styles.softCardText}>{partnerTip}</Text>
+          </View>
         ) : (
-          <>
-            <View style={styles.titleRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.title}>{t('heroTitle')}</Text>
-                <Text style={styles.subtitle}>{t('heroSub')}</Text>
-              </View>
-              <TouchableOpacity style={styles.menuBtn} onPress={handleMenu} accessibilityLabel={t('moreOptions')} hitSlop={8}>
-                <Ionicons name="ellipsis-horizontal" size={18} color={colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
+          <View style={styles.list}>
+            {partnerNotes.map(note => <NoteCard key={note.id} note={note} />)}
+          </View>
+        ))}
 
+        {isPartnerView === false && (
+          <>
             <View style={styles.composer}>
-              <TextInput
-                style={[styles.input, isRTL && styles.inputRTL]}
-                value={text}
-                onChangeText={setText}
-                placeholder={t('placeholder')}
-                placeholderTextColor={colors.textSecondary}
-                multiline
-              />
               <View style={styles.composerRow}>
-                <View style={styles.typeToggle}>
-                  {(['thought', 'doctor'] as NoteKind[]).map(k => {
-                    const meta = KIND_META[k]
-                    const active = kind === k
-                    return (
-                      <TouchableOpacity
-                        key={k}
-                        style={[styles.typeChip, active && styles.typeChipActive]}
-                        onPress={() => setKind(k)}
-                      >
-                        <Ionicons name={meta.icon} size={13} color={active ? '#fff' : colors.textSecondary} />
-                        <Text style={[styles.typeChipText, active && styles.typeChipTextActive]}>{meta.label}</Text>
-                      </TouchableOpacity>
-                    )
-                  })}
-                </View>
+                <PenIcon name="sparkles" size={30} color={colors.primaryDark} />
+                <TextInput
+                  style={[styles.input, isRTL && styles.inputRTL]}
+                  value={text}
+                  onChangeText={setText}
+                  placeholder={t('placeholder')}
+                  placeholderTextColor={colors.textSecondary}
+                  multiline
+                />
                 <TouchableOpacity
-                  style={[styles.addBtn, !text.trim() && styles.addBtnDisabled, mirrorStyles && styles.addBtnRTL]}
-                  onPress={quickAdd}
-                  disabled={!text.trim()}
+                  style={[styles.sendBtn, !canAdd && styles.sendBtnDisabled]}
+                  onPress={add}
+                  disabled={!canAdd}
+                  accessibilityRole="button"
                   accessibilityLabel={t('addEntry')}
                 >
-                  <Ionicons name="add" size={20} color="#fff" />
+                  <Ionicons name="arrow-up" size={20} color="#fff" />
                 </TouchableOpacity>
+              </View>
+              {photo && (
+                <View style={styles.attached}>
+                  <Image source={photo.uri} style={styles.attachedPhoto} contentFit="cover" accessibilityLabel={t('photoAttached')} />
+                  <TouchableOpacity style={styles.attachedRemove} onPress={() => setPhoto(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('removePhoto')}>
+                    <Ionicons name="close" size={16} color={colors.textPrimary} />
+                  </TouchableOpacity>
+                </View>
+              )}
+              <View style={styles.divider} />
+              <View style={styles.chips}>
+                {KINDS.map(k => (
+                  <TouchableOpacity
+                    key={k.kind}
+                    style={[styles.chip, kind === k.kind && styles.chipActive]}
+                    onPress={() => setKind(k.kind)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: kind === k.kind }}
+                  >
+                    <PenIcon name={k.icon} size={17} />
+                    <Text style={styles.chipText}>{t(k.label)}</Text>
+                  </TouchableOpacity>
+                ))}
+                {notePhotosSupported && (
+                  <>
+                    <View style={styles.chipDivider} />
+                    <TouchableOpacity style={styles.chip} onPress={choosePhoto} accessibilityRole="button">
+                      <PenIcon name="camera" size={17} />
+                      <Text style={styles.chipText}>{t('addPhoto')}</Text>
+                    </TouchableOpacity>
+                  </>
+                )}
               </View>
             </View>
 
-            <View style={styles.filterRow}>
-              {FILTERS.map(f => (
-                <TouchableOpacity key={f.key} onPress={() => setFilter(f.key)} hitSlop={6}>
-                  <Text style={[styles.filterText, filter === f.key && styles.filterTextActive]}>
-                    {f.label} ({counts[f.key]})
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            {groups.length === 0 ? (
-              <Text style={styles.emptyText}>
-                {notes.length === 0 ? t('emptyNoEntries') : t('emptyNoMatch')}
-              </Text>
+            {notes.length === 0 ? (
+              <Text style={styles.emptyText}>{t('emptyNoEntries')}</Text>
             ) : (
-              groups.map(group => (
-                <View key={group.label} style={styles.section}>
-                  <Text style={styles.sectionLabel}>{group.label}</Text>
-                  <View style={styles.list}>
-                    {group.items.map(item => (
-                      <Row
-                        key={item.id}
-                        item={item}
-                        meta={KIND_META[item.kind as NoteKind]}
-                        onPress={() => router.push({ pathname: '/edit-brain-dump', params: { id: item.id } })}
-                        onToggleDone={() => handleToggleDone(item.id)}
-                        onToggleShared={() => handleToggleShared(item.id)}
-                        onDelete={() => confirmDelete(item.id)}
-                      />
+              <>
+                <View style={styles.listHeader}>
+                  <Text style={styles.listTitle}>{t(showAll ? 'all' : 'recent')}</Text>
+                  <TouchableOpacity
+                    style={styles.seeAll}
+                    onPress={() => { setShowAll(!showAll); setFilter('all'); setOpenId(null) }}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: showAll }}
+                  >
+                    <Text style={styles.seeAllText}>{t(showAll ? 'showLess' : 'seeAll')}</Text>
+                    <Ionicons name={showAll ? 'chevron-up' : forward} size={16} color={colors.textMuted} />
+                  </TouchableOpacity>
+                </View>
+
+                {showAll && (
+                  <View style={styles.filters}>
+                    {FILTERS.map(f => (
+                      <TouchableOpacity
+                        key={f.key}
+                        style={[styles.chip, filter === f.key && styles.chipActive]}
+                        onPress={() => setFilter(f.key)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: filter === f.key }}
+                      >
+                        <Text style={styles.chipText}>{t(f.label)} ({inFilter(f.key).length})</Text>
+                      </TouchableOpacity>
                     ))}
                   </View>
+                )}
+
+                {shown.length === 0 && <Text style={styles.emptyText}>{t('emptyNoMatch')}</Text>}
+                <View style={styles.list}>
+                  {shown.map(item => (
+                    <NoteCard
+                      key={item.id}
+                      note={item}
+                      photo={photos[item.id]}
+                      actions={openId === item.id ? actionsFor(item) : undefined}
+                      onPress={() => edit(item.id)}
+                      onToggle={() => setOpenId(id => id === item.id ? null : item.id)}
+                    />
+                  ))}
                 </View>
-              ))
+              </>
+            )}
+
+            <View style={styles.softCard}>
+              <PenIcon name="sprig" size={38} color={colors.primaryDark} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.softCardTitle}>{t('calmTitle')}</Text>
+                <Text style={styles.meta}>{t('calmBody')}</Text>
+              </View>
+            </View>
+
+            {showAll && notes.length > 0 && (
+              <TouchableOpacity style={styles.clearAll} onPress={confirmClear} accessibilityRole="button">
+                <Text style={styles.clearAllText}>{t('clearAll')}</Text>
+              </TouchableOpacity>
             )}
           </>
         )}
-
       </ScrollView>
     </SafeAreaView>
   )
 }
 
-function Row({ item, meta, onPress, onToggleDone, onToggleShared, onDelete }: {
-  item: Entry
-  meta: { icon: IoniconsName; color: string; label: string }
-  onPress: () => void
-  onToggleDone: () => void
-  onToggleShared: () => void
-  onDelete: () => void
+function NoteCard({ note, photo, actions, onPress, onToggle }: {
+  note: SharedNote | Entry
+  photo?: string
+  actions?: Action[]
+  onPress?: () => void
+  onToggle?: () => void
 }) {
   const { t } = useTranslation('brainDump')
+  const own = 'done' in note ? note : null
+  const meta = [
+    formatAdded(note.createdAt),
+    t(note.kind === 'doctor' ? 'filterDoctor' : 'filterPersonal'),
+    ...(own?.sharedWithPartner ? [t('shared')] : []),
+  ].join(' • ')
   return (
-    <View style={styles.row}>
-      <TouchableOpacity
-        style={[styles.checkbox, item.done && styles.checkboxChecked]}
-        onPress={onToggleDone}
-        hitSlop={6}
-        accessibilityLabel={item.done ? t('markNotDone') : t('markDone')}
-      >
-        {item.done && <Ionicons name="checkmark" size={12} color="#fff" />}
-      </TouchableOpacity>
-
-      <Ionicons name={meta.icon} size={15} color={item.done ? colors.textSecondary : meta.color} />
-
-      <TouchableOpacity style={styles.rowBody} onPress={onPress} activeOpacity={0.6}>
-        <Text style={[styles.rowTitle, item.done && styles.rowTitleDone]} numberOfLines={1}>{item.text}</Text>
-        {!!item.details && (
-          <Text style={styles.rowDetail} numberOfLines={1}>{item.details}</Text>
-        )}
-      </TouchableOpacity>
-
-      <View style={styles.rowTrailing}>
-        <Text style={styles.rowMeta}>{formatEntryTime(item.createdAt)}</Text>
-        <View style={styles.rowActions}>
+    <View style={styles.card}>
+      <View style={styles.cardRow}>
+        <TouchableOpacity style={styles.cardMain} onPress={onPress} disabled={!onPress} activeOpacity={0.6} accessibilityRole={onPress && 'button'}>
+          {photo ? (
+            <Image source={photo} style={styles.thumb} contentFit="cover" accessibilityLabel={t('notePhoto')} />
+          ) : (
+            <View style={styles.thumb}><PenIcon name={own?.done ? 'check' : noteIcon(note)} size={26} color={own?.done ? colors.textMuted : colors.textPrimary} /></View>
+          )}
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.cardTitle, own?.done && styles.cardTitleDone]} numberOfLines={own ? 2 : undefined}>{note.text}</Text>
+            {!!own?.details && <Text style={styles.meta} numberOfLines={1}>{own.details}</Text>}
+            <Text style={styles.meta}>{meta}</Text>
+          </View>
+        </TouchableOpacity>
+        {onToggle && (
           <TouchableOpacity
-            onPress={onToggleShared}
-            hitSlop={8}
-            accessibilityLabel={item.sharedWithPartner ? t('unshareEntry') : t('shareEntry')}
+            style={styles.moreBtn}
+            onPress={onToggle}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t('options', { note: note.text })}
+            accessibilityState={{ expanded: !!actions }}
           >
-            <Ionicons
-              name={item.sharedWithPartner ? 'people' : 'people-outline'}
-              size={15}
-              color={item.sharedWithPartner ? colors.sageDeep : colors.textSecondary}
-            />
+            <Ionicons name="ellipsis-horizontal" size={18} color={colors.textMuted} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={onDelete} hitSlop={8} accessibilityLabel={t('deleteEntry')}>
-            <Ionicons name="trash-outline" size={15} color={colors.urgent} />
-          </TouchableOpacity>
-        </View>
+        )}
       </View>
+      {actions && (
+        <View style={styles.actions}>
+          {actions.map(action => (
+            <TouchableOpacity key={action.label} style={styles.action} onPress={action.onPress} accessibilityRole="button">
+              <Ionicons name={action.icon} size={15} color={action.color ?? colors.textPrimary} />
+              <Text style={[styles.actionText, action.color && { color: action.color }]}>{action.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  safe:   { flex: 1, backgroundColor: colors.background, position: 'relative', overflow: 'hidden' },
+  safe:    { flex: 1, backgroundColor: colors.background, position: 'relative', overflow: 'hidden' },
+  blob:    { position: 'absolute', top: -170, right: -150, width: 400, height: 400, borderRadius: 200, backgroundColor: colors.peach, opacity: 0.4 },
+  blobRTL: { right: undefined, left: -150 },
+  scroll:  { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 40 },
 
-  // Same soft-corner-wash technique as the desktop web preview frame, scaled
-  // down for the screen itself — one touch of color on an otherwise flat
-  // page. Top-right only: a matching bottom-left blob sits right where the
-  // floating tab bar's own rounded shapes are, on a different layer outside
-  // this screen's container — at any screen height short enough to show it
-  // at all, it reads as a rendering glitch poking out from behind the tab
-  // bar rather than a deliberate corner wash, so it's not worth the risk.
-  blobTopRight: { position: 'absolute', top: -170, right: -150, width: 360, height: 360, borderRadius: 180, backgroundColor: colors.peach, opacity: 0.4 },
-  scroll: { paddingHorizontal: spacing.md, paddingTop: 28, paddingBottom: 56 },
-
-  header:     { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md },
+  header:     { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md, paddingHorizontal: 8 },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   appName:    { fontSize: 24, fontWeight: '700', color: colors.textPrimary },
   profileBtn: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
 
-  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, marginBottom: spacing.md },
-  title:    { fontFamily: fonts.headline, fontSize: 21, color: colors.textPrimary },
-  subtitle: { fontSize: 13, color: colors.textSecondary, marginTop: 3, lineHeight: 18 },
-  menuBtn:  { padding: 4, marginTop: 2 },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 18, marginBottom: 24, paddingStart: 8 },
+  title:    { fontFamily: fonts.headline, fontSize: 24, lineHeight: 31, color: colors.textPrimary },
+  subtitle: { fontSize: 14, color: colors.textMuted, marginTop: 6, lineHeight: 20 },
+  loop:     { marginRight: -20, marginTop: 6 },
+  loopRTL:  { marginRight: 0, marginLeft: -20 },
 
-  composer: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingVertical: spacing.sm, marginBottom: spacing.md },
-  input:    { fontSize: 15, color: colors.textPrimary, minHeight: 40, textAlignVertical: 'top', marginBottom: spacing.sm, textAlign: 'left' },
-  inputRTL: { textAlign: 'right' },
-  composerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  composer:    { backgroundColor: colors.card, borderRadius: radius.xl, padding: 12, marginBottom: 28, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  composerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  input:       { flex: 1, minHeight: 44, maxHeight: 160, paddingTop: 12, paddingBottom: 10, fontSize: 16, color: colors.textPrimary, textAlign: 'left' },
+  inputRTL:    { textAlign: 'right' },
+  sendBtn:     { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  sendBtnDisabled: { opacity: 0.45 },
 
-  typeToggle:      { flexDirection: 'row', flexWrap: 'wrap', gap: 8, flex: 1 },
-  typeChip:        { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 7, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
-  typeChipActive:  { backgroundColor: colors.primary, borderColor: colors.primary },
-  typeChipText:    { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
-  typeChipTextActive: { color: '#fff' },
+  attached:       { alignSelf: 'flex-start', marginTop: 8 },
+  attachedPhoto:  { width: 84, height: 84, borderRadius: radius.md },
+  attachedRemove: { position: 'absolute', top: -8, right: -8, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
 
-  addBtn:         { width: 36, height: 36, borderRadius: radius.pill, backgroundColor: colors.textPrimary, alignItems: 'center', justifyContent: 'center', marginLeft: spacing.xs },
-  addBtnRTL:      { marginLeft: 0, marginRight: spacing.xs },
-  addBtnDisabled: { opacity: 0.35 },
+  divider:     { height: 1, backgroundColor: colors.border, marginVertical: 10 },
+  chips:       { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  chip:        { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 38, paddingHorizontal: 9, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
+  chipActive:  { backgroundColor: colors.peach, borderColor: colors.peachDeep },
+  chipText:    { fontSize: 12.5, fontWeight: '500', color: colors.textPrimary },
+  chipDivider: { width: 1, height: 22, backgroundColor: colors.border },
 
-  filterRow: { flexDirection: 'row', gap: spacing.md, marginBottom: spacing.md },
-  filterText:       { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
-  filterTextActive: { color: colors.textPrimary },
+  listHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 30, marginBottom: spacing.sm, paddingHorizontal: 4 },
+  listTitle:  { fontSize: 17, fontWeight: '600', color: colors.textPrimary },
+  seeAll:     { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  seeAllText: { fontSize: 14, color: colors.textMuted },
+  filters:    { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: spacing.sm },
+  emptyText:  { fontSize: 14, color: colors.textMuted, lineHeight: 20, paddingHorizontal: 4, marginBottom: 24 },
+  list:       { gap: 10, marginBottom: 20 },
 
-  emptyText: { fontSize: 13.5, color: colors.textSecondary, lineHeight: 19, marginTop: spacing.sm },
+  card:      { backgroundColor: colors.card, borderRadius: radius.xl, padding: spacing.sm, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  cardRow:   { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  cardMain:  { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  thumb:     { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.peach, alignItems: 'center', justifyContent: 'center' },
+  cardTitle: { fontSize: 16, fontWeight: '500', color: colors.textPrimary },
+  cardTitleDone: { color: colors.textMuted, textDecorationLine: 'line-through' },
+  meta:      { fontSize: 12.5, color: colors.textMuted, marginTop: 2 },
+  moreBtn:   { paddingHorizontal: 6, paddingVertical: 8 },
 
-  partnerTipCard: { flexDirection: 'row', gap: 10, backgroundColor: colors.lavender, borderRadius: radius.xl, padding: spacing.sm, alignItems: 'flex-start' },
-  partnerTipText: { flex: 1, fontSize: 13.5, color: colors.textPrimary, opacity: 0.8, lineHeight: 19 },
+  actions:    { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: spacing.sm },
+  action:     { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  actionText: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
 
-  section:      { marginBottom: spacing.md },
-  sectionLabel: { fontSize: 11.5, fontWeight: '600', color: colors.textSecondary, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 2 },
-  list:         { borderTopWidth: 1, borderTopColor: colors.border },
+  softCard:      { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.peach, borderRadius: radius.xl, paddingHorizontal: 18, paddingVertical: 14 },
+  softCardTitle: { fontSize: 14.5, fontWeight: '600', color: colors.textPrimary },
+  softCardText:  { flex: 1, fontSize: 14, lineHeight: 20, color: colors.textPrimary },
 
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
-  checkbox:        { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  checkboxChecked: { backgroundColor: colors.sageDeep, borderColor: colors.sageDeep },
-
-  rowBody:  { flex: 1 },
-  rowTitle: { fontSize: 14.5, fontWeight: '600', color: colors.textPrimary },
-  rowTitleDone: { color: colors.textSecondary, textDecorationLine: 'line-through' },
-  rowDetail: { fontSize: 12.5, color: colors.textSecondary, marginTop: 2 },
-
-  rowTrailing: { alignItems: 'flex-end', gap: 8 },
-  rowMeta:     { fontSize: 11, color: colors.textSecondary },
-  rowActions:  { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  clearAll:     { alignSelf: 'center', minHeight: 44, justifyContent: 'center', marginTop: spacing.sm },
+  clearAllText: { fontSize: 13.5, color: colors.urgent },
 })

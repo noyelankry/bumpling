@@ -3,7 +3,7 @@
 import { supabase } from './supabase'
 import { currentUserId } from './session'
 import i18next from './i18n'
-import { getDateLocale } from './i18n/dateLocale'
+import { clearNotePhotos, setNotePhoto } from './notePhotos'
 
 export type EntryKind = 'thought' | 'doctor' | 'craving'
 export type Filter = 'all' | 'doctor' | 'personal'
@@ -127,7 +127,9 @@ export async function toggleSharedWithPartner(entries: Entry[], id: string): Pro
 }
 
 export async function removeEntry(entries: Entry[], id: string): Promise<Entry[]> {
-  await supabase.from('brain_dump_entries').delete().eq('id', id)
+  const { error } = await supabase.from('brain_dump_entries').delete().eq('id', id)
+  if (error) return entries
+  await setNotePhoto(id, null)
   return entries.filter(e => e.id !== id)
 }
 
@@ -136,6 +138,7 @@ export async function deleteAllEntries(): Promise<boolean> {
   const userId = await currentUserId()
   if (!userId) return false
   const { error } = await supabase.from('brain_dump_entries').delete().eq('user_id', userId).neq('kind', 'craving')
+  if (!error) await clearNotePhotos()
   return !error
 }
 
@@ -158,29 +161,4 @@ export function formatRelativeTime(iso: string): string {
 export function daysSince(iso: string): number {
   const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
   return Math.round((startOfDay(new Date()) - startOfDay(new Date(iso))) / 86400000)
-}
-
-/** "Today" / "Yesterday" / "Sep 28" section label for a createdAt timestamp. */
-export function formatEntryDay(iso: string): string {
-  const date = new Date(iso)
-  const diffDays = daysSince(iso)
-  if (diffDays === 0) return i18next.t('brainDump:today')
-  if (diffDays === 1) return i18next.t('brainDump:yesterday')
-  return date.toLocaleDateString(getDateLocale(), { month: 'short', day: 'numeric' })
-}
-
-export function formatEntryTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString(getDateLocale(), { hour: 'numeric', minute: '2-digit' })
-}
-
-/** Groups entries (assumed already sorted newest-first) into day sections. */
-export function groupByDay(entries: Entry[]): { label: string; items: Entry[] }[] {
-  const groups: { label: string; items: Entry[] }[] = []
-  for (const entry of entries) {
-    const label = formatEntryDay(entry.createdAt)
-    const last = groups[groups.length - 1]
-    if (last && last.label === label) last.items.push(entry)
-    else groups.push({ label, items: [entry] })
-  }
-  return groups
 }

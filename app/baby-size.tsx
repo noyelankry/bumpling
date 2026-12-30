@@ -14,10 +14,10 @@ import { useLanguage } from '../lib/i18n/LanguageProvider'
 import { babySize, screenScale, FIRST_FOOT_WEEK, FIRST_SIZE_WEEK, LAST_SIZE_WEEK, type BabySize } from '../lib/babySize'
 
 const canShare = Platform.OS !== 'web' || (typeof navigator !== 'undefined' && !!navigator.share)
-const RULER_MM = 80
-const STAGE_MM = 85
+const MAX_RULER_MM = 80
+const MIN_RULER_MM = 40
 
-/** The baby at true physical size, then a life-size footprint once the baby outgrows the screen. */
+/** An average baby at true physical scale, then a footprint once the baby outgrows the screen. */
 export default function BabySizeScreen() {
   const router = useRouter()
   const { t } = useTranslation('babySize')
@@ -31,6 +31,8 @@ export default function BabySizeScreen() {
 
   const size = babySize(picked)
   const { week } = size
+  // Whole centimetres, just past the baby or the foot, so the words and buttons stay on screen.
+  const rulerMm = Math.min(MAX_RULER_MM, Math.max(MIN_RULER_MM, Math.ceil(size.mm / 10) * 10))
   const isFoot = week >= FIRST_FOOT_WEEK
   // The first foot week has no foot before it to compare with.
   const canCompare = week > FIRST_SIZE_WEEK && week !== FIRST_FOOT_WEEK
@@ -72,8 +74,8 @@ export default function BabySizeScreen() {
           {step(1)}
         </View>
 
-        <View style={[styles.stage, { height: STAGE_MM * pointsPerMm }]}>
-          <Ruler pointsPerMm={pointsPerMm} />
+        <View style={[styles.stage, { height: (rulerMm + 5) * pointsPerMm }]}>
+          <Ruler mm={rulerMm} pointsPerMm={pointsPerMm} />
           <View style={styles.figure} accessible accessibilityRole="image" accessibilityLabel={caption}>
             <Figure size={size} pointsPerMm={pointsPerMm} />
             {comparing && canCompare && (
@@ -88,6 +90,7 @@ export default function BabySizeScreen() {
           <Text style={styles.line}>{size.line[language]}</Text>
           <Text style={styles.caption}>{caption}</Text>
           {size.headToToeCm && <Text style={styles.caption}>{t('headToToe', { cm: size.headToToeCm })}</Text>}
+          <Text style={styles.caption}>{t('note')}</Text>
         </View>
 
         <View style={styles.buttons}>
@@ -103,7 +106,7 @@ export default function BabySizeScreen() {
           )}
         </View>
 
-        <Text style={styles.note}>{t('note')}{exact ? '' : ` ${t('approx')}`}</Text>
+        {!exact && <Text style={styles.note}>{t('approx')}</Text>}
       </ScrollView>
     </SafeAreaView>
   )
@@ -116,11 +119,11 @@ function Figure({ size, pointsPerMm, outline }: { size: BabySize; pointsPerMm: n
     : <LifeSizeBaby height={height} outline={outline} early={size.week < 8} />
 }
 
-function Ruler({ pointsPerMm }: { pointsPerMm: number }) {
+function Ruler({ mm: length, pointsPerMm }: { mm: number; pointsPerMm: number }) {
   const { isRTL } = useLanguage()
-  const height = RULER_MM * pointsPerMm + 12
+  const height = length * pointsPerMm + 12
   const y = (mm: number) => height - 1 - mm * pointsPerMm
-  const ticks = Array.from({ length: RULER_MM / 5 + 1 }, (_, i) => i * 5)
+  const ticks = Array.from({ length: length / 5 + 1 }, (_, i) => i * 5)
   return (
     <Svg width={32} height={height}>
       {ticks.map(mm => <Path key={mm} d={`M${isRTL ? 32 : 0} ${y(mm)}h${(isRTL ? -1 : 1) * (mm % 10 ? 8 : 16)}`} stroke={colors.neutralChipDeep} strokeWidth={1.5} />)}
