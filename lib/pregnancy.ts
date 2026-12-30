@@ -43,8 +43,16 @@ const DAY_MS = 24 * 60 * 60 * 1000
 /** How far ahead of a booking deadline an item is worth surfacing. */
 const ACTIONABLE_HORIZON_DAYS = 30
 
+/** Midnight, `days` after the calendar day of `date`. */
 export function addDays(date: Date, days: number): Date {
-  return new Date(date.getTime() + days * DAY_MS)
+  // Older custom items have week fractions that a clock change left up to an hour short of a whole day.
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + Math.floor(days + 0.05))
+}
+
+/** Whole calendar days, however long a clock change made them. */
+export function daysBetween(from: Date, to: Date): number {
+  const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  return Math.round((midnight(to) - midnight(from)) / DAY_MS)
 }
 
 function addWeeks(date: Date, weeks: number): Date {
@@ -52,7 +60,7 @@ function addWeeks(date: Date, weeks: number): Date {
 }
 
 export function gestationalAge(lmp: Date, today: Date) {
-  const totalDays = Math.floor((today.getTime() - lmp.getTime()) / DAY_MS)
+  const totalDays = daysBetween(lmp, today)
   return { weeks: Math.floor(totalDays / 7), days: totalDays % 7, totalDays }
 }
 

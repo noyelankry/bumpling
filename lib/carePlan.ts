@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { confirmed, requireAccount } from './saving'
 import { supabase } from './supabase'
 import { currentUserId, lastUserId, orWhenOffline } from './session'
-import { addDays, computeCareItems, gestationalAge, type CareItem } from './pregnancy'
+import { addDays, computeCareItems, daysBetween, gestationalAge, type CareItem } from './pregnancy'
 import { today } from './today'
 import { rememberPregnancy } from './phonePregnancy'
 import i18next from './i18n'
@@ -448,7 +448,7 @@ export async function clearCarePlanData(): Promise<void> {
 
 /** Weeks-since-LMP for a plain calendar date — lets a user-picked date slot into the same window math. */
 function weeksSinceLMP(date: Date, lmp: Date): number {
-  return (date.getTime() - lmp.getTime()) / (7 * 24 * 60 * 60 * 1000)
+  return daysBetween(lmp, date) / 7
 }
 
 export async function scheduleItem(
