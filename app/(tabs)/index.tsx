@@ -18,7 +18,7 @@ import { useToday } from '../../lib/today'
 import { computeCareItems, getItemTitle, currentRole } from '../../lib/carePlan'
 import { useCarePlan } from '../../lib/useCarePlan'
 import { type Entry, loadEntries, formatRelativeTime } from '../../lib/brainDump'
-import { cravingStatus } from '../../lib/cravings'
+import { cravingStatus, loadCravingPartner } from '../../lib/cravings'
 import { syncShare, useSharedContractions } from '../../lib/contractionShare'
 import { currentSession } from '../../lib/contractionRules'
 import { bumpPhotosSupported, FIRST_BUMP_WEEK, loadBumpPhotos, loadBumpSettings, saveBumpSettings, type BumpPhoto } from '../../lib/bumpPhotos'
@@ -52,7 +52,7 @@ export default function HomeScreen() {
   const weeklyFact = getWeeklyFact(age.weeks, language)
 
   useFocusEffect(useCallback(() => {
-    currentRole().then(role => { if (role !== 'partner') syncShare() })
+    currentRole().then(role => { if (role === 'partner') return; syncShare(); loadCravingPartner() })
     if (remindersSupported) loadReminderSettings().then(setReminders)
     loadShowFruit().then(setShowFruit)
     loadBumpSettings().then(s => setBumpWanted(s.wanted))

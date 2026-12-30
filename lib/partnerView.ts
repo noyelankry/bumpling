@@ -7,16 +7,24 @@
 // here; this just narrows the query to match.
 import { supabase } from './supabase'
 import { currentUserId } from './session'
-import type { EntryKind } from './brainDump'
+import { type EntryKind, lastSeenEntries } from './brainDump'
 
 export type SharedNote = { id: string; text: string; createdAt: string; kind: EntryKind; photo?: { uri: string; cacheKey: string } }
 
+/** Notes another screen already loaded, without their photos. */
+export function lastSeenSharedNotes(): SharedNote[] {
+  return (lastSeenEntries() ?? [])
+    .filter(e => e.sharedWithPartner)
+    .map(({ id, text, createdAt, kind }) => ({ id, text, createdAt, kind }))
+}
+
 export async function loadSharedNotes(): Promise<SharedNote[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('brain_dump_entries')
     .select('id,text,created_at,kind,user_id')
     .eq('shared_with_partner', true)
     .order('created_at', { ascending: false })
+  if (error) return lastSeenSharedNotes()
   const photos = data?.length ? await sharedPhotos(data[0].user_id) : {}
   return (data ?? []).map(row => ({ id: row.id, text: row.text, createdAt: row.created_at, kind: row.kind, photo: photos[row.id] }))
 }

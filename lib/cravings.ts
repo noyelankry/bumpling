@@ -2,6 +2,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { supabase } from './supabase'
 import { type Entry, daysSince } from './brainDump'
+import { loadPartner } from './partner'
+import { hasAcceptedPartner } from './partnerInvite'
 import type { PenIconName } from '../components/PenIcon'
 import i18next from './i18n'
 import { getDateLocale } from './i18n/dateLocale'
@@ -30,6 +32,25 @@ export async function notifyPartner(id: string): Promise<boolean> {
   if (error || !data?.sent) return false
   await AsyncStorage.setItem(NOTIFIED_KEY, JSON.stringify([id, ...(await loadNotifiedCravings())].slice(0, 50)))
   return true
+}
+
+export type CravingPartner = { name: string; connected: boolean; notified: string[] }
+
+let seenPartner: CravingPartner | null = null
+
+export function lastSeenCravingPartner(): CravingPartner | null {
+  return seenPartner
+}
+
+/** What the owner's "sent to your partner" card needs, loaded together so it doesn't change as it appears. */
+export async function loadCravingPartner(): Promise<CravingPartner> {
+  const [partner, connected, notified] = await Promise.all([loadPartner(), hasAcceptedPartner(), loadNotifiedCravings()])
+  seenPartner = { name: partner.name.trim().split(/\s+/)[0], connected, notified }
+  return seenPartner
+}
+
+export function clearCravingPartner(): void {
+  seenPartner = null
 }
 
 /** Active ones first, newest first within each half. */

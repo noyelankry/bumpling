@@ -10,11 +10,9 @@ import { BabyMark, HeartLine } from '../../components/illustrations'
 import { PenIcon } from '../../components/PenIcon'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
 import { useToday } from '../../lib/today'
-import { type Entry, loadEntries, addEntry, removeEntry } from '../../lib/brainDump'
-import { type ComposerIconName, type CravingStatus, COMPOSER_ICONS, cravingIcon, cravingStatus, formatAdded, isEarlier, loadComposerIcon, loadNotifiedCravings, notifyPartner, saveComposerIcon, setCravingStatus, sortCravings } from '../../lib/cravings'
-import { currentRole } from '../../lib/carePlan'
-import { loadPartner } from '../../lib/partner'
-import { hasAcceptedPartner } from '../../lib/partnerInvite'
+import { type Entry, lastSeenEntries, loadEntries, addEntry, removeEntry } from '../../lib/brainDump'
+import { type ComposerIconName, type CravingStatus, COMPOSER_ICONS, cravingIcon, cravingStatus, formatAdded, isEarlier, lastSeenCravingPartner, loadComposerIcon, loadCravingPartner, notifyPartner, saveComposerIcon, setCravingStatus, sortCravings } from '../../lib/cravings'
+import { currentRole, lastSeenRole } from '../../lib/carePlan'
 import { subscribeToTable } from '../../lib/supabase'
 import { showAlert } from '../../lib/alert'
 import { enablePush, getPushStatus, type PushStatus } from '../../lib/pushNotifications'
@@ -33,11 +31,12 @@ export default function CravingsScreen() {
   const router = useRouter()
   const { t } = useTranslation('cravings')
   const { isRTL, mirrorStyles } = useLanguage()
-  const [entries, setEntries] = useState<Entry[]>([])
-  const [isPartnerView, setIsPartnerView] = useState<boolean | null>(null)
-  const [partnerName, setPartnerName] = useState('')
-  const [partnerConnected, setPartnerConnected] = useState(false)
-  const [notified, setNotified] = useState<string[]>([])
+  const [entries, setEntries] = useState<Entry[]>(() => lastSeenEntries() ?? [])
+  const [loaded, setLoaded] = useState(() => lastSeenEntries() !== null)
+  const [isPartnerView, setIsPartnerView] = useState<boolean | null>(() => lastSeenRole() && lastSeenRole() === 'partner')
+  const [partnerName, setPartnerName] = useState(() => lastSeenCravingPartner()?.name ?? '')
+  const [partnerConnected, setPartnerConnected] = useState(() => lastSeenCravingPartner()?.connected ?? false)
+  const [notified, setNotified] = useState<string[]>(() => lastSeenCravingPartner()?.notified ?? [])
   const [pushStatus, setPushStatus] = useState<PushStatus>('unsupported')
   const [text, setText] = useState('')
   const [details, setDetails] = useState('')
@@ -49,7 +48,7 @@ export default function CravingsScreen() {
   const [showEarlier, setShowEarlier] = useState(false)
 
   useFocusEffect(useCallback(() => {
-    const load = () => { loadEntries().then(setEntries) }
+    const load = () => { loadEntries().then(all => { setEntries(all); setLoaded(true) }) }
     load()
     loadComposerIcon().then(setComposerIcon)
     currentRole().then(role => {
@@ -57,9 +56,7 @@ export default function CravingsScreen() {
       setIsPartnerView(partner)
       if (partner) getPushStatus().then(setPushStatus)
       else {
-        loadPartner().then(p => setPartnerName(p.name.trim().split(/\s+/)[0]))
-        hasAcceptedPartner().then(setPartnerConnected)
-        loadNotifiedCravings().then(setNotified)
+        loadCravingPartner().then(p => { setPartnerName(p.name); setPartnerConnected(p.connected); setNotified(p.notified) })
       }
     })
     // Either of them may be watching this screen when the other changes something.
@@ -270,7 +267,7 @@ export default function CravingsScreen() {
             </View>
 
             {current.length === 0 ? (
-              <Text style={styles.emptyText}>{t(isPartnerView ? 'partnerEmpty' : 'empty')}</Text>
+              loaded && <Text style={styles.emptyText}>{t(isPartnerView ? 'partnerEmpty' : 'empty')}</Text>
             ) : (
               <View style={styles.list}>{current.map(renderCard)}</View>
             )}

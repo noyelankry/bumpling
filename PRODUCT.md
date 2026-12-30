@@ -159,7 +159,7 @@ Changing the partner's email removes their access after a confirmation. The data
 | Contraction history, the doctor's numbers, the birth-day plan | The phone only; a copy of the current contractions is stored while live sharing is on |
 | Reminder, fruit card and widget settings | The phone only |
 
-Today and Plan open at once from the last copy seen on the phone.
+Today and Plan open at once from the last copy seen on the phone. Brain dump and Cravings open with what Today already loaded, which is held only while the app is open.
 
 ## Brand Commitments
 
@@ -175,7 +175,7 @@ Today and Plan open at once from the last copy seen on the phone.
 | Item | Notes |
 |---|---|
 | Cravings Wrapped | A playful recap near the end of the pregnancy, built on the craving history, which starts on 2026-12-30 |
-| Craving notifications that arrive | The server side is live. Android needs a Firebase project; iPhone needs a paid Apple Developer account and an APNs key. |
+| Craving notifications that arrive | The server side is live and Android is connected to Firebase, but not yet tried on a real phone. iPhone needs a paid Apple Developer account and an APNs key. |
 | Android widget | Needs a separate tool from the iPhone one |
 | Newer web preview | Idea: today's app with browser storage standing in for the database |
 | Sign in with Apple or Google | See `BACKEND.md` section 13 |

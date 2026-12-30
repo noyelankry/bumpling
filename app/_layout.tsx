@@ -8,7 +8,9 @@ import { useFonts as useNotoSansHebrewFonts, NotoSansHebrew_400Regular, NotoSans
 import { supabase } from '../lib/supabase'
 import { currentUserId, forgetLastUser, verifySession } from '../lib/session'
 import { DEV_BYPASS_KEY, allowDevBypass } from '../lib/devBypass'
-import { hasLMP, hasCompletedCatchUp, hasCompletedBooked } from '../lib/carePlan'
+import { hasLMP, hasCompletedCatchUp, hasCompletedBooked, clearCarePlanData } from '../lib/carePlan'
+import { clearBrainDumpData } from '../lib/brainDump'
+import { clearCravingPartner } from '../lib/cravings'
 import { isPartner, PARTNER_REDEEM_FLAG } from '../lib/partnerInvite'
 import { fonts, colors, spacing } from '../lib/theme'
 import '../lib/i18n'
@@ -72,7 +74,8 @@ export default function RootLayout() {
       if (event === 'SIGNED_OUT') {
         // First, so a routing check still running for the old account is cancelled.
         setUserId(null)
-        await forgetLastUser()
+        clearCravingPartner()
+        await Promise.all([forgetLastUser(), clearBrainDumpData(), clearCarePlanData()])
         return
       }
       setUserId(await currentUserId())

@@ -1,7 +1,7 @@
 // Shared brain-dump storage: free-form notes, doctor questions and cravings,
 // optionally enriched with details/tags/an appointment link.
 import { supabase } from './supabase'
-import { currentUserId } from './session'
+import { currentUserId, lastUserId } from './session'
 import i18next from './i18n'
 import { removeAllNotePhotos, setNotePhoto } from './notePhotos'
 
@@ -47,11 +47,21 @@ function fromRow(row: Record<string, any>): Entry {
   }
 }
 
+// Kept in memory only, so a screen can open with the entries another one already loaded.
+let seenEntries: Entry[] | null = null
+
+export function lastSeenEntries(): Entry[] | null {
+  return seenEntries
+}
+
 export async function loadEntries(): Promise<Entry[]> {
   const userId = await currentUserId()
   if (!userId) return []
-  const { data } = await supabase.from('brain_dump_entries').select('*').order('created_at', { ascending: false })
-  return (data ?? []).map(fromRow)
+  const { data, error } = await supabase.from('brain_dump_entries').select('*').order('created_at', { ascending: false })
+  if (error) return seenEntries ?? []
+  const entries = data.map(fromRow)
+  if (await lastUserId() === userId) seenEntries = entries
+  return entries
 }
 
 export async function addEntry(entries: Entry[], details: {
@@ -140,8 +150,10 @@ export async function deleteAllEntries(): Promise<boolean> {
   return !error
 }
 
-// Runs on sign-out, so it must never delete server data. No-op now — data is server-side and cascade-deleted on account deletion, not local.
-export async function clearBrainDumpData(): Promise<void> {}
+// Runs on sign-out, so it must never delete server data.
+export async function clearBrainDumpData(): Promise<void> {
+  seenEntries = null
+}
 
 /** Coarse "3h ago" label for the home screen preview card. */
 export function formatRelativeTime(iso: string): string {

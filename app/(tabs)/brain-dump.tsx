@@ -15,14 +15,14 @@ import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useToday } from '../../lib/today'
 import {
   type Entry, type EntryKind, type Filter,
-  loadEntries, addEntry, toggleDone, toggleSharedWithPartner, removeEntry, deleteAllEntries, filterGroupOf, matchesSearch, SUGGESTED_TAGS,
+  lastSeenEntries, loadEntries, addEntry, toggleDone, toggleSharedWithPartner, removeEntry, deleteAllEntries, filterGroupOf, matchesSearch, SUGGESTED_TAGS,
 } from '../../lib/brainDump'
 import { formatAdded } from '../../lib/cravings'
 import { type PhotoSource } from '../../lib/bumpPhotos'
 import { loadNotePhotos, notePhotosSupported, setNotePhoto, syncNotePhotos } from '../../lib/notePhotos'
 import { useNotePhotoPicker } from '../../lib/useNotePhotoPicker'
-import { currentRole } from '../../lib/carePlan'
-import { loadSharedNotes, type SharedNote } from '../../lib/partnerView'
+import { currentRole, lastSeenRole } from '../../lib/carePlan'
+import { lastSeenSharedNotes, loadSharedNotes, type SharedNote } from '../../lib/partnerView'
 import { subscribeToTable } from '../../lib/supabase'
 import { showAlert } from '../../lib/alert'
 
@@ -58,7 +58,8 @@ export default function BrainDumpScreen() {
   // feel stable if she checks back a few times, not reshuffle on every tap.
   const partnerTips = t('partnerTips', { returnObjects: true }) as string[]
   const partnerTip = partnerTips[Math.floor(Date.now() / 86400000) % partnerTips.length]
-  const [entries, setEntries] = useState<Entry[]>([])
+  const [entries, setEntries] = useState<Entry[]>(() => lastSeenEntries() ?? [])
+  const [loaded, setLoaded] = useState(() => lastSeenEntries() !== null)
   const [photos, setPhotos] = useState<Record<string, string>>({})
   const [text, setText] = useState('')
   const [kind, setKind] = useState<NoteKind>('thought')
@@ -70,8 +71,8 @@ export default function BrainDumpScreen() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [openPhoto, setOpenPhoto] = useState<SharedNote['photo']>()
   const [openId, setOpenId] = useState<string | null>(null)
-  const [isPartnerView, setIsPartnerView] = useState<boolean | null>(null)
-  const [sharedNotes, setSharedNotes] = useState<SharedNote[]>([])
+  const [isPartnerView, setIsPartnerView] = useState<boolean | null>(() => lastSeenRole() && lastSeenRole() === 'partner')
+  const [sharedNotes, setSharedNotes] = useState<SharedNote[]>(lastSeenSharedNotes)
   const choosePhoto = useNotePhotoPicker(setPhoto)
 
   useFocusEffect(useCallback(() => {
@@ -82,12 +83,13 @@ export default function BrainDumpScreen() {
       const partner = role === 'partner'
       setIsPartnerView(partner)
       if (partner) {
-        loadSharedNotes().then(setSharedNotes)
+        const load = () => { loadSharedNotes().then(notes => { setSharedNotes(notes); setLoaded(true) }) }
+        load()
         // Mom may share/unshare a note while her partner is sitting on this
         // screen — push the change instead of waiting for the next focus.
-        unsubscribe = subscribeToTable('brain_dump_entries', () => { loadSharedNotes().then(setSharedNotes) })
+        unsubscribe = subscribeToTable('brain_dump_entries', load)
       } else {
-        loadEntries().then(setEntries)
+        loadEntries().then(all => { setEntries(all); setLoaded(true) })
         const showPhotos = () => loadNotePhotos().then(all => { if (active) setPhotos(all) })
         showPhotos()
         syncNotePhotos().then(showPhotos, () => {})
@@ -218,7 +220,7 @@ export default function BrainDumpScreen() {
           </View>
         )}
 
-        {isPartnerView === true && (partnerNotes.length === 0 ? (
+        {isPartnerView === true && (partnerNotes.length === 0 ? loaded && (
           <View style={styles.softCard}>
             <PenIcon name="heart" size={26} color={colors.accentText} />
             <Text style={styles.softCardText}>{partnerTip}</Text>
@@ -289,7 +291,7 @@ export default function BrainDumpScreen() {
             </View>
 
             {notes.length === 0 ? (
-              <Text style={styles.emptyText}>{t('emptyNoEntries')}</Text>
+              loaded && <Text style={styles.emptyText}>{t('emptyNoEntries')}</Text>
             ) : (
               <>
                 <View style={styles.listHeader}>

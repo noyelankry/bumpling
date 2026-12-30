@@ -76,6 +76,7 @@ type PregnancyRow = { id: string; lmp_date: string; catchup_done: boolean; booke
 // navigation actually was. Cleared on any write (see invalidateCache below)
 // and on sign-out/account-deletion (clearCarePlanData), never persisted.
 let pregnancyCache: { userId: string; row: PregnancyRow } | null = null
+let seenRole: PregnancyRow['role'] | null = null
 let careItemsCache: { pregnancyId: string; items: CareItemWithCustom[] } | null = null
 
 // Screens opening together share one request; dropped on any write so an older answer can't fill the cache.
@@ -84,6 +85,7 @@ let careItemsRequest: { pregnancyId: string; result: Promise<CareItemWithCustom[
 
 async function invalidateCache() {
   pregnancyCache = null
+  seenRole = null
   pregnancyRequest = null
   invalidateCareItemsCache()
   await Promise.all([AsyncStorage.removeItem(PREGNANCY_KEY), AsyncStorage.removeItem(CARE_ITEMS_KEY)])
@@ -114,7 +116,9 @@ async function currentPregnancy(): Promise<PregnancyRow | null> {
 // Last known row, so a signed-in user without a connection isn't sent back through onboarding.
 async function savedPregnancy(userId: string): Promise<PregnancyRow | null> {
   const saved = JSON.parse((await AsyncStorage.getItem(PREGNANCY_KEY)) ?? 'null')
-  return saved?.userId === userId ? saved.row : null
+  if (saved?.userId !== userId) return null
+  seenRole ??= saved.row.role
+  return saved.row
 }
 
 function fetchPregnancy(userId: string, retry: boolean): Promise<PregnancyRow | null> {
@@ -124,6 +128,7 @@ function fetchPregnancy(userId: string, retry: boolean): Promise<PregnancyRow | 
   request.result = request.result.then(async row => {
     if (row && pregnancyRequest === request) {
       pregnancyCache = { userId, row }
+      seenRole = row.role
       await AsyncStorage.setItem(PREGNANCY_KEY, JSON.stringify({ userId, row }))
     }
     return row
@@ -166,6 +171,11 @@ export async function currentPregnancyId(): Promise<string | null> {
 /** Lets screens hide/disable write actions for a partner without a separate query. */
 export async function currentRole(): Promise<'owner' | 'partner' | null> {
   return (await currentPregnancy())?.role ?? null
+}
+
+/** The role as far as this phone knows, without waiting; null before anything has loaded. */
+export function lastSeenRole(): 'owner' | 'partner' | null {
+  return seenRole
 }
 
 function toRow(pregnancyId: string, userId: string, item: CareItemWithCustom) {
