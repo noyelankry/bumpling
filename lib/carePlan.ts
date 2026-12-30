@@ -164,7 +164,7 @@ async function queryPregnancy(userId: string, retry: boolean): Promise<Pregnancy
   return partnerPregnancy ? { ...partnerPregnancy, role: 'partner' } : null
 }
 
-/** For other modules (health_logs, birth_preferences) that need to scope their own rows to the current pregnancy. */
+/** For other modules (birth_preferences) that need to scope their own rows to the current pregnancy. */
 export async function currentPregnancyId(): Promise<string | null> {
   return (await currentPregnancy())?.id ?? null
 }

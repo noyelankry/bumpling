@@ -33,7 +33,7 @@ export default function PrivacyPolicyScreen() {
           <Text style={styles.draftBannerText}>{t('draftBanner')}</Text>
         </View>
         <Text style={styles.body}>{t('privacyPolicyBody')}</Text>
-        {SUPPORT_EMAIL !== '' && <Text style={[styles.body, { marginTop: 22 }]}>{t('contact', { email: SUPPORT_EMAIL })}</Text>}
+        <Text style={[styles.body, { marginTop: 22 }]}>{t('contact', { email: SUPPORT_EMAIL })}</Text>
       </ScrollView>
     </SafeAreaView>
   )

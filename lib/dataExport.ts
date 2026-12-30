@@ -13,7 +13,6 @@ const TABLES = [
   'profiles',
   'pregnancies',
   'care_items',
-  'health_logs',
   'brain_dump_entries',
   'craving_events',
   'birth_preferences',

@@ -4,8 +4,7 @@ import * as Device from 'expo-device'
 import i18next from './i18n'
 import { showAlert } from './alert'
 
-/** Until this is filled in, the app offers no way to write to us. */
-export const SUPPORT_EMAIL = ''
+export const SUPPORT_EMAIL = 'bumpling.support@gmail.com'
 
 export function appVersion(): string {
   const { version = '—', extra } = Constants.expoConfig ?? {}

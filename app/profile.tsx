@@ -17,7 +17,7 @@ import { useToday } from '../lib/today'
 import { DEV_BYPASS_KEY } from '../lib/devBypass'
 import { goBack } from '../lib/navigation'
 import { tryChange } from '../lib/saving'
-import { SUPPORT_EMAIL, reportProblem } from '../lib/support'
+import { reportProblem } from '../lib/support'
 import { logOut } from '../lib/logOut'
 import { showAlert } from '../lib/alert'
 import { clearBrainDumpData } from '../lib/brainDump'
@@ -256,7 +256,6 @@ export default function ProfileScreen() {
               <Section title={t('yourPregnancy')}>
                 <Row icon="calendar" title={t('lastPeriod')} sub={lmp ? formatDate(lmp) : t('lastPeriodNotSet')} onPress={() => router.push('/change-lmp')} />
                 {bumpPhotosSupported && <Row icon="camera" title={t('bumpPhotos')} sub={t('bumpPhotosSub')} onPress={() => router.push('/bump-photos')} />}
-                <Row icon="pulse" title={t('vitals')} onPress={() => router.push('/vitals')} />
               </Section>
               <Section title={t('yourPartner')}>
                 <Row
@@ -358,7 +357,7 @@ export default function ProfileScreen() {
             <Row icon="lock" title={t('changePassword')} onPress={() => router.push('/change-password')} />
             <Row icon="download" title={t('downloadMyData')} onPress={downloadMyData} busy={exporting} action />
             <Row icon="info" title={t('aboutAndLegal')} onPress={() => router.push('/legal')} />
-            {SUPPORT_EMAIL !== '' && <Row icon="bulb" title={tSupport('report')} sub={tSupport('reportSub')} onPress={reportProblem} />}
+            <Row icon="bulb" title={tSupport('report')} sub={tSupport('reportSub')} onPress={reportProblem} />
             <Row icon="replay" title={t('viewOnboardingAgain')} onPress={() => router.push('/(auth)/onboarding?replay=1')} />
           </Section>
 

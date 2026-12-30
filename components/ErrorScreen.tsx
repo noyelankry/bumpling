@@ -4,7 +4,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { ErrorBoundaryProps } from 'expo-router'
 import i18next from '../lib/i18n'
 import { resolveLanguage } from '../lib/i18n/languageStorage'
-import { SUPPORT_EMAIL, reportProblem } from '../lib/support'
+import { reportProblem } from '../lib/support'
 import { colors, radius, spacing } from '../lib/theme'
 import { BabyMark } from './illustrations'
 
@@ -25,11 +25,9 @@ export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
       <TouchableOpacity style={styles.retry} onPress={retry} accessibilityRole="button">
         <Text style={styles.retryText}>{t('tryAgain')}</Text>
       </TouchableOpacity>
-      {SUPPORT_EMAIL !== '' && (
-        <TouchableOpacity style={styles.report} onPress={reportProblem} accessibilityRole="button">
-          <Text style={styles.reportText}>{t('report')}</Text>
-        </TouchableOpacity>
-      )}
+      <TouchableOpacity style={styles.report} onPress={reportProblem} accessibilityRole="button">
+        <Text style={styles.reportText}>{t('report')}</Text>
+      </TouchableOpacity>
     </View>
   )
 }

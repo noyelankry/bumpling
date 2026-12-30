@@ -53,7 +53,7 @@ Every screenshot below is a real screen, captured from the October preview above
 <td><b>Today</b> — current week, this week's development fact, and what needs attention next.</td>
 <td><b>Plan</b> — the full trimester-by-trimester care-item list, with booking deadlines.</td>
 <td><b>Brain dump</b> — a free-form note space, filterable by "for doctor" vs. personal.</td>
-<td><b>Health</b> — retired. Weight and blood pressure moved to Profile, and Cravings is now the fourth tab.</td>
+<td><b>Health</b> — retired. Cravings is now the fourth tab.</td>
 </tr>
 </table>
 

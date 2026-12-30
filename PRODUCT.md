@@ -129,17 +129,14 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header.
   - She can message a partner with a prefilled summary. The app never dials.
   - Live sharing is off by default, and shows one linked partner the current contractions, read-only. Before week 36 the partner's card shows only while there are contractions.
 
-### Weight and blood pressure
-
-An optional log in Profile, shown without interpretation. There is deliberately no mood or symptom check-in, and no Health tab.
-
 ### Profile
 
+- There is deliberately no weight, blood pressure, mood or symptom log, and no Health tab.
 - Cards: your pregnancy, your partner, app settings, widget and account. Log out and delete account sit apart at the bottom.
 - Personal details and the partner are edited on their own pages, which warn before leaving with unsaved changes.
 - Data can be downloaded as a file. It doesn't include photos.
 - Deleting the account removes everything, including stored photo copies.
-- **Report a problem** opens an email with the app version and phone model filled in, to read and change before sending. It appears once `SUPPORT_EMAIL` in `lib/support.ts` is set, and so does the contact line in the legal pages.
+- **Report a problem** opens an email with the app version and phone model filled in, to read and change before sending. The address is `SUPPORT_EMAIL` in `lib/support.ts`, also shown in the legal pages.
 - Legal pages stay reachable without an account, so consent links work during sign-up.
 
 ### Languages
@@ -156,7 +153,7 @@ English and Hebrew, switchable in Profile. Hebrew mirrors the layout, icons and 
 | Brain dump | Read only the notes she shares, with their photos if her backup is on |
 | Cravings | Read shared ones, and say they're on it |
 | Reminders | Their own, on their own phone |
-| Weight, blood pressure, bump photos, private notes, craving history | Nothing |
+| Bump photos, private notes, craving history | Nothing |
 
 Changing the partner's email removes their access after a confirmation. The database enforces these limits, not only the screens.
 
@@ -164,7 +161,7 @@ Changing the partner's email removes their access after a confirmation. The data
 
 | Data | Place |
 |---|---|
-| Profile, dates, care plan, notes, cravings and their history, birth preferences, weight and blood pressure | Supabase |
+| Profile, dates, care plan, notes, cravings and their history, birth preferences | Supabase |
 | Note photos | The phone, plus a private storage bucket if the backup is on |
 | Bump photos | The phone only |
 | Contraction history, the doctor's numbers, the birth-day plan | The phone only; a copy of the current contractions is stored while live sharing is on |
