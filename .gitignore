@@ -22,3 +22,7 @@ web-build/
 
 # Claude Code local state (includes stray worktree checkouts with their own .git/.env)
 .claude/
+
+# Firebase
+google-services*.json
+*firebase-adminsdk*.json
