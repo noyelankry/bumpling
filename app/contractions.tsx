@@ -48,7 +48,7 @@ export default function ContractionsScreen() {
       const { partnerId } = await loadShare()
       if (partnerId && found?.id !== partnerId) setShare(null)
     })
-    partnerAccess().then(access => setCanInvite(access === 'none'))
+    partnerAccess().then(access => setCanInvite(access === 'none'), () => {})
     loadShare().then(setShareState)
     const stopListening = onShareChange(setShareState)
     syncShare()

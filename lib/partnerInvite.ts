@@ -52,16 +52,19 @@ export async function isPartner(): Promise<boolean> {
 /** 'waiting': still linked to an earlier pregnancy, because she hasn't shared the current one. */
 export type PartnerAccess = 'none' | 'waiting' | 'connected'
 
+/** Throws if it couldn't be read: 'none' would let her change the partner without unlinking the old one. */
 export async function partnerAccess(): Promise<PartnerAccess> {
   const [pregnancyId, userId] = await Promise.all([currentPregnancyId(), currentUserId()])
-  if (!pregnancyId || !userId) return 'none'
-  const { data } = await supabase
+  if (!userId) return 'none'
+  if (!pregnancyId) throw new Error('no-pregnancy')
+  const { data, error } = await supabase
     .from('pregnancy_members')
     .select('pregnancy_id')
     .neq('user_id', userId)
     .eq('role', 'partner')
     .not('accepted_at', 'is', null)
-  if (!data?.length) return 'none'
+  if (error) throw error
+  if (!data.length) return 'none'
   return data.some(member => member.pregnancy_id === pregnancyId) ? 'connected' : 'waiting'
 }
 

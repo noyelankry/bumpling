@@ -16,7 +16,7 @@ import { goBack } from '../lib/navigation'
 import { loadNotePhotos } from '../lib/notePhotos'
 import { formatTimeLabel } from '../lib/pregnancy'
 import { loadPreviousAppointments, loadPreviousEntries, loadPreviousPreferences } from '../lib/previousPregnancies'
-import { tryChange } from '../lib/saving'
+import { tryLoad } from '../lib/saving'
 import { colors, radius, spacing } from '../lib/theme'
 
 type Kind = 'notes' | 'cravings' | 'appointments' | 'preferences'
@@ -72,7 +72,7 @@ export default function PreviousItemsScreen() {
     }))
   }
 
-  useEffect(() => { tryChange(load()).then(loaded => (loaded ? setItems(loaded) : leave())) }, [id, kind])
+  useEffect(() => { tryLoad(load()).then(loaded => (loaded ? setItems(loaded) : leave())) }, [id, kind])
 
   return (
     <PlainPage title={t(kind)} onBack={leave}>

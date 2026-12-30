@@ -14,7 +14,7 @@ import { useToday } from '../../lib/today'
 import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, removeItem, markDone, unmarkDone, markSkipped, unmarkSkipped, saveVisitNotes, computeCareItems, getItemTitle, currentRole, currentPregnancyId, refreshCareItems, type CareItemWithCustom } from '../../lib/carePlan'
 import { addAppointmentToCalendar } from '../../lib/calendar'
 import { shareAppointmentWithPartner } from '../../lib/shareAppointment'
-import { type Partner, loadPartner } from '../../lib/partner'
+import { EMPTY_PARTNER, type Partner, loadPartner } from '../../lib/partner'
 import { useUpdates } from '../../lib/updates'
 import { goBack } from '../../lib/navigation'
 import { subscribeToTable } from '../../lib/supabase'
@@ -75,7 +75,7 @@ export default function AppointmentDetailScreen() {
   useFocusEffect(useCallback(() => {
     setLoaded(false)
     let unsubscribe: (() => void) | undefined
-    Promise.all([loadCareItems(), loadLMP(), loadPartner(), currentRole(), currentPregnancyId()]).then(([all, lmpDate, p, role, pregnancyId]) => {
+    Promise.all([loadCareItems(), loadLMP(), loadPartner().catch(() => EMPTY_PARTNER), currentRole(), currentPregnancyId()]).then(([all, lmpDate, p, role, pregnancyId]) => {
       setItems(all)
       setNotesDraft(all.find(i => i.id === id)?.visitNotes ?? '')
       setLmp(lmpDate)

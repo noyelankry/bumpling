@@ -19,19 +19,19 @@ import { subscribeToTable } from '../lib/supabase'
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name']
 
-const EMPTY_PREFS: BirthPrefsData = { answers: {}, supportContacts: [] }
-
 export default function BirthPreferencesSummaryScreen() {
   const router = useRouter()
   const { t } = useTranslation('birthPreferencesSummary')
   const { t: tTopics } = useTranslation('birthPrefs')
   const { t: tCommon } = useTranslation('common')
+  const { t: tSupport } = useTranslation('support')
   const { back: backIcon, forward } = useDirectionalIcon()
   const TOPICS = useMemo(() => getTopics(tTopics), [tTopics])
   const RELATIONSHIP_OPTIONS = useMemo(() => getRelationshipOptions(tTopics), [tTopics])
   const [isPartnerView, setIsPartnerView] = useState(false)
   const back = () => goBack(router, isPartnerView ? '/(tabs)/plan' : '/prepare-for-birth')
-  const [prefs, setPrefs] = useState<BirthPrefsData>(EMPTY_PREFS)
+  const [prefs, setPrefs] = useState<BirthPrefsData | null>() // null: couldn't load
+  const [attempt, setAttempt] = useState(0)
   const [momName, setMomName] = useState('')
   const [momPhone, setMomPhone] = useState('')
   const [exporting, setExporting] = useState(false)
@@ -45,21 +45,27 @@ export default function BirthPreferencesSummaryScreen() {
       // partner is the one exporting it — loadProfile() would otherwise
       // return the signed-in partner's own name.
       if (partner) loadConnectedMomName().then(name => { if (name) setMomName(name) })
-      else loadProfile().then(p => { if (p.full_name) setMomName(p.full_name) })
+      else loadProfile().then(p => { if (p.full_name) setMomName(p.full_name) }, () => {})
     })
-    loadBirthPrefs().then(setPrefs)
-    loadMomPhone().then(setMomPhone)
+    loadBirthPrefs().then(setPrefs, () => setPrefs(null))
+    loadMomPhone().then(setMomPhone, () => {})
     currentPregnancyId().then(pregnancyId => {
       if (!pregnancyId) return
       // Mom may still be editing the birth plan while her partner is
       // viewing this summary — push changes in rather than waiting for the
       // next focus.
-      unsubscribe = subscribeToTable('birth_preferences', () => { loadBirthPrefs().then(setPrefs) }, { filter: `pregnancy_id=eq.${pregnancyId}` })
+      unsubscribe = subscribeToTable('birth_preferences', () => { loadBirthPrefs().then(setPrefs, () => {}) }, { filter: `pregnancy_id=eq.${pregnancyId}` })
     })
     return () => unsubscribe?.()
-  }, []))
+  }, [attempt]))
+
+  function retry() {
+    setPrefs(undefined)
+    setAttempt(n => n + 1)
+  }
 
   async function shareSummary() {
+    if (!prefs) return
     setExporting(true)
     const html = buildBirthPlanHtml(prefs, { momName, momPhone }, TOPICS, RELATIONSHIP_OPTIONS)
     const result = await exportBirthPlanPdf(html)
@@ -92,75 +98,89 @@ export default function BirthPreferencesSummaryScreen() {
           </View>
         </View>
 
-        {supportTopic && (
-          <TouchableOpacity
-            style={styles.topicCard}
-            activeOpacity={isPartnerView ? 1 : 0.7}
-            disabled={isPartnerView}
-            onPress={() => router.push({ pathname: '/birth-preferences', params: { topic: supportTopic.id } })}
-          >
-            <View style={styles.topicIconChip}>
-              <Ionicons name={supportTopic.icon as IoniconsName} size={18} color={colors.lavenderDeep} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.topicTitle}>{supportTopic.navLabel}</Text>
-              {prefs.supportContacts.length > 0 ? (
-                prefs.supportContacts.map(c => (
-                  <Text key={c.id} style={styles.topicValue}>
-                    {c.name} · {relationshipOption(RELATIONSHIP_OPTIONS, c.relationship)?.label ?? c.relationship}{c.phone ? ` · ${c.phone}` : ''}
-                  </Text>
-                ))
-              ) : (
-                <Text style={styles.topicValue}>{t('notSetYet')}</Text>
-              )}
-            </View>
-            {!isPartnerView && <Ionicons name={forward} size={18} color={colors.textSecondary} />}
-          </TouchableOpacity>
+        {prefs === undefined && <ActivityIndicator color={colors.lavenderDeep} style={styles.loading} />}
+
+        {prefs === null && (
+          <View style={styles.failedCard}>
+            <Text style={styles.failedTitle} accessibilityRole="header">{t('loadFailed')}</Text>
+            <Text style={styles.failedBody}>{tCommon('changeFailedBody')}</Text>
+            <TouchableOpacity style={styles.retryBtn} onPress={retry} accessibilityRole="button">
+              <Text style={styles.shareBtnText}>{tSupport('tryAgain')}</Text>
+            </TouchableOpacity>
+          </View>
         )}
 
-        <View style={{ gap: spacing.xs, marginBottom: spacing.md }}>
-          {standardTopics.map(topic => {
-            const option = optionFor(topic, prefs.answers[topic.id])
-            return (
-              <TouchableOpacity
-                key={topic.id}
-                style={styles.topicCard}
-                activeOpacity={isPartnerView ? 1 : 0.7}
-                disabled={isPartnerView}
-                onPress={() => router.push({ pathname: '/birth-preferences', params: { topic: topic.id } })}
-              >
-                <View style={styles.topicIconChip}>
-                  <Ionicons name={topic.icon as IoniconsName} size={18} color={colors.lavenderDeep} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.topicTitle}>{topic.navLabel}</Text>
-                  <Text style={styles.topicValue}>{option ? option.summary : t('notSetYet')}</Text>
-                </View>
-                {!isPartnerView && <Ionicons name={forward} size={18} color={colors.textSecondary} />}
-              </TouchableOpacity>
-            )
-          })}
-        </View>
-
-        <View style={styles.noteCard}>
-          <Ionicons name="heart-outline" size={18} color={colors.sageDeep} />
-          <Text style={styles.noteText}>{t('unpredictableNote')}</Text>
-        </View>
-
-        <View style={styles.footerRow}>
-          {!isPartnerView && (
-            <TouchableOpacity style={styles.editBtn} onPress={back}>
-              <Ionicons name="pencil-outline" size={16} color={colors.textPrimary} />
-              <Text style={styles.editBtnText}>{t('edit')}</Text>
+        {prefs && <>
+          {supportTopic && (
+            <TouchableOpacity
+              style={styles.topicCard}
+              activeOpacity={isPartnerView ? 1 : 0.7}
+              disabled={isPartnerView}
+              onPress={() => router.push({ pathname: '/birth-preferences', params: { topic: supportTopic.id } })}
+            >
+              <View style={styles.topicIconChip}>
+                <Ionicons name={supportTopic.icon as IoniconsName} size={18} color={colors.lavenderDeep} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.topicTitle}>{supportTopic.navLabel}</Text>
+                {prefs.supportContacts.length > 0 ? (
+                  prefs.supportContacts.map(c => (
+                    <Text key={c.id} style={styles.topicValue}>
+                      {c.name} · {relationshipOption(RELATIONSHIP_OPTIONS, c.relationship)?.label ?? c.relationship}{c.phone ? ` · ${c.phone}` : ''}
+                    </Text>
+                  ))
+                ) : (
+                  <Text style={styles.topicValue}>{t('notSetYet')}</Text>
+                )}
+              </View>
+              {!isPartnerView && <Ionicons name={forward} size={18} color={colors.textSecondary} />}
             </TouchableOpacity>
           )}
-          <TouchableOpacity style={styles.shareBtn} onPress={shareSummary} disabled={exporting}>
-            {exporting ? <ActivityIndicator color="#fff" /> : <>
-              <Ionicons name="document-outline" size={16} color="#fff" />
-              <Text style={styles.shareBtnText}>{t('sharePdf')}</Text>
-            </>}
-          </TouchableOpacity>
-        </View>
+
+          <View style={{ gap: spacing.xs, marginBottom: spacing.md }}>
+            {standardTopics.map(topic => {
+              const option = optionFor(topic, prefs.answers[topic.id])
+              return (
+                <TouchableOpacity
+                  key={topic.id}
+                  style={styles.topicCard}
+                  activeOpacity={isPartnerView ? 1 : 0.7}
+                  disabled={isPartnerView}
+                  onPress={() => router.push({ pathname: '/birth-preferences', params: { topic: topic.id } })}
+                >
+                  <View style={styles.topicIconChip}>
+                    <Ionicons name={topic.icon as IoniconsName} size={18} color={colors.lavenderDeep} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.topicTitle}>{topic.navLabel}</Text>
+                    <Text style={styles.topicValue}>{option ? option.summary : t('notSetYet')}</Text>
+                  </View>
+                  {!isPartnerView && <Ionicons name={forward} size={18} color={colors.textSecondary} />}
+                </TouchableOpacity>
+              )
+            })}
+          </View>
+
+          <View style={styles.noteCard}>
+            <Ionicons name="heart-outline" size={18} color={colors.sageDeep} />
+            <Text style={styles.noteText}>{t('unpredictableNote')}</Text>
+          </View>
+
+          <View style={styles.footerRow}>
+            {!isPartnerView && (
+              <TouchableOpacity style={styles.editBtn} onPress={back}>
+                <Ionicons name="pencil-outline" size={16} color={colors.textPrimary} />
+                <Text style={styles.editBtnText}>{t('edit')}</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity style={styles.shareBtn} onPress={shareSummary} disabled={exporting}>
+              {exporting ? <ActivityIndicator color="#fff" /> : <>
+                <Ionicons name="document-outline" size={16} color="#fff" />
+                <Text style={styles.shareBtnText}>{t('sharePdf')}</Text>
+              </>}
+            </TouchableOpacity>
+          </View>
+        </>}
 
       </ScrollView>
     </SafeAreaView>
@@ -186,6 +206,12 @@ const styles = StyleSheet.create({
 
   noteCard: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, backgroundColor: colors.sage, borderRadius: radius.lg, padding: spacing.sm, marginBottom: spacing.md },
   noteText: { flex: 1, fontSize: 12.5, color: colors.textPrimary, opacity: 0.8, lineHeight: 18 },
+
+  loading:     { marginVertical: spacing.lg },
+  failedCard:  { backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.md, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },
+  failedTitle: { fontFamily: fonts.headline, fontSize: 16, color: colors.textPrimary, textAlign: 'center' },
+  failedBody:  { fontSize: 14, lineHeight: 20, color: colors.textSecondary, textAlign: 'center', marginTop: 4 },
+  retryBtn:    { minHeight: 48, minWidth: 180, backgroundColor: colors.textPrimary, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginTop: spacing.md, paddingHorizontal: spacing.md },
 
   footerRow: { flexDirection: 'row', gap: spacing.sm },
   editBtn: { flex: 1, flexDirection: 'row', gap: 6, borderRadius: radius.pill, paddingVertical: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.border },

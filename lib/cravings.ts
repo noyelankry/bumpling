@@ -2,7 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { supabase } from './supabase'
 import { type Entry, daysSince } from './brainDump'
-import { loadPartner } from './partner'
+import { EMPTY_PARTNER, loadPartner } from './partner'
 import { hasAcceptedPartner } from './partnerInvite'
 import type { PenIconName } from '../components/PenIcon'
 import i18next from './i18n'
@@ -44,7 +44,7 @@ export function lastSeenCravingPartner(): CravingPartner | null {
 
 /** What the owner's "sent to your partner" card needs, loaded together so it doesn't change as it appears. */
 export async function loadCravingPartner(): Promise<CravingPartner> {
-  const [partner, connected, notified] = await Promise.all([loadPartner(), hasAcceptedPartner(), loadNotifiedCravings()])
+  const [partner, connected, notified] = await Promise.all([loadPartner().catch(() => EMPTY_PARTNER), hasAcceptedPartner(), loadNotifiedCravings()])
   seenPartner = { name: partner.name.trim().split(/\s+/)[0], connected, notified }
   return seenPartner
 }

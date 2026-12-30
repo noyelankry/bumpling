@@ -68,7 +68,7 @@ export default function EditBrainDumpScreen() {
   useFocusEffect(useCallback(() => {
     loadCareItems().then(setCareItems)
     loadLMP().then(setLmp)
-    partnerAccess().then(access => setWaiting(access === 'waiting'))
+    partnerAccess().then(access => setWaiting(access === 'waiting'), () => {})
     loadNotePhotos().then(all => setSavedPhoto(id ? all[id] : undefined))
     loadEntries().then(all => {
       setEntries(all)

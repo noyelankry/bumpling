@@ -22,16 +22,17 @@ export default function PrepareForBirthScreen() {
   const { t: tCommon } = useTranslation('common')
   const { back: backIcon, forward, arrowForward } = useDirectionalIcon()
   const back = () => goBack(router, '/(tabs)/plan')
-  const [prefs, setPrefs] = useState<BirthPrefsData>(EMPTY_PREFS)
+  const [prefs, setPrefs] = useState<BirthPrefsData | null>() // null: couldn't load
+  const known = prefs ?? EMPTY_PREFS
   const TOPICS = useMemo(() => getTopics(tTopics), [tTopics])
 
   useFocusEffect(useCallback(() => {
-    loadBirthPrefs().then(setPrefs)
+    loadBirthPrefs().then(setPrefs, () => setPrefs(shown => shown ?? null))
   }, []))
 
-  const doneCount = TOPICS.filter(t => isTopicDone(prefs, t)).length
+  const doneCount = TOPICS.filter(t => isTopicDone(known, t)).length
   const allDone = doneCount === TOPICS.length
-  const firstUnanswered = TOPICS.find(t => !isTopicDone(prefs, t))
+  const firstUnanswered = TOPICS.find(t => !isTopicDone(known, t))
 
   function continueFlow() {
     if (allDone) router.push('/birth-preferences-summary')
@@ -53,12 +54,14 @@ export default function PrepareForBirthScreen() {
         <Text style={styles.title}>{t('title')}</Text>
         <Text style={styles.subtitle}>{t('subtitle')}</Text>
 
-        <View style={styles.progressRow}>
-          <Text style={styles.progressText}>{t('topicsExplored', { done: doneCount, total: TOPICS.length })}</Text>
-        </View>
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${(doneCount / TOPICS.length) * 100}%` }]} />
-        </View>
+        {prefs !== null && <>
+          <View style={styles.progressRow}>
+            <Text style={styles.progressText}>{prefs ? t('topicsExplored', { done: doneCount, total: TOPICS.length }) : ' '}</Text>
+          </View>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${(doneCount / TOPICS.length) * 100}%` }]} />
+          </View>
+        </>}
 
         <TouchableOpacity style={styles.introCard} activeOpacity={0.8} onPress={continueFlow}>
           <View style={styles.introIconChip}>
@@ -84,7 +87,7 @@ export default function PrepareForBirthScreen() {
 
         <View style={styles.listCard}>
           {TOPICS.map((topic, i) => {
-            const done = isTopicDone(prefs, topic)
+            const done = isTopicDone(known, topic)
             return (
               <TouchableOpacity
                 key={topic.id}
@@ -96,10 +99,12 @@ export default function PrepareForBirthScreen() {
                   <Ionicons name={topic.icon as IoniconsName} size={18} color={colors.lavenderDeep} />
                 </View>
                 <Text style={styles.rowTitle}>{topic.navLabel}</Text>
-                <View style={[styles.statusPill, done && styles.statusPillDone]}>
-                  {done && <Ionicons name="checkmark" size={12} color={colors.sageDeep} />}
-                  <Text style={[styles.statusPillText, done && styles.statusPillTextDone]}>{done ? t('done') : t('notStarted')}</Text>
-                </View>
+                {prefs && (
+                  <View style={[styles.statusPill, done && styles.statusPillDone]}>
+                    {done && <Ionicons name="checkmark" size={12} color={colors.sageDeep} />}
+                    <Text style={[styles.statusPillText, done && styles.statusPillTextDone]}>{done ? t('done') : t('notStarted')}</Text>
+                  </View>
+                )}
               </TouchableOpacity>
             )
           })}
@@ -107,7 +112,7 @@ export default function PrepareForBirthScreen() {
 
         <TouchableOpacity style={styles.continueBtn} activeOpacity={0.85} onPress={continueFlow}>
           <Text style={styles.continueBtnText}>
-            {allDone ? t('viewSummary') : firstUnanswered ? t('continueWith', { topic: firstUnanswered.navLabel }) : t('continue')}
+            {allDone ? t('viewSummary') : prefs && firstUnanswered ? t('continueWith', { topic: firstUnanswered.navLabel }) : t('continue')}
           </Text>
           <Ionicons name={arrowForward} size={18} color="#fff" />
         </TouchableOpacity>

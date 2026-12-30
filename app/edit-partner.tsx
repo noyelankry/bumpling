@@ -10,7 +10,7 @@ import { type Partner, loadPartner, savePartner } from '../lib/partner'
 import { partnerAccess, removePartnerAccess, sharePregnancy, type PartnerAccess } from '../lib/partnerInvite'
 import { isValidEmail } from '../lib/validation'
 import { goBack } from '../lib/navigation'
-import { tryChange } from '../lib/saving'
+import { tryChange, tryLoad } from '../lib/saving'
 import { showAlert } from '../lib/alert'
 import { useUnsavedGuard } from '../lib/useUnsavedGuard'
 
@@ -33,11 +33,16 @@ export default function EditPartnerScreen() {
   const allowLeave = useUnsavedGuard(isDirty)
 
   useEffect(() => {
-    Promise.all([loadPartner(), partnerAccess()]).then(([partner, now]) => {
+    let gone = false
+    tryLoad(Promise.all([loadPartner(), partnerAccess()])).then(loaded => {
+      if (gone) return
+      if (!loaded) return back()
+      const [partner, now] = loaded
       setSaved(partner)
       setForm(partner)
       setAccess(now)
     })
+    return () => { gone = true }
   }, [])
 
   async function save() {

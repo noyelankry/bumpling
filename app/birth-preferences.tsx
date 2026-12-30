@@ -10,7 +10,7 @@ import { colors, spacing, radius, fonts } from '../lib/theme'
 import { goBack } from '../lib/navigation'
 import { orWhenOffline } from '../lib/session'
 import { showAlert } from '../lib/alert'
-import { tryChange } from '../lib/saving'
+import { tryChange, tryLoad } from '../lib/saving'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
 import {
@@ -45,7 +45,10 @@ export default function BirthPreferencesScreen() {
   const warned = useRef(false)
 
   useEffect(() => {
-    loadBirthPrefs().then(loadedPrefs => {
+    let gone = false
+    tryLoad(loadBirthPrefs()).then(loadedPrefs => {
+      if (gone) return
+      if (!loadedPrefs) return goBack(router, '/prepare-for-birth')
       setPrefs(loadedPrefs)
       const initialIndex = params.topic
         ? TOPICS.findIndex(t => t.id === params.topic)
@@ -56,6 +59,7 @@ export default function BirthPreferencesScreen() {
       setContacts(loadedPrefs.supportContacts)
       setLoaded(true)
     })
+    return () => { gone = true }
   }, [])
 
   if (!loaded) return <SafeAreaView style={styles.container} />

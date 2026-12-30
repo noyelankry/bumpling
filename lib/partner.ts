@@ -4,18 +4,20 @@ import { currentUserId } from './session'
 
 export type Partner = { name: string; email: string }
 
-const EMPTY_PARTNER: Partner = { name: '', email: '' }
+export const EMPTY_PARTNER: Partner = { name: '', email: '' }
 
 // Keyed by user id, not just a blind cache — see profileData.ts for why
 // (a cache that can only be cleared by remembering to, on every sign-out
 // path, will eventually leak the previous account's data into the next one).
 let partnerCache: { userId: string; data: Partner } | null = null
 
+/** Throws if it couldn't be read, so a failure is never saved over the real details. */
 export async function loadPartner(): Promise<Partner> {
   const userId = await currentUserId()
   if (!userId) return EMPTY_PARTNER
   if (partnerCache?.userId === userId) return partnerCache.data
-  const { data } = await supabase.from('partner_contacts').select('name,email').maybeSingle()
+  const { data, error } = await supabase.from('partner_contacts').select('name,email').maybeSingle()
+  if (error) throw error
   const partner = data ? { name: data.name ?? '', email: data.email ?? '' } : EMPTY_PARTNER
   partnerCache = { userId, data: partner }
   return partner

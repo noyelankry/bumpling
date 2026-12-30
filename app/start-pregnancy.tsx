@@ -7,7 +7,7 @@ import { Row, Section } from '../components/Settings'
 import { Text } from '../components/Text'
 import { currentRole } from '../lib/carePlan'
 import { goBack } from '../lib/navigation'
-import { loadPartner } from '../lib/partner'
+import { EMPTY_PARTNER, loadPartner } from '../lib/partner'
 import { partnerAccess } from '../lib/partnerInvite'
 import { colors, radius } from '../lib/theme'
 import { useUpdates } from '../lib/updates'
@@ -23,7 +23,7 @@ export default function StartPregnancyScreen() {
 
   useEffect(() => {
     currentRole().then(role => { if (role === 'partner') router.replace('/(tabs)') })
-    Promise.all([loadPartner(), partnerAccess()]).then(([{ name }, access]) => {
+    Promise.all([loadPartner().catch(() => EMPTY_PARTNER), partnerAccess().catch(() => 'none')]).then(([{ name }, access]) => {
       if (access !== 'none') setPartner(name.trim().split(/\s+/)[0] || t('partner'))
     })
   }, [])

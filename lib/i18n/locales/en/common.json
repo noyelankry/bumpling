@@ -7,5 +7,6 @@
   "webPreview": "Web preview",
   "webFrameFooter": "Bumpling is built for your phone. This web version is here so you can try it before launch.",
   "changeFailedTitle": "That didn't go through",
+  "loadFailedTitle": "Couldn't load this page",
   "changeFailedBody": "Check your internet connection and try again."
 }

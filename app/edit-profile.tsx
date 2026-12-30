@@ -15,6 +15,7 @@ import { splitPhone, joinPhone, type PhoneCountry } from '../lib/phoneCountries'
 import { isValidPhoneNumber } from '../lib/validation'
 import { goBack } from '../lib/navigation'
 import { showAlert } from '../lib/alert'
+import { tryLoad } from '../lib/saving'
 import { useUnsavedGuard } from '../lib/useUnsavedGuard'
 
 type Form = { profile: ProfileData; country: PhoneCountry; number: string }
@@ -36,12 +37,17 @@ export default function EditProfileScreen() {
   const allowLeave = useUnsavedGuard(isDirty)
 
   useEffect(() => {
-    Promise.all([loadProfile(), loadMomPhone(), currentRole()]).then(([profile, phone, role]) => {
+    let gone = false
+    tryLoad(Promise.all([loadProfile(), loadMomPhone(), currentRole()])).then(answers => {
+      if (gone) return
+      if (!answers) return back()
+      const [profile, phone, role] = answers
       const loaded = { profile, ...splitPhone(phone) }
       setIsPartnerView(role === 'partner')
       setSaved(loaded)
       setForm(loaded)
     })
+    return () => { gone = true }
   }, [])
 
   const setName = (key: 'full_name' | 'username') => (value: string) =>

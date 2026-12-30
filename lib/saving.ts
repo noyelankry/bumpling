@@ -15,11 +15,20 @@ export function requireAccount(): void {
 }
 
 /** Runs a change. If it fails, says so and resolves to null, and the screen should stay as it was. */
-export async function tryChange<T>(change: Promise<T>): Promise<T | null> {
+export function tryChange<T>(change: Promise<T>): Promise<T | null> {
+  return orAlert(change, 'common:changeFailedTitle')
+}
+
+/** The same for loading what a page can't open without. */
+export function tryLoad<T>(load: Promise<T>): Promise<T | null> {
+  return orAlert(load, 'common:loadFailedTitle')
+}
+
+async function orAlert<T>(work: Promise<T>, title: 'common:changeFailedTitle' | 'common:loadFailedTitle'): Promise<T | null> {
   try {
-    return await change
+    return await work
   } catch {
-    showAlert(i18next.t('common:changeFailedTitle'), i18next.t('common:changeFailedBody'))
+    showAlert(i18next.t(title), i18next.t('common:changeFailedBody'))
     return null
   }
 }

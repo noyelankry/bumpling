@@ -31,7 +31,7 @@ import { clearShare } from '../lib/contractionShare'
 import { bumpPhotosSupported, clearBumpPhotos } from '../lib/bumpPhotos'
 import { clearNotePhotos, deletePhotoBackup, notePhotoBackupOn, notePhotosSupported, setNotePhotoBackup, syncNotePhotos } from '../lib/notePhotos'
 import { exportMyData } from '../lib/dataExport'
-import { type ProfileData, loadProfile, setCachedProfile, clearProfileCache } from '../lib/profileData'
+import { EMPTY_PROFILE, type ProfileData, loadProfile, setCachedAvatar, clearProfileCache } from '../lib/profileData'
 import { loadShowFruit, saveShowFruit } from '../lib/fruit'
 import { clearWidget, loadWidgetSettings, saveWidgetSettings, widgetSupported, type WidgetSettings } from '../lib/widget'
 import { remindersSupported } from '../lib/reminders'
@@ -77,12 +77,14 @@ export default function ProfileScreen() {
     syncNotePhotos().then(showPhotoBackup, () => {})
     loadShowFruit().then(show => { if (!cancelled) setShowFruit(show) })
     loadPrevious().then(all => { if (!cancelled) setPrevious(all) }, () => {})
-    Promise.all([loadProfile(), loadPartner(), loadLMP(), currentRole(), partnerAccess()]).then(([p, contact, lmpDate, role, partnerCan]) => {
+    // What can't be read stays as it was, so the page still opens offline.
+    const orNull = <T,>(load: Promise<T>) => load.catch(() => null)
+    Promise.all([orNull(loadProfile()), orNull(loadPartner()), loadLMP(), currentRole(), orNull(partnerAccess())]).then(([p, contact, lmpDate, role, partnerCan]) => {
       if (cancelled) return
-      setProfile(p)
-      setPartner(contact)
+      setProfile(shown => p ?? shown ?? EMPTY_PROFILE)
+      if (contact) setPartner(contact)
       setLmp(lmpDate)
-      setAccess(partnerCan)
+      if (partnerCan) setAccess(partnerCan)
       setIsPartnerView(role === 'partner')
       if (role === 'partner') loadConnectedMomName().then(name => { if (!cancelled) setConnectedMomName(name) })
     })
@@ -136,9 +138,8 @@ export default function ProfileScreen() {
     const result = await uploadAvatar()
     setAvatarUploading(false)
     if (result.ok && result.avatar) {
-      const next = { ...profile, avatar: result.avatar }
-      setProfile(next)
-      await setCachedProfile(next)
+      setProfile({ ...profile, avatar: result.avatar })
+      await setCachedAvatar(result.avatar)
     } else if (result.message) {
       showAlert(t('error'), result.message)
     }

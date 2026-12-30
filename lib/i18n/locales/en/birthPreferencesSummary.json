@@ -7,5 +7,6 @@
   "unpredictableNote": "Birth can be unpredictable, so your preferences may change, and that's okay.",
   "edit": "Edit",
   "sharePdf": "Share / Save PDF",
-  "exportFailedTitle": "Couldn't export"
+  "exportFailedTitle": "Couldn't export",
+  "loadFailed": "We couldn't load the birth plan"
 }

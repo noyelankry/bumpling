@@ -5,11 +5,13 @@ import { currentUserId } from './session'
 // Keyed by user id, not just a blind cache — see profileData.ts for why.
 let phoneCache: { userId: string; phone: string } | null = null
 
+/** Throws if it couldn't be read, so a failure is never saved over the real number. */
 export async function loadMomPhone(): Promise<string> {
   const userId = await currentUserId()
   if (!userId) return ''
   if (phoneCache?.userId === userId) return phoneCache.phone
-  const { data } = await supabase.from('mom_contacts').select('phone').maybeSingle()
+  const { data, error } = await supabase.from('mom_contacts').select('phone').maybeSingle()
+  if (error) throw error
   const phone = data?.phone ?? ''
   phoneCache = { userId, phone }
   return phone

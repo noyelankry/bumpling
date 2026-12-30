@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { loadPartner } from './partner'
 import { lastSeenPrevious, loadPrevious, type PreviousPregnancy } from './previousPregnancies'
-import { tryChange } from './saving'
+import { tryLoad } from './saving'
 
 /** Her earlier pregnancies (null until known) and her partner's first name. */
 export function usePrevious(): { previous: PreviousPregnancy[] | null; partnerName: string } {
@@ -11,8 +11,8 @@ export function usePrevious(): { previous: PreviousPregnancy[] | null; partnerNa
 
   useFocusEffect(useCallback(() => {
     let gone = false
-    loadPartner().then(({ name }) => { if (!gone) setPartnerName(name.trim().split(/\s+/)[0]) })
-    tryChange(loadPrevious()).then(all => { if (!gone && all) setPrevious(all) })
+    loadPartner().then(({ name }) => { if (!gone) setPartnerName(name.trim().split(/\s+/)[0]) }, () => {})
+    tryLoad(loadPrevious()).then(all => { if (!gone && all) setPrevious(all) })
     return () => { gone = true }
   }, []))
 

@@ -8,7 +8,7 @@ import { Row, Section } from '../components/Settings'
 import { Text } from '../components/Text'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import { goBack } from '../lib/navigation'
-import { loadPartner } from '../lib/partner'
+import { EMPTY_PARTNER, loadPartner } from '../lib/partner'
 import { hasAcceptedPartner } from '../lib/partnerInvite'
 import { tryChange } from '../lib/saving'
 import { colors, fonts, radius, spacing } from '../lib/theme'
@@ -24,7 +24,7 @@ export default function StopUpdatesScreen() {
   const leave = () => goBack(router, '/profile')
 
   useEffect(() => {
-    Promise.all([loadPartner(), hasAcceptedPartner()]).then(([{ name }, connected]) => {
+    Promise.all([loadPartner().catch(() => EMPTY_PARTNER), hasAcceptedPartner()]).then(([{ name }, connected]) => {
       if (connected) setPartner(name.trim().split(/\s+/)[0])
     })
   }, [])

@@ -159,10 +159,15 @@ export function relationshipOption(options: TopicOption[], id: string): TopicOpt
 
 const EMPTY: BirthPrefsData = { answers: {}, supportContacts: [] }
 
+/** Throws if it couldn't be read, so a failure is never saved over the real plan. */
 export async function loadBirthPrefs(): Promise<BirthPrefsData> {
-  const pregnancyId = await currentPregnancyId()
-  if (!pregnancyId) return EMPTY
-  const { data } = await supabase.from('birth_preferences').select('answers,support_contacts').eq('pregnancy_id', pregnancyId).maybeSingle()
+  const [pregnancyId, userId] = await Promise.all([currentPregnancyId(), currentUserId()])
+  if (!pregnancyId) {
+    if (userId) throw new Error('no-pregnancy')
+    return EMPTY
+  }
+  const { data, error } = await supabase.from('birth_preferences').select('answers,support_contacts').eq('pregnancy_id', pregnancyId).maybeSingle()
+  if (error) throw error
   if (!data) return EMPTY
   return { answers: data.answers ?? {}, supportContacts: data.support_contacts ?? [] }
 }
