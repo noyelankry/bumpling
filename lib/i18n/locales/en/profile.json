@@ -71,7 +71,7 @@
   "partnerOnApp": "On Bumpling with you",
   "saveError": "Couldn't save your changes. Please try again.",
   "photoBackup": "Back up note photos",
-  "photoBackupOffSub": "Kept only on this phone",
+  "photoBackupOffSub": "Only on this phone for now. Turn on to save a private copy to your account.",
   "photoBackupOnSub": "Also saved privately to your account",
   "photoBackupOnTitle": "Back up note photos?",
   "photoBackupOnBody": "Photos in your Brain dump notes will be saved privately to your account, so you can get them back on a new phone. Your partner sees only photos in notes you share. Bump photos stay on this phone.",
