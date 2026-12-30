@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { View, TouchableOpacity, StyleSheet, Alert, Platform, ActivityIndicator, Share, Image } from 'react-native'
+import { View, TouchableOpacity, StyleSheet, Alert, Platform, ActivityIndicator, Share, Image, Switch } from 'react-native'
 import { Text } from '../components/Text'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -28,6 +28,7 @@ import { bumpPhotosSupported, clearBumpPhotos } from '../lib/bumpPhotos'
 import { clearNotePhotos } from '../lib/notePhotos'
 import { exportMyData } from '../lib/dataExport'
 import { type ProfileData, loadProfile, setCachedProfile, clearProfileCache } from '../lib/profileData'
+import { loadShowFruit, saveShowFruit } from '../lib/fruit'
 import { remindersSupported } from '../lib/reminders'
 import { unregisterPushToken } from '../lib/pushNotifications'
 import { uploadAvatar } from '../lib/avatar'
@@ -40,6 +41,7 @@ export default function ProfileScreen() {
   const today = useToday()
   const router = useRouter()
   const { t } = useTranslation('profile')
+  const { t: tFruit } = useTranslation('fruit')
   const { language, mirrorStyles, setLanguage } = useLanguage()
   const [profile, setProfile] = useState<ProfileData | null>(null)
   const [partner, setPartner] = useState<Partner>({ name: '', email: '' })
@@ -51,9 +53,11 @@ export default function ProfileScreen() {
   const [inviting, setInviting] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [showFruit, setShowFruit] = useState(true)
 
   useFocusEffect(useCallback(() => {
     let cancelled = false
+    loadShowFruit().then(show => { if (!cancelled) setShowFruit(show) })
     Promise.all([loadProfile(), loadPartner(), loadLMP(), currentRole(), hasAcceptedPartner()]).then(([p, contact, lmpDate, role, connected]) => {
       if (cancelled) return
       setProfile(p)
@@ -242,6 +246,22 @@ export default function ProfileScreen() {
           <Section title={t('app')}>
             {remindersSupported && <Row icon="bell" title={t('reminders')} sub={t('remindersSub')} onPress={() => router.push('/reminders')} />}
             <Row
+              icon="strawberry"
+              title={tFruit('setting')}
+              sub={tFruit('settingSub')}
+              end={
+                // The web switch splits apart in RTL.
+                <View style={mirrorStyles && styles.switchRTL}>
+                  <Switch
+                    value={showFruit}
+                    onValueChange={show => { setShowFruit(show); saveShowFruit(show) }}
+                    trackColor={{ true: colors.lavenderDeep, false: colors.border }}
+                    accessibilityLabel={tFruit('setting')}
+                  />
+                </View>
+              }
+            />
+            <Row
               icon="globe"
               title={t('language')}
               end={
@@ -303,6 +323,8 @@ const styles = StyleSheet.create({
 
   inviteBtn:     { minHeight: 40, justifyContent: 'center', paddingHorizontal: 13, borderRadius: radius.md, backgroundColor: colors.peach },
   inviteBtnText: { fontSize: 12.5, fontWeight: '600', color: colors.accentText },
+
+  switchRTL: { direction: 'ltr' },
 
   segments:          { flexDirection: 'row', backgroundColor: colors.neutralChip, borderRadius: 13, padding: 3 },
   segment:           { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10 },

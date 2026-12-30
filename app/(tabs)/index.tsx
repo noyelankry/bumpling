@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { BabyMark, BumpGrowth, FetusIllustration } from '../../components/illustrations'
 import { PenIcon } from '../../components/PenIcon'
+import { FruitCard } from '../../components/FruitCard'
 import { gestationalAge, formatDate, nextUp } from '../../lib/pregnancy'
 import { getDateLocale } from '../../lib/i18n/dateLocale'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
@@ -26,6 +27,7 @@ import { askForNotifications } from '../../lib/pushNotifications'
 import { loadReminderSettings, remindersSupported, saveReminderSettings } from '../../lib/reminders'
 import type { ReminderSetting, ReminderSettings } from '../../lib/reminderPlan'
 import { FIRST_SIZE_WEEK } from '../../lib/babySize'
+import { FIRST_FRUIT_WEEK, loadShowFruit } from '../../lib/fruit'
 import { getWeeklyFact } from '../../lib/pregnancyContent'
 
 export default function HomeScreen() {
@@ -42,6 +44,7 @@ export default function HomeScreen() {
   const [bumpWanted, setBumpWanted] = useState<boolean | null>(false)
   const [reminders, setReminders] = useState<ReminderSettings | null>(null)
   const [lastBump, setLastBump] = useState<BumpPhoto | null>(null)
+  const [showFruit, setShowFruit] = useState(false)
   const { shared } = useSharedContractions(isPartnerView)
   const router = useRouter()
   const notes = brainDumpEntries.filter(e => e.kind !== 'craving')
@@ -53,6 +56,7 @@ export default function HomeScreen() {
   useFocusEffect(useCallback(() => {
     currentRole().then(role => { if (role !== 'partner') syncShare() })
     if (remindersSupported) loadReminderSettings().then(setReminders)
+    loadShowFruit().then(setShowFruit)
     loadBumpSettings().then(s => setBumpWanted(s.wanted))
     loadBumpPhotos().then(all => setLastBump(all[all.length - 1] ?? null))
     loadEntries().then(setBrainDumpEntries)
@@ -160,6 +164,8 @@ export default function HomeScreen() {
             {weeklyFact.text}
           </Text>
         </View>
+
+        {showFruit && age.weeks >= FIRST_FRUIT_WEEK && <FruitCard week={age.weeks} />}
 
         {nextItem && (
           <TouchableOpacity
