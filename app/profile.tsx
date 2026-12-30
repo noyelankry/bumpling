@@ -31,7 +31,7 @@ import { loadShowFruit, saveShowFruit } from '../lib/fruit'
 import { clearWidget, loadWidgetSettings, saveWidgetSettings, widgetSupported, type WidgetSettings } from '../lib/widget'
 import { remindersSupported } from '../lib/reminders'
 import { unregisterPushToken } from '../lib/pushNotifications'
-import { uploadAvatar } from '../lib/avatar'
+import { deleteAvatars, uploadAvatar } from '../lib/avatar'
 import { createInvite, hasAcceptedPartner } from '../lib/partnerInvite'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
 import type { Language } from '../lib/i18n/languageStorage'
@@ -143,7 +143,7 @@ export default function ProfileScreen() {
   async function deleteAccount() {
     setDeleting(true)
     // Stored files don't go with the account, and can't be reached after it.
-    const failure = await deletePhotoBackup().then(async () => (await supabase.rpc('delete_my_account')).error, error => error)
+    const failure = await deletePhotoBackup().then(() => deleteAvatars()).then(async () => (await supabase.rpc('delete_my_account')).error, error => error)
     if (failure) {
       setDeleting(false)
       showAlert(t('error'), failure.message)

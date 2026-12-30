@@ -360,8 +360,9 @@ Profile's camera button was pure decoration — no `onPress` at all — despite 
 - **`lib/profileData.ts`**: `ProfileData` now carries `avatar_url`, loaded and cached alongside `full_name`/`username`.
 - **Profile screen**: avatar circle shows the uploaded image when present, falls back to the `BabyMark` placeholder otherwise. Upload is independent of the text-field save flow (fires immediately on pick, like `invitePartner`), not gated behind "Save changes".
 - **`app.json`**: added the `expo-image-picker` config plugin with a custom photo-library permission string (previously relied on the plugin's own default, since the dependency was installed but never actually used by the real app).
-- **Not built**: health-log photos (the Health tab still shows an explicit "coming soon" stub for this — `photoTrackingComingSoon()`), deleting old avatar files on replace or on account deletion, and showing a partner's own avatar anywhere beyond their own Profile screen.
+- **Not built**: health-log photos (the Health tab still shows an explicit "coming soon" stub for this — `photoTrackingComingSoon()`) and showing a partner's own avatar anywhere beyond their own Profile screen.
 - **Bug found and fixed in the same pass**: the bucket itself was never flagged `public` (the original `insert into storage.buckets (id, name) values ('avatars', 'avatars')` never set it, so it defaulted to `false`). `getPublicUrl()` still happily returns a `/object/public/...` URL regardless — but Storage's public-object endpoint checks the bucket's own flag directly, not our RLS select policy, so every "public" avatar URL 400'd and `<Image>` silently rendered nothing. Fixed in `20261019151500_make_avatars_bucket_public.sql`.
+- **Private since 2026-12-30** (`20261230160000_private_avatars.sql`): the bucket is no longer public and only the owner can read it. `profiles.avatar_url` holds the path, and the app shows the photo through a link that lasts an hour. Changing the photo deletes the old one, and account deletion deletes them all.
 
 ## 16. Partner unlink on email change (built)
 

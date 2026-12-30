@@ -1,13 +1,40 @@
-// Avatar upload: picks an image from the device library, uploads it to the
-// 'avatars' storage bucket under the signed-in user's own folder — required
-// by the bucket's owner-scoped RLS (see migration
-// 20261019150000_fix_avatar_storage_policies.sql) — and writes the
-// resulting public URL onto profiles.avatar_url.
+// Profile photos: private files at `avatars/<user id>/<time>.<ext>`, with the path kept in profiles.avatar_url.
 import * as ImagePicker from 'expo-image-picker'
 import { supabase } from './supabase'
 import { currentUserId } from './session'
 
 export type UploadAvatarResult = { ok: boolean; avatarUrl?: string; message?: string }
+
+export const AVATAR_LINK_SECONDS = 60 * 60
+
+const bucket = () => supabase.storage.from('avatars')
+
+/** A temporary link to the photo, or null if there is none or it can't be reached. */
+export async function avatarLink(stored: string | null): Promise<string | null> {
+  // Older rows hold a full address instead of a path.
+  const path = stored?.split('/avatars/').pop()
+  if (!path) return null
+  const { data } = await bucket().createSignedUrl(path, AVATAR_LINK_SECONDS)
+  return data?.signedUrl ?? null
+}
+
+// Folders come back without an id; early photos picked in a browser ended up inside some.
+async function filesIn(folder: string): Promise<string[]> {
+  const { data, error } = await bucket().list(folder, { limit: 1000 })
+  if (error) throw error
+  const found = await Promise.all(data.map(entry => (entry.id ? [`${folder}/${entry.name}`] : filesIn(`${folder}/${entry.name}`))))
+  return found.flat()
+}
+
+/** Deletes the signed-in user's profile photos, except `keep`. Throws if it couldn't. */
+export async function deleteAvatars(keep?: string): Promise<void> {
+  const userId = await currentUserId()
+  if (!userId) throw new Error('not-signed-in')
+  const old = (await filesIn(userId)).filter(path => path !== keep)
+  if (!old.length) return
+  const { error } = await bucket().remove(old)
+  if (error) throw error
+}
 
 export async function uploadAvatar(): Promise<UploadAvatarResult> {
   const userId = await currentUserId()
@@ -23,22 +50,22 @@ export async function uploadAvatar(): Promise<UploadAvatarResult> {
 
   try {
     const image = result.assets[0]
-    const fileExt = image.uri.split('.').pop()?.toLowerCase() || 'jpg'
-    const path = `${userId}/${Date.now()}.${fileExt}`
+    const contentType = image.mimeType ?? 'image/jpeg'
+    const path = `${userId}/${Date.now()}.${contentType.split('/')[1]}`
     const arraybuffer = await fetch(image.uri).then(res => res.arrayBuffer())
 
-    const { error: uploadError } = await supabase.storage.from('avatars').upload(path, arraybuffer, {
-      contentType: image.mimeType ?? 'image/jpeg',
-    })
+    const { error: uploadError } = await bucket().upload(path, arraybuffer, { contentType })
     if (uploadError) return { ok: false, message: uploadError.message }
 
-    const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(path)
-    const avatarUrl = urlData.publicUrl
+    const { error: updateError } = await supabase.from('profiles').update({ avatar_url: path }).eq('id', userId).select('id').single()
+    if (updateError) {
+      await bucket().remove([path])
+      return { ok: false, message: updateError.message }
+    }
 
-    const { error: updateError } = await supabase.from('profiles').update({ avatar_url: avatarUrl }).eq('id', userId)
-    if (updateError) return { ok: false, message: updateError.message }
-
-    return { ok: true, avatarUrl }
+    // Anything left behind by a failure here goes with the next change or the account.
+    await deleteAvatars(path).catch(() => {})
+    return { ok: true, avatarUrl: (await avatarLink(path)) ?? image.uri }
   } catch (err: any) {
     return { ok: false, message: err?.message }
   }
