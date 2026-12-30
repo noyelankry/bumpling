@@ -11,9 +11,10 @@ import { PenIcon } from '../../components/PenIcon'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
 import { useToday } from '../../lib/today'
 import { type Entry, loadEntries, addEntry, removeEntry } from '../../lib/brainDump'
-import { type ComposerIconName, type CravingStatus, COMPOSER_ICONS, cravingIcon, cravingStatus, formatAdded, loadComposerIcon, saveComposerIcon, setCravingStatus, sortCravings } from '../../lib/cravings'
+import { type ComposerIconName, type CravingStatus, COMPOSER_ICONS, cravingIcon, cravingStatus, formatAdded, isEarlier, loadComposerIcon, loadNotifiedCravings, notifyPartner, saveComposerIcon, setCravingStatus, sortCravings } from '../../lib/cravings'
 import { currentRole } from '../../lib/carePlan'
 import { loadPartner } from '../../lib/partner'
+import { hasAcceptedPartner } from '../../lib/partnerInvite'
 import { subscribeToTable } from '../../lib/supabase'
 import { showAlert } from '../../lib/alert'
 import { enablePush, getPushStatus, type PushStatus } from '../../lib/pushNotifications'
@@ -35,6 +36,8 @@ export default function CravingsScreen() {
   const [entries, setEntries] = useState<Entry[]>([])
   const [isPartnerView, setIsPartnerView] = useState<boolean | null>(null)
   const [partnerName, setPartnerName] = useState('')
+  const [partnerConnected, setPartnerConnected] = useState(false)
+  const [notified, setNotified] = useState<string[]>([])
   const [pushStatus, setPushStatus] = useState<PushStatus>('unsupported')
   const [text, setText] = useState('')
   const [details, setDetails] = useState('')
@@ -43,6 +46,7 @@ export default function CravingsScreen() {
   const [composerIcon, setComposerIcon] = useState<ComposerIconName>('iceCream')
   const [pickingIcon, setPickingIcon] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [showEarlier, setShowEarlier] = useState(false)
 
   useFocusEffect(useCallback(() => {
     const load = () => { loadEntries().then(setEntries) }
@@ -52,7 +56,11 @@ export default function CravingsScreen() {
       const partner = role === 'partner'
       setIsPartnerView(partner)
       if (partner) getPushStatus().then(setPushStatus)
-      else loadPartner().then(p => setPartnerName(p.name.trim().split(/\s+/)[0]))
+      else {
+        loadPartner().then(p => setPartnerName(p.name.trim().split(/\s+/)[0]))
+        hasAcceptedPartner().then(setPartnerConnected)
+        loadNotifiedCravings().then(setNotified)
+      }
     })
     // Either of them may be watching this screen when the other changes something.
     return subscribeToTable('brain_dump_entries', load)
@@ -66,6 +74,8 @@ export default function CravingsScreen() {
     setSaving(false)
     if (next === entries) return showAlert(t('addError'))
     setEntries(next)
+    // Not awaited: a failed notification shouldn't hold up saving the craving.
+    notifyPartner(next[0].id).then(sent => { if (sent) setNotified(ids => [next[0].id, ...ids]) })
     setText('')
     setDetails('')
     setDetailsOpen(false)
@@ -120,8 +130,23 @@ export default function CravingsScreen() {
   }
 
   const cravings = sortCravings(entries)
+  const current = cravings.filter(e => !isEarlier(e))
+  const earlier = cravings.filter(isEarlier)
+  const renderCard = (item: Entry) => (
+    <CravingCard
+      key={item.id}
+      item={item}
+      actions={actionsFor(item)}
+      open={isPartnerView || openId === item.id}
+      onToggle={isPartnerView ? undefined : () => setOpenId(id => id === item.id ? null : item.id)}
+    />
+  )
   const activeCount = cravings.filter(e => !e.done).length
-  const anyWaiting = cravings.some(e => cravingStatus(e) === 'waiting')
+  const newestWaiting = cravings.find(e => cravingStatus(e) === 'waiting' && e.sharedWithPartner)
+  const wasNotified = !!newestWaiting && notified.includes(newestWaiting.id)
+  const name = partnerName || t('yourPartner')
+  // Hebrew joins "to" onto a Hebrew name and hyphenates it before any other.
+  const toName = /^[\u0590-\u05FF]/.test(name) ? `ל${name}` : `ל-${name}`
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -244,32 +269,37 @@ export default function CravingsScreen() {
               )}
             </View>
 
-            {cravings.length === 0 ? (
+            {current.length === 0 ? (
               <Text style={styles.emptyText}>{t(isPartnerView ? 'partnerEmpty' : 'empty')}</Text>
             ) : (
-              <View style={styles.list}>
-                {cravings.map(item => (
-                  <CravingCard
-                    key={item.id}
-                    item={item}
-                    actions={actionsFor(item)}
-                    open={isPartnerView || openId === item.id}
-                    onToggle={isPartnerView ? undefined : () => setOpenId(id => id === item.id ? null : item.id)}
-                  />
-                ))}
-              </View>
+              <View style={styles.list}>{current.map(renderCard)}</View>
             )}
 
-            {anyWaiting && (
+            {newestWaiting && (isPartnerView || partnerConnected) && (
               <View style={styles.softCard}>
                 <PenIcon name="heart" size={26} color={colors.accentText} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.softCardTitle}>
-                    {isPartnerView ? t('partnerSign') : partnerName ? t('signNamed', { name: partnerName }) : t('sign')}
+                    {isPartnerView ? t('partnerSign') : t(wasNotified ? 'notified' : 'visible', { name, toName })}
                   </Text>
                   <Text style={styles.meta}>{t('signBody')}</Text>
                 </View>
               </View>
+            )}
+
+            {earlier.length > 0 && (
+              <>
+                <TouchableOpacity
+                  style={styles.earlier}
+                  onPress={() => { setShowEarlier(!showEarlier); setOpenId(null) }}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: showEarlier }}
+                >
+                  <Text style={styles.earlierText}>{t('earlier')} ({earlier.length})</Text>
+                  <Ionicons name={showEarlier ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textMuted} />
+                </TouchableOpacity>
+                {showEarlier && <View style={styles.list}>{earlier.map(renderCard)}</View>}
+              </>
             )}
           </>
         )}
@@ -364,6 +394,8 @@ const styles = StyleSheet.create({
   listTitle:  { fontSize: 17, fontWeight: '600', color: colors.textPrimary },
   emptyText:  { fontSize: 14, color: colors.textMuted, lineHeight: 20, paddingHorizontal: 4 },
   list:       { gap: 10, marginBottom: 24 },
+  earlier:     { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, minHeight: 44, paddingHorizontal: 4 },
+  earlierText: { fontSize: 14, color: colors.textMuted },
 
   card:      { backgroundColor: colors.card, borderRadius: radius.xl, padding: spacing.sm, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   cardRow:   { flexDirection: 'row', alignItems: 'center', gap: 10 },

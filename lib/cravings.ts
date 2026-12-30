@@ -17,11 +17,33 @@ export async function setCravingStatus(id: string, status: CravingStatus): Promi
   return !error
 }
 
+const NOTIFIED_KEY = 'bumpling_notified_cravings'
+
+/** Ids of cravings a partner was sent a notification about from this phone. */
+export async function loadNotifiedCravings(): Promise<string[]> {
+  return JSON.parse((await AsyncStorage.getItem(NOTIFIED_KEY)) ?? '[]')
+}
+
+/** Resolves to whether a notification really went out: not if the partner has craving alerts off. */
+export async function notifyPartner(id: string): Promise<boolean> {
+  const { data, error } = await supabase.functions.invoke('notify-craving', { body: { entryId: id } })
+  if (error || !data?.sent) return false
+  await AsyncStorage.setItem(NOTIFIED_KEY, JSON.stringify([id, ...(await loadNotifiedCravings())].slice(0, 50)))
+  return true
+}
+
 /** Active ones first, newest first within each half. */
 export function sortCravings(entries: Entry[]): Entry[] {
   return entries
     .filter(e => e.kind === 'craving')
     .sort((a, b) => Number(a.done) - Number(b.done) || b.createdAt.localeCompare(a.createdAt))
+}
+
+const EARLIER_AFTER_DAYS = 3
+
+/** Done and added a while ago, so it's folded away. Nothing is deleted. */
+export function isEarlier(entry: Entry): boolean {
+  return entry.done && daysSince(entry.createdAt) > EARLIER_AFTER_DAYS
 }
 
 export function formatAdded(iso: string): string {
