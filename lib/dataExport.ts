@@ -15,6 +15,7 @@ const TABLES = [
   'care_items',
   'health_logs',
   'brain_dump_entries',
+  'craving_events',
   'birth_preferences',
   'partner_contacts',
   'mom_contacts',

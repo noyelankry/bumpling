@@ -86,6 +86,7 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header.
 - A line-drawn food icon is picked from the text. No photos. The icon beside the field can be changed.
 - While a shared craving is waiting, the partner sees a playful nudge. She sees that a notification was sent only if one really was; otherwise, that it shows up for the partner too.
 - Done ones added more than three days ago fold into "Earlier cravings". Nothing is deleted.
+- Each time one is marked done or asked for again is saved, with who did it and when, for a later recap. Nothing shows this yet. Deleting a craving deletes its history.
 
 ### Reminders (phones only)
 
@@ -144,7 +145,7 @@ English and Hebrew, switchable in Profile. Hebrew mirrors the layout, icons and 
 | Brain dump | Read only the notes she shares, with their photos if her backup is on |
 | Cravings | Read shared ones and change their status |
 | Reminders | Their own, on their own phone |
-| Weight, blood pressure, bump photos, private notes | Nothing |
+| Weight, blood pressure, bump photos, private notes, craving history | Nothing |
 
 Changing the partner's email removes their access after a confirmation. The database enforces these limits, not only the screens.
 
@@ -152,7 +153,7 @@ Changing the partner's email removes their access after a confirmation. The data
 
 | Data | Place |
 |---|---|
-| Profile, dates, care plan, notes, cravings, birth preferences, weight and blood pressure | Supabase |
+| Profile, dates, care plan, notes, cravings and their history, birth preferences, weight and blood pressure | Supabase |
 | Note photos | The phone, plus a private storage bucket if the backup is on |
 | Bump photos | The phone only |
 | Contraction history, the doctor's numbers, the birth-day plan | The phone only; a copy of the current contractions is stored while live sharing is on |
@@ -173,8 +174,7 @@ Today and Plan open at once from the last copy seen on the phone.
 
 | Item | Notes |
 |---|---|
-| Craving history | How often one is craved again, and who marked it done and when. Needs a small migration. Can't be recovered later for cravings that already happened. |
-| Cravings Wrapped | A playful recap near the end of the pregnancy, built on that history |
+| Cravings Wrapped | A playful recap near the end of the pregnancy, built on the craving history, which starts on 2026-12-30 |
 | Craving notifications that arrive | The server side is live. Android needs a Firebase project; iPhone needs a paid Apple Developer account and an APNs key. |
 | Android widget | Needs a separate tool from the iPhone one |
 | Newer web preview | Idea: today's app with browser storage standing in for the database |

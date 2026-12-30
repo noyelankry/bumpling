@@ -404,3 +404,12 @@ An owner can let her linked partner follow the contraction timer live.
 - **Tab bar**: `components/TabBar.tsx` replaces `RadialTabBar`; owner and partner have the same tabs (four since Cravings got its own).
 - **"Next up"**: `nextUp()` in `lib/pregnancy.ts` is shared by Today and Plan. It includes booked appointments by their date and drops ones from past days.
 - **Not built**: exporting a time-lapse video, and photos in "Download my data".
+
+## 20. Craving history (built, migration deployed 2026-12-30)
+
+`craving_events` gets one row each time a craving becomes done (`done`) or stops being done (`again`), with the time, the person, and whether it was the partner. It is for a later "Cravings Wrapped".
+
+- **Written by a trigger** on `brain_dump_entries.done`, so it covers `set_craving_status()`, direct updates by the owner, and older app versions. The app can't write to the table.
+- **Access**: only the owner reads it. It is part of "Download my data".
+- **Deletion**: a craving's history goes with the craving. If the partner deletes their account, the rows stay without their id, and `by_partner` still says it was the partner.
+- **Not recorded**: moving to or from "On the way", and anything before the migration. A tap on "Got it" by mistake leaves a `done` and an `again` seconds apart, which a recap should skip.
