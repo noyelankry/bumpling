@@ -2,6 +2,7 @@ import { ReactNode, createContext, useContext } from 'react'
 import { View, Text, StyleSheet, Platform, useWindowDimensions } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { colors, radius, spacing, fonts } from '../lib/theme'
+import { useLanguage } from '../lib/i18n/LanguageProvider'
 import { BabyMark } from './illustrations'
 
 const DESKTOP_BREAKPOINT = 700
@@ -28,7 +29,7 @@ export function useViewportSize() {
 
 // Mobile web (narrow viewport) renders the app untouched, same as native.
 // Only a wide browser window gets framed as "the phone, viewed on a desktop".
-export function DesktopWebFrame({ children }: { children: ReactNode }) {
+function Frame({ children }: { children: ReactNode }) {
   const { t } = useTranslation('common')
   const { width, height } = useWindowDimensions()
   const isDesktopWeb = Platform.OS === 'web' && width > DESKTOP_BREAKPOINT
@@ -63,7 +64,15 @@ export function DesktopWebFrame({ children }: { children: ReactNode }) {
   )
 }
 
+// Without `dir`, the web lays out paddingStart, marginEnd and switches left to right even in Hebrew.
+export function DesktopWebFrame({ children }: { children: ReactNode }) {
+  const { isRTL } = useLanguage()
+  if (Platform.OS !== 'web') return <>{children}</>
+  return <View style={styles.root} {...{ dir: isRTL ? 'rtl' : 'ltr' }}><Frame>{children}</Frame></View>
+}
+
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   page: {
     backgroundColor: colors.background,
     alignItems: 'center',

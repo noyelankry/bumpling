@@ -1,11 +1,11 @@
 {
   "title": "הכנה ללידה",
-  "subtitle": "גלי את ההעדפות שלך בקצב שלך.",
-  "topicsExplored": "{{done}} מתוך {{total}} נושאים נסקרו",
+  "subtitle": "לגלות מה חשוב לך, בקצב שלך.",
+  "topicsExplored": "{{done}} מתוך {{total}} נושאים מולאו",
   "introTitle": "העדפות לידה",
   "introSub": "מדריך גמיש שעוזר לך לחשוב על מה שחשוב לך.",
   "done": "הושלם",
-  "notStarted": "טרם התחיל",
+  "notStarted": "עוד לא התחיל",
   "viewSummary": "צפייה בסיכום",
   "continueWith": "המשך · {{topic}}",
   "continue": "המשך"

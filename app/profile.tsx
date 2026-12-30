@@ -282,15 +282,12 @@ export default function ProfileScreen() {
               title={tFruit('setting')}
               sub={tFruit('settingSub')}
               end={
-                // The web switch splits apart in RTL.
-                <View style={mirrorStyles && styles.switchRTL}>
-                  <Switch
-                    value={showFruit}
-                    onValueChange={show => { setShowFruit(show); saveShowFruit(show) }}
-                    trackColor={{ true: colors.lavenderDeep, false: colors.border }}
-                    accessibilityLabel={tFruit('setting')}
-                  />
-                </View>
+                <Switch
+                  value={showFruit}
+                  onValueChange={show => { setShowFruit(show); saveShowFruit(show) }}
+                  trackColor={{ true: colors.lavenderDeep, false: colors.border }}
+                  accessibilityLabel={tFruit('setting')}
+                />
               }
             />
             {notePhotosSupported && !isPartnerView && (
@@ -392,8 +389,6 @@ const styles = StyleSheet.create({
 
   inviteBtn:     { minHeight: 40, justifyContent: 'center', paddingHorizontal: 13, borderRadius: radius.md, backgroundColor: colors.peach },
   inviteBtnText: { fontSize: 12.5, fontWeight: '600', color: colors.accentText },
-
-  switchRTL: { direction: 'ltr' },
 
   logOut:     { minHeight: 50, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
   logOutText: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },

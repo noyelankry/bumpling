@@ -166,17 +166,15 @@ function DisclaimerPreview() {
 export default function OnboardingScreen() {
   const router = useRouter()
   const { t } = useTranslation('onboarding')
+  const { isRTL } = useLanguage()
   const { arrowForward } = useDirectionalIcon()
   const { width } = useViewportSize()
   // Opened from Profile, where the welcome page's log-in choice makes no sense.
   const replay = useLocalSearchParams<{ replay?: string }>().replay === '1'
   const [step, setStep] = useState<'welcome' | 'slides'>(replay ? 'slides' : 'welcome')
   const [slideIndex, setSlideIndex] = useState(0)
-  // A manually-animated track instead of FlatList.scrollToIndex: react-native-web's
-  // RTL scroll handling doesn't reliably move the underlying scroll position when
-  // the document direction is rtl (scrollToIndex becomes a silent no-op). Each
-  // slide and the track itself are placed with `transform`, which RN never flips
-  // for RTL (unlike `left`), so the same math works in both reading directions.
+  // Transforms never flip for RTL, and scrollToIndex silently does nothing in RTL on web.
+  const nextSide = isRTL ? -1 : 1
   const translateX = useRef(new Animated.Value(0)).current
   const SLIDES = getSlides(t)
 
@@ -190,7 +188,7 @@ export default function OnboardingScreen() {
     if (slideIndex < SLIDES.length - 1) {
       const next = slideIndex + 1
       setSlideIndex(next)
-      Animated.timing(translateX, { toValue: -next * width, duration: 300, useNativeDriver: true }).start()
+      Animated.timing(translateX, { toValue: -nextSide * next * width, duration: 300, useNativeDriver: true }).start()
     } else {
       finishOnboarding()
     }
@@ -238,7 +236,7 @@ export default function OnboardingScreen() {
           {SLIDES.map((item, i) => {
             const Preview = item.Preview
             return (
-              <View key={item.key} style={[styles.slide, { width, transform: [{ translateX: i * width }] }]}>
+              <View key={item.key} style={[styles.slide, { width, transform: [{ translateX: nextSide * i * width }] }]}>
                 <Text style={styles.slideTitle}>
                   {item.titleBlack}{'\n'}
                   <Text style={styles.slideTitleGreen}>{item.titleGreen}</Text>

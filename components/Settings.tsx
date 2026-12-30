@@ -1,10 +1,11 @@
 // Building blocks shared by Profile and its edit pages.
 import { Children, Fragment, type ReactNode } from 'react'
-import { View, TextInput, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, type TextInputProps } from 'react-native'
+import { View, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, type TextInputProps } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { Text } from './Text'
+import { TextInput } from './TextInput'
 import { PenIcon, type PenIconName } from './PenIcon'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
@@ -12,10 +13,11 @@ import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 
 export function SettingsScreen({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
   const { t } = useTranslation('common')
+  const { mirrorStyles } = useLanguage()
   const { back } = useDirectionalIcon()
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <View style={styles.blob} pointerEvents="none" />
+      <View style={[styles.blob, mirrorStyles && styles.blobRTL]} pointerEvents="none" />
       <View style={styles.header}>
         <TouchableOpacity style={styles.headerSide} onPress={onBack} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('back')}>
           <Ionicons name={back} size={26} color={colors.textPrimary} />
@@ -107,15 +109,16 @@ export function Segments<T extends string>({ value, options, onChange }: { value
   )
 }
 
-export function Field({ label, error, before, ...input }: TextInputProps & { label: string; error?: string | false; before?: ReactNode }) {
+/** `ltr` is for phone numbers and usernames, which read left to right in Hebrew too. */
+export function Field({ label, error, before, ltr, ...input }: TextInputProps & { label: string; error?: string | false; before?: ReactNode; ltr?: boolean }) {
   const { isRTL } = useLanguage()
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
-      <View style={styles.fieldRow}>
+      <View style={[styles.fieldRow, ltr && isRTL && styles.fieldRowLTR]}>
         {before}
         <TextInput
-          style={[styles.input, isRTL && styles.inputRTL]}
+          style={[styles.input, isRTL && !ltr && styles.inputRTL]}
           placeholderTextColor={colors.textSecondary}
           accessibilityLabel={label}
           {...input}
@@ -144,6 +147,7 @@ export function SaveButton({ onPress, disabled, saving }: { onPress: () => void;
 const styles = StyleSheet.create({
   safe:   { flex: 1, backgroundColor: colors.background, position: 'relative', overflow: 'hidden' },
   blob:   { position: 'absolute', top: -170, right: -150, width: 400, height: 400, borderRadius: 200, backgroundColor: colors.peach, opacity: 0.4 },
+  blobRTL: { right: 'auto', left: -150 },
   scroll: { paddingHorizontal: 20, paddingTop: spacing.sm, paddingBottom: 48 },
 
   header:      { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: spacing.xs },
@@ -164,6 +168,7 @@ const styles = StyleSheet.create({
   field:      { paddingVertical: 12 },
   fieldLabel: { fontSize: 12.5, color: colors.textMuted, marginBottom: 4 },
   fieldRow:   { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  fieldRowLTR: { flexDirection: 'row-reverse' },
   input:      { flex: 1, minWidth: 0, fontSize: 16, color: colors.textPrimary, paddingVertical: 4, paddingHorizontal: 0, textAlign: 'left' },
   inputRTL:   { textAlign: 'right' },
   fieldError: { fontSize: 12, color: colors.urgent, marginTop: 4 },

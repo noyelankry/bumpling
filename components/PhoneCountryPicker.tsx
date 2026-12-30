@@ -18,7 +18,7 @@ export default function PhoneCountryPicker({ value, onChange, label }: Props) {
 
   return (
     <>
-      <TouchableOpacity style={styles.trigger} onPress={() => setOpen(true)} activeOpacity={0.7}>
+      <TouchableOpacity style={[styles.trigger, isRTL && styles.triggerLTR]} onPress={() => setOpen(true)} activeOpacity={0.7}>
         <Text style={styles.flag}>{value.flag}</Text>
         <Text style={styles.dialCode}>{value.dialCode}</Text>
         <Ionicons name="chevron-down" size={14} color={colors.textSecondary} />
@@ -56,6 +56,7 @@ export default function PhoneCountryPicker({ value, onChange, label }: Props) {
 
 const styles = StyleSheet.create({
   trigger:  { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 2, paddingEnd: 8 },
+  triggerLTR: { flexDirection: 'row-reverse', paddingEnd: 0, paddingStart: 8 },
   flag:     { fontSize: 17 },
   dialCode: { fontSize: 15, color: colors.textPrimary, fontWeight: '600' },
 

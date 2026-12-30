@@ -91,6 +91,7 @@ export default function EditProfileScreen() {
               placeholder={t('usernameFieldPlaceholder')}
               autoCapitalize="none"
               autoCorrect={false}
+              ltr
               before={<Text style={styles.at}>@</Text>}
             />
             {!isPartnerView && (
@@ -101,6 +102,7 @@ export default function EditProfileScreen() {
                 placeholder={t('phonePlaceholder')}
                 keyboardType="phone-pad"
                 error={phoneError && t('phoneInvalid')}
+                ltr
                 before={<PhoneCountryPicker value={form.country} onChange={country => setForm(f => f && { ...f, country })} label={t('phoneCountryLabel')} />}
               />
             )}

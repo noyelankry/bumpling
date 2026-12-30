@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   heroTitle:     { fontFamily: fonts.headline, fontSize: 18, color: colors.textPrimary },
   heroSub:       { fontSize: 12.5, color: colors.textPrimary, opacity: 0.65, marginTop: 1 },
   heroIllustration: { position: 'absolute', right: -18, top: -10 },
-  heroIllustrationRTL: { right: undefined, left: -18 },
+  heroIllustrationRTL: { right: 'auto', left: -18 },
 
   listCard:     { backgroundColor: colors.card, borderRadius: radius.lg, marginBottom: spacing.md, borderWidth: 1, borderColor: colors.border, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, overflow: 'hidden' },
   row:          { flexDirection: 'row', alignItems: 'center', gap: 10, padding: spacing.sm },

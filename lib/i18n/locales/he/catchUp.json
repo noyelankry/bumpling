@@ -3,13 +3,13 @@
   "trimester2": "שליש שני",
   "trimester3": "שליש שלישי",
   "title": "עשית כבר אחת מהבדיקות האלה?",
-  "subtitle": "סמני כל דבר שכבר עברת. לא נזכיר לך יותר על אלה.",
+  "subtitle": "סמני כל מה שכבר עשית, ולא נזכיר לך עליו יותר.",
   "thingsToReview_one": "דבר אחד לבדיקה",
-  "thingsToReview_two": "{{count}} דברים לבדיקה",
+  "thingsToReview_two": "שני דברים לבדיקה",
   "thingsToReview_other": "{{count}} דברים לבדיקה",
   "targetDates": "טווח תאריכים: {{range}}",
   "nothingYet": "אין עדיין כלום בתוכנית שלך. נציג בדיקות כשיגיע הזמן שלהן.",
-  "canUpdateAnytime": "תמיד אפשר לעדכן את זה.",
-  "saveCompleted": "שמור פריטים שהושלמו",
+  "canUpdateAnytime": "אפשר לעדכן את זה בכל רגע.",
+  "saveCompleted": "שמירת הבדיקות שסומנו",
   "continue": "המשך"
 }

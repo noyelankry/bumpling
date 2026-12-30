@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react'
-import { View, StyleSheet, TouchableOpacity, TextInput, ScrollView, Modal, Alert, Platform } from 'react-native'
+import { View, StyleSheet, TouchableOpacity, ScrollView, Modal, Alert, Platform } from 'react-native'
 import { Image } from 'expo-image'
 import { Text } from '../../components/Text'
+import { TextInput } from '../../components/TextInput'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter, useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -265,7 +266,7 @@ export default function BrainDumpScreen() {
               {photo && (
                 <View style={styles.attached}>
                   <Image source={photo.uri} style={styles.attachedPhoto} contentFit="cover" accessibilityLabel={t('photoAttached')} />
-                  <TouchableOpacity style={styles.attachedRemove} onPress={() => setPhoto(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('removePhoto')}>
+                  <TouchableOpacity style={[styles.attachedRemove, mirrorStyles && styles.attachedRemoveRTL]} onPress={() => setPhoto(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('removePhoto')}>
                     <Ionicons name="close" size={16} color={colors.textPrimary} />
                   </TouchableOpacity>
                 </View>
@@ -376,7 +377,7 @@ export default function BrainDumpScreen() {
       <Modal visible={!!openPhoto} transparent animationType="fade" onRequestClose={() => setOpenPhoto(undefined)}>
         <TouchableOpacity style={styles.photoPage} activeOpacity={1} onPress={() => setOpenPhoto(undefined)} accessibilityRole="button" accessibilityLabel={t('closePhoto')}>
           <Image source={openPhoto} style={styles.photoFull} contentFit="contain" cachePolicy="memory" />
-          <View style={styles.photoClose}><Ionicons name="close" size={24} color="#fff" /></View>
+          <View style={[styles.photoClose, mirrorStyles && styles.photoCloseRTL]}><Ionicons name="close" size={24} color="#fff" /></View>
         </TouchableOpacity>
       </Modal>
     </SafeAreaView>
@@ -442,7 +443,7 @@ function NoteCard({ note, photo, actions, onPress, onToggle }: {
 const styles = StyleSheet.create({
   safe:    { flex: 1, backgroundColor: colors.background, position: 'relative', overflow: 'hidden' },
   blob:    { position: 'absolute', top: -170, right: -150, width: 400, height: 400, borderRadius: 200, backgroundColor: colors.peach, opacity: 0.4 },
-  blobRTL: { right: undefined, left: -150 },
+  blobRTL: { right: 'auto', left: -150 },
   scroll:  { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 40 },
 
   header:     { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md, paddingHorizontal: 8 },
@@ -466,6 +467,7 @@ const styles = StyleSheet.create({
   attached:       { alignSelf: 'flex-start', marginTop: 8 },
   attachedPhoto:  { width: 84, height: 84, borderRadius: radius.md },
   attachedRemove: { position: 'absolute', top: -8, right: -8, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  attachedRemoveRTL: { right: 'auto', left: -8 },
 
   divider:     { height: 1, backgroundColor: colors.border, marginVertical: 10 },
   chips:       { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
@@ -499,6 +501,7 @@ const styles = StyleSheet.create({
   photoPage:  { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)' },
   photoFull:  { flex: 1 },
   photoClose: { position: 'absolute', top: 60, right: 20, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.2)' },
+  photoCloseRTL: { right: 'auto', left: 20 },
 
   softCard:      { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.peach, borderRadius: radius.xl, paddingHorizontal: 18, paddingVertical: 14 },
   softCardTitle: { fontSize: 14.5, fontWeight: '600', color: colors.textPrimary },

@@ -98,6 +98,7 @@ export function formatDate(date: Date): string {
 
 export function formatDateRange(start: Date, end: Date): string {
   const sameMonth = start.getMonth() === end.getMonth()
+  if (sameMonth && getDateLocale() === 'he-IL') return `${start.getDate()}-${formatDate(end)}`
   const startStr = start.toLocaleDateString(getDateLocale(), { month: 'short', day: 'numeric' })
   const endStr = sameMonth
     ? end.toLocaleDateString(getDateLocale(), { day: 'numeric' })
