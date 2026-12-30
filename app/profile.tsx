@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
-import { View, TouchableOpacity, StyleSheet, Alert, Platform, ActivityIndicator, Share, Image, Switch } from 'react-native'
+import { View, TouchableOpacity, StyleSheet, Alert, Platform, ActivityIndicator, Share, Switch } from 'react-native'
+import { Image } from 'expo-image'
 import { Text } from '../components/Text'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -134,8 +135,8 @@ export default function ProfileScreen() {
     setAvatarUploading(true)
     const result = await uploadAvatar()
     setAvatarUploading(false)
-    if (result.ok && result.avatarUrl) {
-      const next = { ...profile, avatar_url: result.avatarUrl }
+    if (result.ok && result.avatar) {
+      const next = { ...profile, avatar: result.avatar }
       setProfile(next)
       await setCachedProfile(next)
     } else if (result.message) {
@@ -228,8 +229,8 @@ export default function ProfileScreen() {
           <View style={styles.hero}>
             <View>
               <View style={styles.avatar}>
-                {profile.avatar_url
-                  ? <Image source={{ uri: profile.avatar_url }} style={styles.avatarImage} />
+                {profile.avatar
+                  ? <Image source={profile.avatar} style={styles.avatarImage} />
                   : updatesOn ? <BabyMark size={74} /> : <Ionicons name="person-outline" size={34} color={colors.textMuted} />}
               </View>
               <TouchableOpacity

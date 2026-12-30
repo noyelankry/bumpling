@@ -363,6 +363,7 @@ Profile's camera button was pure decoration — no `onPress` at all — despite 
 - **Not built**: health-log photos (the Health tab still shows an explicit "coming soon" stub for this — `photoTrackingComingSoon()`) and showing a partner's own avatar anywhere beyond their own Profile screen.
 - **Bug found and fixed in the same pass**: the bucket itself was never flagged `public` (the original `insert into storage.buckets (id, name) values ('avatars', 'avatars')` never set it, so it defaulted to `false`). `getPublicUrl()` still happily returns a `/object/public/...` URL regardless — but Storage's public-object endpoint checks the bucket's own flag directly, not our RLS select policy, so every "public" avatar URL 400'd and `<Image>` silently rendered nothing. Fixed in `20261019151500_make_avatars_bucket_public.sql`.
 - **Private since 2026-12-30** (`20261230160000_private_avatars.sql`): the bucket is no longer public and only the owner can read it. `profiles.avatar_url` holds the path, and the app shows the photo through a link that lasts an hour. Changing the photo deletes the old one, and account deletion deletes them all.
+- **Kept on the phone**: the photo is cached under its path (`loadAvatar`), so it is only downloaded once, not on every start. Signing out or deleting the account clears it. New photos are shrunk to a 480 px JPEG before upload.
 
 ## 16. Partner unlink on email change (built)
 

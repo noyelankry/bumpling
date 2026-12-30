@@ -1,10 +1,11 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { View, StyleSheet, TouchableOpacity, ScrollView, Modal, Alert, Platform } from 'react-native'
 import { Image } from 'expo-image'
 import { Text } from '../../components/Text'
 import { TextInput } from '../../components/TextInput'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter, useFocusEffect } from 'expo-router'
+import { useScrollToTop } from '@react-navigation/native'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
@@ -52,6 +53,8 @@ function noteIcon(note: { kind: EntryKind; text: string }): PenIconName {
 }
 
 export default function BrainDumpScreen() {
+  const list = useRef<ScrollView>(null)
+  useScrollToTop(list)
   useToday()
   const router = useRouter()
   const { t } = useTranslation('brainDump')
@@ -201,6 +204,7 @@ export default function BrainDumpScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={[styles.blob, mirrorStyles && styles.blobRTL]} pointerEvents="none" />
       <ScrollView
+        ref={list}
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         alwaysBounceVertical={false}

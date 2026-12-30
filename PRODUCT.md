@@ -56,7 +56,7 @@ Care-plan automation is what BabyCenter, Ovia and What to Expect don't have. Bum
 
 ### Navigation
 
-Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header.
+Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header. Pressing the tab you are on scrolls it to the top.
 
 ### Today
 
@@ -141,9 +141,9 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header.
 - **Report a problem** opens an email with the app version and phone model filled in, to read and change before sending. The address is `SUPPORT_EMAIL` in `lib/support.ts`, also shown in the legal pages.
 - Legal pages stay reachable without an account, so consent links work during sign-up.
 
-### Stopping pregnancy updates
+### Pausing Bumpling
 
-- **Stop pregnancy updates** in Profile, at any time. It never asks why, and the app never mentions birth or loss.
+- **Pause Bumpling** in Profile, at any time. It never asks why, and the app never mentions birth or loss.
 - It turns off the week count, sizes, facts, booking deadlines, the widget and every reminder. Notes, photos, cravings and booked appointments stay. The baby face leaves the headers.
 - The partner's phone follows without a notification: at once if the app is open, otherwise on the widget's next refresh (Android) or when the app is opened. An iPhone partner who doesn't open the app can still get reminders already scheduled.
 - From week 41 Today asks once whether to keep the weekly updates, with equal buttons.
@@ -152,7 +152,7 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header.
 
 ### Starting a new pregnancy
 
-- Profile offers **Start a new pregnancy** only while updates are off. The "Updates are off" page never mentions it.
+- Profile offers **Start a new pregnancy** only while updates are off. The "Bumpling is paused" page never mentions it.
 - One page says what starts fresh, then she picks the date and goes through the same first steps as at sign-up. Bump photos and the contraction timer start fresh too.
 - **Private until she shares it.** The switch on that page is off, and she can share later from the partner page. Until then her partner's phone shows exactly what it showed before, and nothing on it hints at a new pregnancy.
 - Sharing moves her partner from the previous pregnancy to the new one. They also see cravings she added while it was private, and she is told so first. Private notes stay private.

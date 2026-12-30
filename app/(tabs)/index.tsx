@@ -1,10 +1,11 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from 'react-native'
 import { Image } from 'expo-image'
 import { Text } from '../../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter, useFocusEffect } from 'expo-router'
+import { useScrollToTop } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { HeaderMark } from '../../components/HeaderMark'
@@ -35,6 +36,8 @@ import { updateWidgetCravings } from '../../lib/widget'
 import { getWeeklyFact } from '../../lib/pregnancyContent'
 
 export default function HomeScreen() {
+  const list = useRef<ScrollView>(null)
+  useScrollToTop(list)
   const today = useToday()
   const { t } = useTranslation('home')
   const { t: tContractions } = useTranslation('contractions')
@@ -97,6 +100,7 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
+        ref={list}
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         alwaysBounceVertical={false}

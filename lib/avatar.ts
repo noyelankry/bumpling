@@ -1,21 +1,33 @@
 // Profile photos: private files at `avatars/<user id>/<time>.<ext>`, with the path kept in profiles.avatar_url.
+import { Image } from 'expo-image'
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
 import { supabase } from './supabase'
 import { currentUserId } from './session'
 
-export type UploadAvatarResult = { ok: boolean; avatarUrl?: string; message?: string }
+/** Links change every time, so the phone keeps the photo under its path. */
+export type Avatar = { uri: string; cacheKey: string }
+export type UploadAvatarResult = { ok: boolean; avatar?: Avatar; message?: string }
 
 export const AVATAR_LINK_SECONDS = 60 * 60
+const SIZE = 480
 
 const bucket = () => supabase.storage.from('avatars')
 
-/** A temporary link to the photo, or null if there is none or it can't be reached. */
-export async function avatarLink(stored: string | null): Promise<string | null> {
+/** The copy on this phone or a temporary link, or null if there is no photo or it can't be reached. */
+export async function loadAvatar(stored: string | null): Promise<Avatar | null> {
   // Older rows hold a full address instead of a path.
   const path = stored?.split('/avatars/').pop()
   if (!path) return null
+  const kept = await Image.getCachePathAsync(path).catch(() => null)
+  if (kept) return { uri: kept.startsWith('file:') ? kept : `file://${kept}`, cacheKey: path }
   const { data } = await bucket().createSignedUrl(path, AVATAR_LINK_SECONDS)
-  return data?.signedUrl ?? null
+  return data ? { uri: data.signedUrl, cacheKey: path } : null
+}
+
+export function forgetAvatar(): void {
+  Image.clearMemoryCache().catch(() => {})
+  Image.clearDiskCache().catch(() => {})
 }
 
 // Folders come back without an id; early photos picked in a browser ended up inside some.
@@ -49,9 +61,10 @@ export async function uploadAvatar(): Promise<UploadAvatarResult> {
   if (result.canceled || !result.assets?.[0]?.uri) return { ok: false }
 
   try {
-    const image = result.assets[0]
-    const contentType = image.mimeType ?? 'image/jpeg'
-    const path = `${userId}/${Date.now()}.${contentType.split('/')[1]}`
+    const small = await ImageManipulator.manipulate(result.assets[0].uri).resize({ width: SIZE }).renderAsync()
+    const image = await small.saveAsync({ compress: 0.8, format: SaveFormat.JPEG })
+    const contentType = 'image/jpeg'
+    const path = `${userId}/${Date.now()}.jpg`
     const arraybuffer = await fetch(image.uri).then(res => res.arrayBuffer())
 
     const { error: uploadError } = await bucket().upload(path, arraybuffer, { contentType })
@@ -65,7 +78,7 @@ export async function uploadAvatar(): Promise<UploadAvatarResult> {
 
     // Anything left behind by a failure here goes with the next change or the account.
     await deleteAvatars(path).catch(() => {})
-    return { ok: true, avatarUrl: (await avatarLink(path)) ?? image.uri }
+    return { ok: true, avatar: { uri: image.uri, cacheKey: path } }
   } catch (err: any) {
     return { ok: false, message: err?.message }
   }

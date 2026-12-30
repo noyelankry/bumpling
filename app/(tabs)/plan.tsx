@@ -1,9 +1,10 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native'
 import { Text } from '../../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
+import { useScrollToTop } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { AppointmentLists } from '../../components/AppointmentLists'
@@ -32,6 +33,8 @@ function metaFor(windowStartWeek: number) {
 }
 
 export default function PlanScreen() {
+  const list = useRef<ScrollView>(null)
+  useScrollToTop(list)
   const today = useToday()
   const router = useRouter()
   const { t } = useTranslation('plan')
@@ -56,6 +59,7 @@ export default function PlanScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
+        ref={list}
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         alwaysBounceVertical={false}

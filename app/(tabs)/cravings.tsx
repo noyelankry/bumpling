@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, Platform } from 'react-native'
 import { Text } from '../../components/Text'
 import { TextInput } from '../../components/TextInput'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter, useFocusEffect } from 'expo-router'
+import { useScrollToTop } from '@react-navigation/native'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
@@ -31,6 +32,8 @@ const STATUS = {
 } as const
 
 export default function CravingsScreen() {
+  const list = useRef<ScrollView>(null)
+  useScrollToTop(list)
   useToday()
   const router = useRouter()
   const { t } = useTranslation('cravings')
@@ -171,6 +174,7 @@ export default function CravingsScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={[styles.blobTopRight, mirrorStyles && styles.blobTopRightRTL]} pointerEvents="none" />
       <ScrollView
+        ref={list}
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         alwaysBounceVertical={false}
