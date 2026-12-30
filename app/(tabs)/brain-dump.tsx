@@ -87,7 +87,7 @@ export default function BrainDumpScreen() {
         load()
         // Mom may share/unshare a note while her partner is sitting on this
         // screen — push the change instead of waiting for the next focus.
-        unsubscribe = subscribeToTable('brain_dump_entries', load)
+        unsubscribe = subscribeToTable('brain_dump_entries', load, { pollMs: 60_000 })
       } else {
         loadEntries().then(all => { setEntries(all); setLoaded(true) })
         const showPhotos = () => loadNotePhotos().then(all => { if (active) setPhotos(all) })

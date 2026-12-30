@@ -18,6 +18,7 @@ import { useToday } from '../../lib/today'
 import { computeCareItems, getItemTitle, currentRole } from '../../lib/carePlan'
 import { useCarePlan } from '../../lib/useCarePlan'
 import { type Entry, loadEntries, formatRelativeTime } from '../../lib/brainDump'
+import { subscribeToTable } from '../../lib/supabase'
 import { cravingStatus, loadCravingPartner } from '../../lib/cravings'
 import { syncShare, useSharedContractions } from '../../lib/contractionShare'
 import { currentSession } from '../../lib/contractionRules'
@@ -57,7 +58,9 @@ export default function HomeScreen() {
     loadShowFruit().then(setShowFruit)
     loadBumpSettings().then(s => setBumpWanted(s.wanted))
     loadBumpPhotos().then(all => setLastBump(all[all.length - 1] ?? null))
-    loadEntries().then(setBrainDumpEntries)
+    const load = () => { loadEntries().then(setBrainDumpEntries) }
+    load()
+    return subscribeToTable('brain_dump_entries', load)
   }, []))
 
   const computed = computeCareItems(items, lmp, today)
@@ -140,7 +143,7 @@ export default function HomeScreen() {
           </TouchableOpacity>
         )}
 
-        {isPartnerView && shared && (
+        {isPartnerView && shared && (age.weeks >= 36 || currentSession(shared.contractions, Date.now()).length > 0) && (
           <TouchableOpacity style={styles.brainDumpCard} activeOpacity={0.7} onPress={() => router.push('/contractions-live')} accessibilityRole="button">
             <View style={styles.iconChip}>
               <Ionicons name="timer-outline" size={22} color={colors.primaryDark} />

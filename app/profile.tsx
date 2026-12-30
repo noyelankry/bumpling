@@ -15,7 +15,6 @@ import { loadConnectedMomName } from '../lib/partnerView'
 import { gestationalAge, formatDate } from '../lib/pregnancy'
 import { useToday } from '../lib/today'
 import { DEV_BYPASS_KEY } from '../lib/devBypass'
-import { ONBOARDING_KEY } from '../lib/onboarding'
 import { goBack } from '../lib/navigation'
 import { showAlert } from '../lib/alert'
 import { clearBrainDumpData } from '../lib/brainDump'
@@ -202,11 +201,6 @@ export default function ProfileScreen() {
     }
   }
 
-  async function replayOnboarding() {
-    await AsyncStorage.removeItem(ONBOARDING_KEY)
-    router.push('/(auth)/onboarding')
-  }
-
   const week = lmp && t('week', gestationalAge(lmp, today))
   const canInvite = !partnerConnected && isValidEmail(partner.email)
   const partnerSub = partnerConnected ? t('partnerOnApp')
@@ -362,7 +356,7 @@ export default function ProfileScreen() {
             <Row icon="lock" title={t('changePassword')} onPress={() => router.push('/change-password')} />
             <Row icon="download" title={t('downloadMyData')} onPress={downloadMyData} busy={exporting} action />
             <Row icon="info" title={t('aboutAndLegal')} onPress={() => router.push('/legal')} />
-            <Row icon="replay" title={t('viewOnboardingAgain')} onPress={replayOnboarding} />
+            <Row icon="replay" title={t('viewOnboardingAgain')} onPress={() => router.push('/(auth)/onboarding?replay=1')} />
           </Section>
 
           <TouchableOpacity style={styles.logOut} onPress={signOut} activeOpacity={0.7} accessibilityRole="button">

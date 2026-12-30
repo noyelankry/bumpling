@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 import {
   View, StyleSheet, TouchableOpacity, Animated,
-  SafeAreaView,
 } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { Text } from '../../components/Text'
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useTranslation } from 'react-i18next'
@@ -16,6 +16,7 @@ import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useViewportSize } from '../../components/DesktopWebFrame'
 import { ONBOARDING_KEY } from '../../lib/onboarding'
 import { currentUserId } from '../../lib/session'
+import { goBack } from '../../lib/navigation'
 
 function getSlides(t: TFunction<'onboarding'>) {
   return [
@@ -167,7 +168,9 @@ export default function OnboardingScreen() {
   const { t } = useTranslation('onboarding')
   const { arrowForward } = useDirectionalIcon()
   const { width } = useViewportSize()
-  const [step, setStep] = useState<'welcome' | 'slides'>('welcome')
+  // Opened from Profile, where the welcome page's log-in choice makes no sense.
+  const replay = useLocalSearchParams<{ replay?: string }>().replay === '1'
+  const [step, setStep] = useState<'welcome' | 'slides'>(replay ? 'slides' : 'welcome')
   const [slideIndex, setSlideIndex] = useState(0)
   // A manually-animated track instead of FlatList.scrollToIndex: react-native-web's
   // RTL scroll handling doesn't reliably move the underlying scroll position when
@@ -178,6 +181,7 @@ export default function OnboardingScreen() {
   const SLIDES = getSlides(t)
 
   async function finishOnboarding() {
+    if (replay) return goBack(router, '/profile')
     await AsyncStorage.setItem(ONBOARDING_KEY, 'true')
     router.replace((await currentUserId()) ? '/(tabs)' : '/(auth)/login')
   }

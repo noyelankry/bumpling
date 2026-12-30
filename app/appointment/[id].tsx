@@ -9,7 +9,7 @@ import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { formatTimeLabel, formatDate, formatDateRange, formatWeekday, type CareStatus } from '../../lib/pregnancy'
 import { showAlert } from '../../lib/alert'
 import { useToday } from '../../lib/today'
-import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, removeItem, markDone, unmarkDone, markSkipped, unmarkSkipped, saveVisitNotes, computeCareItems, getItemTitle, currentRole, currentPregnancyId, invalidateCareItemsCache, type CareItemWithCustom } from '../../lib/carePlan'
+import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, removeItem, markDone, unmarkDone, markSkipped, unmarkSkipped, saveVisitNotes, computeCareItems, getItemTitle, currentRole, currentPregnancyId, refreshCareItems, type CareItemWithCustom } from '../../lib/carePlan'
 import { addAppointmentToCalendar } from '../../lib/calendar'
 import { shareAppointmentWithPartner } from '../../lib/shareAppointment'
 import { type Partner, loadPartner } from '../../lib/partner'
@@ -85,12 +85,11 @@ export default function AppointmentDetailScreen() {
         // edits (visit notes, scheduling) in instead of waiting for the next
         // focus to pick them up.
         unsubscribe = subscribeToTable('care_items', () => {
-          invalidateCareItemsCache()
-          loadCareItems().then(next => {
+          refreshCareItems().then(next => {
             setItems(next)
             if (!notesEditingRef.current) setNotesDraft(next.find(i => i.id === id)?.visitNotes ?? '')
           })
-        }, `pregnancy_id=eq.${pregnancyId}`)
+        }, { filter: `pregnancy_id=eq.${pregnancyId}` })
       }
     })
     setNotesEditing(false)

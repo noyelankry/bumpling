@@ -134,10 +134,8 @@ export function useSharedContractions(enabled = true) {
       setShared(data?.sharing ? { contractions: data.contractions, reached: data.reached, updatedAt: Date.parse(data.updated_at) } : null)
     }
     refresh()
-    const unsubscribe = subscribeToTable('contraction_shares', refresh)
-    // Catches anything missed while the live connection was down.
-    const timer = setInterval(refresh, POLL_MS)
-    return () => { gone = true; clearInterval(timer); unsubscribe() }
+    const unsubscribe = subscribeToTable('contraction_shares', refresh, { pollMs: POLL_MS })
+    return () => { gone = true; unsubscribe() }
   }, [enabled]))
 
   return { shared, offline }

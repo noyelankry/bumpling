@@ -110,17 +110,16 @@ export default function CravingsScreen() {
 
   function actionsFor(item: Entry): Action[] {
     const status = cravingStatus(item)
-    const done: Action = { icon: 'checkmark', label: t('done'), onPress: () => changeStatus(item.id, 'done') }
     if (isPartnerView) {
       if (status === 'done') return []
       return status === 'waiting'
-        ? [{ icon: 'bicycle-outline', label: t('onIt'), onPress: () => changeStatus(item.id, 'on_the_way') }, done]
-        : [done, { icon: 'arrow-undo-outline', label: t('undo'), onPress: () => changeStatus(item.id, 'waiting') }]
+        ? [{ icon: 'bicycle-outline', label: t('onIt'), onPress: () => changeStatus(item.id, 'on_the_way') }]
+        : [{ icon: 'arrow-undo-outline', label: t('undo'), onPress: () => changeStatus(item.id, 'waiting') }]
     }
     return [
       status === 'done'
         ? { icon: 'refresh', label: t('again'), onPress: () => changeStatus(item.id, 'waiting') }
-        : { ...done, label: t('gotIt') },
+        : { icon: 'checkmark', label: t('gotIt'), onPress: () => changeStatus(item.id, 'done') },
       { icon: 'create-outline', label: t('edit'), onPress: () => { setOpenId(null); router.push({ pathname: '/edit-brain-dump', params: { id: item.id } }) } },
       { icon: 'trash-outline', label: t('delete'), onPress: () => confirmDelete(item.id), color: colors.urgent },
     ]

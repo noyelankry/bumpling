@@ -1,4 +1,4 @@
-import { Platform } from 'react-native'
+import { AppState, Platform } from 'react-native'
 import { createClient } from '@supabase/supabase-js'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as SecureStore from 'expo-secure-store'
@@ -24,17 +24,36 @@ export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
   },
 })
 
+const POLL_MS = 20_000
+
 /**
- * Pushes row changes on `table` to `onChange` instead of waiting for the
- * next focus-triggered refetch — for the few screens where mom and her
- * partner may realistically be looking at the same data at the same time.
- * `filter` is a PostgREST-style string (e.g. `pregnancy_id=eq.${id}`);
- * omit it to rely on RLS alone. Returns an unsubscribe function.
+ * Runs `onChange` whenever rows of `table` change, for screens where mom and
+ * her partner may be looking at the same data. Also runs it when the app comes
+ * back to the front, after a lost connection, and every `pollMs` as a safety net.
+ * `filter` is a PostgREST-style string; omit it to rely on RLS alone.
  */
-export function subscribeToTable(table: string, onChange: () => void, filter?: string) {
-  const channel = supabase
-    .channel(`${table}:${filter ?? 'all'}:${Math.random().toString(36).slice(2)}`)
-    .on('postgres_changes', { event: '*', schema: 'public', table, filter }, onChange)
-    .subscribe()
-  return () => { supabase.removeChannel(channel) }
+export function subscribeToTable(table: string, onChange: () => void, { filter, pollMs = POLL_MS }: { filter?: string; pollMs?: number } = {}) {
+  let stopped = false
+  let joined = false
+  let channel: ReturnType<typeof supabase.channel> | undefined
+  // Joining before the session is read would listen as a signed-out visitor, who gets nothing.
+  supabase.realtime.setAuth().catch(() => {}).then(() => {
+    if (stopped) return
+    channel = supabase
+      .channel(`${table}:${filter ?? 'all'}:${Math.random().toString(36).slice(2)}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table, filter }, onChange)
+      .subscribe(status => {
+        if (status !== 'SUBSCRIBED') return
+        if (joined && !stopped) onChange()
+        joined = true
+      })
+  })
+  const appState = AppState.addEventListener('change', state => { if (state === 'active') onChange() })
+  const timer = setInterval(() => { if (AppState.currentState === 'active') onChange() }, pollMs)
+  return () => {
+    stopped = true
+    clearInterval(timer)
+    appState.remove()
+    if (channel) supabase.removeChannel(channel)
+  }
 }

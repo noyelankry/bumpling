@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { View, Text, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native'
 import { Stack, useRouter, useSegments } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useFonts as usePoppinsFonts, Poppins_600SemiBold } from '@expo-google-fonts/poppins'
 import { useFonts as useDMSansFonts, DMSans_400Regular } from '@expo-google-fonts/dm-sans'
@@ -12,6 +13,7 @@ import { hasLMP, hasCompletedCatchUp, hasCompletedBooked, clearCarePlanData } fr
 import { clearBrainDumpData } from '../lib/brainDump'
 import { clearCravingPartner } from '../lib/cravings'
 import { isPartner, PARTNER_REDEEM_FLAG } from '../lib/partnerInvite'
+import { isResettingPassword } from '../lib/passwordReset'
 import { fonts, colors, spacing } from '../lib/theme'
 import '../lib/i18n'
 import { LanguageProvider, useLanguage } from '../lib/i18n/LanguageProvider'
@@ -93,7 +95,7 @@ export default function RootLayout() {
       // resolves; this effect racing ahead on a stale "not a partner yet"
       // read would send a soon-to-be-partner to the LMP screen first.
       const redeeming = (await AsyncStorage.getItem(PARTNER_REDEEM_FLAG)) === 'true'
-      if (redeeming) return
+      if (redeeming || isResettingPassword()) return
 
       const inAuth = segments[0] === '(auth)'
       const devBypass = allowDevBypass && (await AsyncStorage.getItem(DEV_BYPASS_KEY)) === 'true'
@@ -118,7 +120,7 @@ export default function RootLayout() {
               if (path !== 'partner-home') router.replace('/partner-home')
               return
             }
-            if (inAuth || path === 'partner-home') router.replace('/(tabs)')
+            if ((inAuth && path !== '(auth)/onboarding') || path === 'partner-home') router.replace('/(tabs)')
             return
           }
         }
@@ -178,6 +180,7 @@ export default function RootLayout() {
 
   return (
     <LanguageProvider>
+      <StatusBar style={segments[0] === 'bump-camera' ? 'light' : 'dark'} />
       {/* Edge-to-edge Android windows don't shrink for the keyboard; iOS screens handle it themselves. */}
       <KeyboardAvoidingView style={[{ flex: 1 }, rootFontStyle]} enabled={Platform.OS === 'android'} behavior={Platform.OS === 'android' ? 'padding' : undefined}>
         <PushNotifications userId={userId} />

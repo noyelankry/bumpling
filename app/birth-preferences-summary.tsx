@@ -54,7 +54,7 @@ export default function BirthPreferencesSummaryScreen() {
       // Mom may still be editing the birth plan while her partner is
       // viewing this summary — push changes in rather than waiting for the
       // next focus.
-      unsubscribe = subscribeToTable('birth_preferences', () => { loadBirthPrefs().then(setPrefs) }, `pregnancy_id=eq.${pregnancyId}`)
+      unsubscribe = subscribeToTable('birth_preferences', () => { loadBirthPrefs().then(setPrefs) }, { filter: `pregnancy_id=eq.${pregnancyId}` })
     })
     return () => unsubscribe?.()
   }, []))

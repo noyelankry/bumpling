@@ -69,7 +69,7 @@ Deno.serve(async req => {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(tokens.map(({ token, language }) => ({
-      to: token, sound: 'default', data: { type: 'craving' }, ...message(language, name),
+      to: token, sound: 'default', priority: 'high', channelId: 'default', data: { type: 'craving' }, ...message(language, name),
     }))),
   })
   if (!response.ok) {

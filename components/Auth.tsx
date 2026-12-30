@@ -14,6 +14,7 @@ import { TERMS_VERSION, PRIVACY_VERSION, HEALTH_CONSENT_VERSION } from '../lib/l
 import { redeemInvite, PARTNER_REDEEM_FLAG } from '../lib/partnerInvite'
 import { showAlert } from '../lib/alert'
 import { BabyMark } from './illustrations'
+import { ForgotPassword } from './ForgotPassword'
 
 function Checkbox({ checked, onPress, children }: { checked: boolean; onPress: () => void; children: React.ReactNode }) {
   return (
@@ -41,6 +42,7 @@ export default function Auth() {
   const [agreedHealthData, setAgreedHealthData] = useState(false)
   const [agreedAge, setAgreedAge] = useState(false)
   const [confirmationPending, setConfirmationPending] = useState(false)
+  const [forgot, setForgot] = useState(false)
   const [inviteCode, setInviteCode] = useState('')
 
   const canSignUp = mode === 'signin' || (agreedTerms && agreedHealthData && agreedAge && usernameStatus === 'available')
@@ -188,7 +190,20 @@ export default function Auth() {
             </View>
           )}
 
-          {!confirmationPending && (
+          {forgot && (
+            <ForgotPassword
+              initialEmail={email}
+              onBack={() => setForgot(false)}
+              onDone={async user => {
+                await AsyncStorage.removeItem(DEV_BYPASS_KEY)
+                await writeConsentIfMissing(user.id)
+                if (await redeemCodeIfPresent()) goToPartnerHome()
+                else router.replace('/(tabs)')
+              }}
+            />
+          )}
+
+          {!confirmationPending && !forgot && (
           <View style={styles.form}>
             {mode === 'signup' && (
               <View style={styles.inputGroup}>
@@ -248,6 +263,11 @@ export default function Auth() {
                   />
                 </TouchableOpacity>
               </View>
+              {mode === 'signin' && (
+                <TouchableOpacity style={styles.forgot} onPress={() => setForgot(true)} hitSlop={8} accessibilityRole="button">
+                  <Text style={styles.forgotText}>{t('forgotPassword')}</Text>
+                </TouchableOpacity>
+              )}
             </View>
 
             {mode === 'signup' && (
@@ -374,6 +394,8 @@ const styles = StyleSheet.create({
   primaryBtnDisabled: { opacity: 0.6 },
   primaryBtnText:     { color: '#fff', fontSize: 16, fontWeight: '700' },
   switchMode:         { alignItems: 'center', paddingVertical: spacing.xs },
+  forgot:             { alignSelf: 'flex-end', paddingTop: 4 },
+  forgotText:         { fontSize: 13, color: colors.primary, fontWeight: '700' },
   switchModeText:     { fontSize: 14, color: colors.textSecondary },
   switchModeLink:     { color: colors.primary, fontWeight: '700' },
   devSkip:            { alignItems: 'center', marginTop: spacing.lg },

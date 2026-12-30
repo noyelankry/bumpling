@@ -276,6 +276,22 @@ export async function loadCareItems(): Promise<CareItemWithCustom[]> {
   return request.result
 }
 
+/** Refetches the plan. Returns the same array when nothing changed, so screens don't redraw for nothing. */
+export async function refreshCareItems(): Promise<CareItemWithCustom[]> {
+  const before = careItemsCache
+  careItemsCache = null
+  careItemsRequest = null
+  const items = await loadCareItems()
+  if (!before) return items
+  if (!items.length) return before.items
+  if (JSON.stringify(items) === JSON.stringify(before.items)) {
+    if (careItemsCache) careItemsCache = before
+    return before.items
+  }
+  planListeners.forEach(listener => listener())
+  return items
+}
+
 export type CarePlan = { items: CareItemWithCustom[]; lmp: Date; role: 'owner' | 'partner' }
 
 /** The plan as last seen on this phone, for showing at once while the real one loads. Never save from it. */

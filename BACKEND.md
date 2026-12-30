@@ -413,3 +413,9 @@ An owner can let her linked partner follow the contraction timer live.
 - **Access**: only the owner reads it. It is part of "Download my data".
 - **Deletion**: a craving's history goes with the craving. If the partner deletes their account, the rows stay without their id, and `by_partner` still says it was the partner.
 - **Not recorded**: moving to or from "On the way", and anything before the migration. A tap on "Got it" by mistake leaves a `done` and an `again` seconds apart, which a recap should skip.
+
+## 21. Live updates, password reset and the partner's craving buttons
+
+- **Live updates**: `subscribeToTable()` in `lib/supabase.ts` joins realtime only once the session is read, and also reloads when the app returns to the front, after a reconnect, and on a timer (20 seconds by default).
+- **Password reset** (`components/ForgotPassword.tsx`): `resetPasswordForEmail`, then `verifyOtp` with type `recovery`, then `updateUser`. The "Reset password" email template must contain `{{ .Token }}`. `lib/passwordReset.ts` holds back the root layout between checking the code and saving the password.
+- **Craving status**: `set_craving_status()` refuses a partner who tries to mark a craving done or reopen one (migration `partner_craving_status`, deployed 2026-12-30).

@@ -48,9 +48,10 @@ Care-plan automation is what BabyCenter, Ovia and What to Expect don't have. Bum
 
 ### Getting started
 
-- A 5-slide carousel (plan, today, bump photos, all-in-one, medical disclaimer) comes before sign-up. It can be replayed from Profile.
+- A 5-slide carousel (plan, today, bump photos, all-in-one, medical disclaimer) comes before sign-up. It can be replayed from Profile, where it skips the welcome page and ends back in Profile.
 - Sign-up needs three separate, unticked consents: terms and privacy, health data, and being 18 or over. Sign-in has no such gate.
 - The LMP screen follows, with its own medical disclaimer. People joining mid-pregnancy can check off what's done ("catch-up") and enter appointments they already have ("booked").
+- **Forgot password**: a code sent by email, typed in the app with a new password.
 - A signed-in user stays signed in without a connection.
 
 ### Navigation
@@ -60,6 +61,7 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header.
 ### Today
 
 - The current week, a weekly fact, the next care item, and recent notes. It moves to the new day by itself.
+- While the app is open, changes the other person makes appear on their own on Today, Plan, Cravings and shared notes, usually at once and at most within a minute.
 - **Estimated size** (from week 6): tapping the baby opens an average baby at true physical scale (weeks 6–13), then an average footprint (from week 14, when the baby outgrows the screen). It has a ruler, one everyday comparison per week, and last week's outline. Weeks change with arrows or a sideways swipe.
   - Always called estimated or average, never "actual", because every baby differs.
   - Scale comes from the phone model (iPhones and the Pixel 6). Other screens are labelled approximate. Sources are in `lib/content/babySizes.json`.
@@ -82,7 +84,7 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header.
 
 ### Cravings
 
-- Shared with the partner by default. Each is Waiting, On the way or Done. Either person can change the status; only she can add, edit or delete.
+- Shared with the partner by default. Each is Waiting, On the way or Done. Only she decides when one is done or wanted again, and only she can add, edit or delete. Her partner can say "I'm on it", or take that back.
 - A line-drawn food icon is picked from the text. No photos. The icon beside the field can be changed.
 - While a shared craving is waiting, the partner sees a playful nudge. She sees that a notification was sent only if one really was; otherwise, that it shows up for the partner too.
 - Done ones added more than three days ago fold into "Earlier cravings". Nothing is deleted.
@@ -117,7 +119,7 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header.
   - Results appear next to the doctor's own instructions, with **no timing thresholds of ours**. The only timing prompt is an optional reminder at the numbers the doctor gave her.
   - A fixed "Don't wait if…" list covers urgent signs. **It needs a clinician's review before release.**
   - She can message a partner with a prefilled summary. The app never dials.
-  - Live sharing is off by default, and shows one linked partner the current contractions, read-only.
+  - Live sharing is off by default, and shows one linked partner the current contractions, read-only. Before week 36 the partner's card shows only while there are contractions.
 
 ### Weight and blood pressure
 
@@ -143,7 +145,7 @@ English and Hebrew, switchable in Profile. Hebrew mirrors the layout, icons and 
 | Plan and appointments | Read |
 | Birth plan | Read the summary |
 | Brain dump | Read only the notes she shares, with their photos if her backup is on |
-| Cravings | Read shared ones and change their status |
+| Cravings | Read shared ones, and say they're on it |
 | Reminders | Their own, on their own phone |
 | Weight, blood pressure, bump photos, private notes, craving history | Nothing |
 

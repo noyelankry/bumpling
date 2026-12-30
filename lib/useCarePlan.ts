@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { today } from './today'
-import { currentRole, lastSeenCarePlan, loadCareItems, loadLMP, type CareItemWithCustom } from './carePlan'
+import { currentRole, lastSeenCarePlan, loadCareItems, loadLMP, refreshCareItems, type CareItemWithCustom } from './carePlan'
+import { subscribeToTable } from './supabase'
 import { updateWidget } from './widget'
 
 const NO_ITEMS: CareItemWithCustom[] = []
@@ -22,11 +23,13 @@ export function useCarePlan() {
     Promise.all([loadLMP(), currentRole()]).then(([lmp, role]) => {
       if (!gone) setPregnancy({ lmp, isPartnerView: role === 'partner' })
     })
-    loadCareItems().then(loaded => {
+    const show = (loaded: CareItemWithCustom[]) => {
       // Empty means the request failed; keep what's on screen.
       if (!gone) setItems(now => (loaded.length || !now ? loaded : now))
-    })
-    return () => { gone = true }
+    }
+    loadCareItems().then(show)
+    const unsubscribe = subscribeToTable('care_items', () => { refreshCareItems().then(show) })
+    return () => { gone = true; unsubscribe() }
   }, []))
 
   useEffect(() => { if (pregnancy && items) updateWidget(pregnancy.lmp, items) }, [pregnancy, items])
