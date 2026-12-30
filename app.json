@@ -16,7 +16,10 @@
         "dark": "./assets/icon-dark.png"
       },
       "supportsTablet": true,
-      "bundleIdentifier": "com.bumpling.app"
+      "bundleIdentifier": "com.bumpling.app",
+      "infoPlist": {
+        "NSPhotoLibraryAddUsageDescription": "Bumpling saves the pictures you choose to your photos."
+      }
     },
     "supportsRTL": true,
     "android": {

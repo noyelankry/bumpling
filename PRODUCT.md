@@ -62,7 +62,7 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header.
 
 - The current week, a weekly fact, the next care item, and recent notes. It moves to the new day by itself.
 - While the app is open, changes the other person makes appear on their own on Today, Plan, Cravings and shared notes, usually at once and at most within a minute.
-- **Estimated size** (from week 6): tapping the baby opens an average baby at true physical scale (weeks 6–13), then an average footprint (from week 14, when the baby outgrows the screen). It has a ruler, one everyday comparison per week, and last week's outline. Weeks change with arrows or a sideways swipe.
+- **Estimated size** (from week 6): tapping the baby opens an average baby, drawn, with its length, weight and foot length. **Real size** shows it at true physical scale: the whole baby (weeks 6–13), then a footprint (from week 14, when the baby outgrows the screen) next to an everyday object. Weeks change by flicking through the row of weeks, tapping one, or swiping the picture. Sharing sends a picture of the week (text on the web).
   - Always called estimated or average, never "actual", because every baby differs.
   - Scale comes from the phone model (iPhones and the Pixel 6). Other screens are labelled approximate. Sources are in `lib/content/babySizes.json`.
 - **Fruit of the week** (from week 6): a small card with a drawing that has a face. Matched by length before week 14 and by average weight after, and the text says which. Never shown as life-size. Can be hidden in Profile.

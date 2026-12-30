@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { AccessibilityInfo, Animated, Easing, Platform } from 'react-native'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { AccessibilityInfo, Animated, Easing, Platform, type DimensionValue } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { colors } from '../lib/theme'
 
@@ -72,11 +72,19 @@ const AnimatedPath = Animated.createAnimatedComponent(Path)
 const SCRIBBLE_LENGTH = 270
 const useNativeDriver = Platform.OS !== 'web'
 
-/** A back-and-forth highlighter scribble, to sit behind a PenIcon. Draws itself when `shown` turns on, and fades when it turns off. */
-export function MarkerScribble({ shown, width = 58 }: { shown: boolean; width?: number }) {
+type MarkerProps = {
+  shown: boolean
+  width?: DimensionValue
+  height?: DimensionValue
+  /** Draws again whenever this changes. */
+  drawKey?: number
+}
+
+/** A back-and-forth highlighter scribble. Draws itself when `shown` turns on, and fades when it turns off. Stretches to its box. */
+export function MarkerScribble({ shown, width = 58, height = 44, drawKey }: MarkerProps) {
   const undrawn = useRef(new Animated.Value(0)).current
   const opacity = useRef(new Animated.Value(shown ? 1 : 0)).current
-  const wasShown = useRef(shown)
+  const last = useRef({ shown, drawKey })
   const [still, setStill] = useState(false)
 
   useEffect(() => {
@@ -85,9 +93,9 @@ export function MarkerScribble({ shown, width = 58 }: { shown: boolean; width?: 
     return () => change.remove()
   }, [])
 
-  useEffect(() => {
-    if (wasShown.current === shown) return
-    wasShown.current = shown
+  useLayoutEffect(() => {
+    if (last.current.shown === shown && last.current.drawKey === drawKey) return
+    last.current = { shown, drawKey }
     if (!shown) {
       Animated.timing(opacity, { toValue: 0, duration: still ? 0 : 120, useNativeDriver }).start()
       return
@@ -95,11 +103,11 @@ export function MarkerScribble({ shown, width = 58 }: { shown: boolean; width?: 
     undrawn.setValue(still ? 0 : SCRIBBLE_LENGTH)
     opacity.setValue(1)
     if (!still) Animated.timing(undrawn, { toValue: 0, duration: 320, easing: Easing.out(Easing.quad), useNativeDriver }).start()
-  }, [shown, still, undrawn, opacity])
+  }, [shown, drawKey, still, undrawn, opacity])
 
   return (
-    <Animated.View style={{ opacity }}>
-      <Svg width={width} height={width * 44 / 58} viewBox="0 0 58 44">
+    <Animated.View style={{ width, height, opacity }}>
+      <Svg width="100%" height="100%" viewBox="0 0 58 44" preserveAspectRatio="none">
         <AnimatedPath
           d="M9 15C20 10 33 8 46 9C34 13 20 17 8 23C22 19 37 17 50 18C36 21 20 26 9 31C23 28 37 26 49 27C38 30 25 33 15 37C25 36 35 35 44 35"
           stroke={colors.peachDeep}

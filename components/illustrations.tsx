@@ -130,57 +130,6 @@ export function BumpGrowth({ width }: { width: number }) {
   )
 }
 
-type SizedProps = { height: number; outline?: boolean }
-
-const outlineProps = (unitsPerPoint: number) => ({
-  fill: 'none',
-  stroke: '#7D64AB',
-  strokeWidth: 2 * unitsPerPoint,
-  strokeDasharray: [6 * unitsPerPoint, 5 * unitsPerPoint],
-})
-
-/** The whole baby, exactly `height` tall from crown to rump. */
-export function LifeSizeBaby({ height, outline, early }: SizedProps & { early?: boolean }) {
-  const paint = outline ? outlineProps(100 / height) : { fill: '#EFBFA0' }
-  return (
-    <Svg width={height} height={height} viewBox="0 0 100 100">
-      {early ? (
-        <Path d="M42 1C74-2 86 26 70 44C58 58 66 66 60 82C54 99 30 104 24 92C20 82 34 80 32 66C30 52 16 48 16 28C16 12 26 2 42 1Z" {...paint} />
-      ) : (
-        <>
-          <Path d="M27 42C6 62 10 99 46 99C68 99 76 84 70 68C66 58 64 52 62 44Z" {...paint} />
-          <Circle cx={46} cy={28} r={27} {...paint} />
-        </>
-      )}
-      {!outline && early && <Circle cx={58} cy={22} r={4} fill={colors.textPrimary} />}
-      {!outline && !early && (
-        <G fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <Path d="M44 84L75 69L71 89L82 91" stroke="#E5A985" strokeWidth={13} />
-          <Path d="M42 58L60 66L68 53" stroke="#E5A985" strokeWidth={9} />
-          <Path d="M54 29q4 3.5 8 0M59 41q4 2.5 7-1" stroke={colors.textPrimary} strokeWidth={1.8} />
-          <Path d="M37 30q-6-5-6 2t6 4" stroke="#D99872" strokeWidth={2} />
-          <Circle cx={55} cy={37} r={4} fill={colors.primary} opacity={0.5} />
-        </G>
-      )}
-    </Svg>
-  )
-}
-
-/** A footprint, exactly `height` long from heel to big toe. */
-export function LifeSizeFoot({ height, outline }: SizedProps) {
-  const paint = outline ? outlineProps(94 / height) : { fill: colors.primary }
-  return (
-    <Svg width={(height * 55) / 94} height={height} viewBox="5 4 55 94">
-      <Path d="M20 31C10 35 9 48 16 58C21 66 18 74 19 84C20 95 28 99 34 98C43 97 46 88 45 78C44 66 52 58 53 44C54 33 44 27 34 27C28 27 24 29 20 31Z" {...paint} />
-      <Ellipse cx={17} cy={15} rx={7.5} ry={11} {...paint} />
-      <Circle cx={31} cy={15} r={5.6} {...paint} />
-      <Circle cx={41} cy={17} r={4.9} {...paint} />
-      <Circle cx={49} cy={22} r={4.3} {...paint} />
-      <Circle cx={55} cy={29} r={3.7} {...paint} />
-    </Svg>
-  )
-}
-
 /** A line that loops into a heart and runs off the edge of the screen. */
 export function HeartLine({ width = 120 }: { width?: number }) {
   const { isRTL } = useLanguage()

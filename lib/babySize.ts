@@ -9,7 +9,10 @@ export type BabySize = {
   /** Crown to rump before FIRST_FOOT_WEEK, foot length from then on. */
   mm: number
   headToToeCm?: number
+  /** What it compares with, then the joke. */
   line: { en: string; he: string }
+  /** The compared object, as written in `line`. */
+  thing: { en: string; he: string }
 }
 
 const weeks = content.weeks as BabySize[]

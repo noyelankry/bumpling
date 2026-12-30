@@ -14,6 +14,9 @@ const LAST_WEEK = {
 export const FIRST_FRUIT_WEEK = 6
 export const FIRST_WEIGHT_WEEK = 14
 
+/** An average baby's weight, from FIRST_WEIGHT_WEEK on. */
+export const babyGrams = (week: number) => Math.exp(0.578 + 0.332 * week - 0.00354 * week ** 2)
+
 export function fruitOfWeek(week: number): Fruit {
   return (Object.keys(LAST_WEEK) as Fruit[]).find(f => week <= LAST_WEEK[f]) ?? 'basket'
 }
