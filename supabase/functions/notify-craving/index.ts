@@ -46,6 +46,12 @@ Deno.serve(async req => {
   if (claimError) return json({ error: claimError.message }, 500)
   if (!entry?.pregnancy_id) return json({ sent: 0 })
 
+  // Nothing went out, so the app may ask again.
+  const failed = async (error: string, status = 500) => {
+    await admin.from('brain_dump_entries').update({ partner_notified_at: null }).eq('id', entry.id)
+    return json({ error }, status)
+  }
+
   // Only who can see this pregnancy: a new one may still be private.
   const { data: members, error: membersError } = await admin
     .from('pregnancy_members')
@@ -53,14 +59,14 @@ Deno.serve(async req => {
     .eq('pregnancy_id', entry.pregnancy_id)
     .eq('role', 'partner')
     .not('accepted_at', 'is', null)
-  if (membersError) return json({ error: membersError.message }, 500)
+  if (membersError) return failed(membersError.message)
   if (!members.length) return json({ sent: 0 })
 
   const { data: tokens, error: tokensError } = await admin
     .from('push_tokens')
     .select('token, language')
     .in('user_id', members.map(m => m.user_id))
-  if (tokensError) return json({ error: tokensError.message }, 500)
+  if (tokensError) return failed(tokensError.message)
   if (!tokens.length) return json({ sent: 0 })
 
   const { data: profile } = await admin.from('profiles').select('full_name').eq('id', userId).maybeSingle()
@@ -72,10 +78,10 @@ Deno.serve(async req => {
     body: JSON.stringify(tokens.map(({ token, language }) => ({
       to: token, sound: 'default', priority: 'high', channelId: 'default', data: { type: 'craving' }, ...message(language, name),
     }))),
-  })
-  if (!response.ok) {
-    console.error('Expo push failed', response.status, await response.text())
-    return json({ error: 'push_failed' }, 502)
+  }).catch(() => null)
+  if (!response?.ok) {
+    console.error('Expo push failed', response?.status, await response?.text())
+    return failed('push_failed', 502)
   }
 
   const tickets: { status: string; message?: string; details?: { error?: string } }[] = (await response.json()).data ?? []
@@ -83,5 +89,7 @@ Deno.serve(async req => {
   if (dead.length) await admin.from('push_tokens').delete().in('token', dead)
   for (const ticket of tickets) if (ticket.status === 'error') console.error('Expo ticket error', ticket.message)
 
-  return json({ sent: tickets.filter(ticket => ticket.status === 'ok').length })
+  const sent = tickets.filter(ticket => ticket.status === 'ok').length
+  if (!sent && dead.length < tokens.length) return failed('push_failed', 502)
+  return json({ sent })
 })

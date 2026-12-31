@@ -28,7 +28,13 @@ export async function loadNotifiedCravings(): Promise<string[]> {
 
 /** Resolves to whether a notification really went out: not if the partner has craving alerts off. */
 export async function notifyPartner(id: string): Promise<boolean> {
-  const { data, error } = await supabase.functions.invoke('notify-craving', { body: { entryId: id } })
+  const send = () => supabase.functions.invoke('notify-craving', { body: { entryId: id } })
+  let { data, error } = await send()
+  if (error) {
+    // The server never announces a craving twice, so asking again is safe.
+    await new Promise(resolve => setTimeout(resolve, 5000))
+    ;({ data, error } = await send())
+  }
   if (error || !data?.sent) return false
   await AsyncStorage.setItem(NOTIFIED_KEY, JSON.stringify([id, ...(await loadNotifiedCravings())].slice(0, 50)))
   return true

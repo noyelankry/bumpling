@@ -1,6 +1,6 @@
 # Backend Migration — Technical Guide
 
-> **Status, 2026-12-30:** the move to Supabase is done, and every migration in `supabase/migrations/` is live. Sections 0–12 are the original plan, kept for its reasoning. Sections 12a and up describe what was built since. For the current schema, read the migrations.
+> **Status, 2026-12-30:** the move to Supabase is done, and every migration up to `previous_pregnancies` is live. The two from 2026-12-31 (section 24) wait for approval. Sections 0–12 are the original plan, kept for its reasoning. Sections 12a and up describe what was built since. For the current schema, read the migrations.
 
 For whoever (human or agent) implements the Supabase migration described in the product-level backend plan. This document is the executable version of that plan: real table definitions, real file-by-file porting instructions, grounded in the actual shapes currently in `lib/*.ts` and `app/(tabs)/health.tsx` — not a generic schema.
 
@@ -441,3 +441,12 @@ An account can have any number of pregnancies. Migration `previous_pregnancies` 
 - **Live updates no longer send deletions**, because realtime doesn't apply access rules to them. Screens pick deletions up on their timer.
 - **`notify-craving`** looks up the partner of the craving's own pregnancy, so a private one sends nothing.
 - **On the phone** (`lib/phonePregnancy.ts`): bump photos and contractions of the first pregnancy a phone knew keep their old names, so nothing is moved. Later ones add the pregnancy's id.
+
+## 24. Review fixes (2026-12-31, not deployed yet)
+
+- **Migration `write_only_own_pregnancy`**: only the owner adds or changes `care_items` and `birth_preferences`. It stops, changing nothing, if someone else's rows are already there.
+- **Migration `tighten_access`**: 12-character invite codes, a code can be used once even by two people at the same moment, an owner can remove a member but not add one, size and type limits on profile photos, and a check on the last-period date. Codes already sent keep working.
+- **`notify-craving`** gives the claim back when nothing went out, and the app asks once more. Needs `supabase functions deploy notify-craving`.
+- **Appointment dates** are stored in `care_items.scheduled_at` as midnight UTC of the calendar day. Rows saved by older versions aren't at midnight UTC and are still read in the phone's own time zone.
+- **Appointments** save only the changed columns (`saveChange()` in `lib/carePlan.ts`).
+- **Still open**: a partner's API access returns the whole row of a shared note and of her profile, more than the app shows. Closing that would break older installed versions, so it needs everyone on the new one first.
