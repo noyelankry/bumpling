@@ -117,6 +117,14 @@ The first build asks to create a signing key: say yes, and let Expo keep it, bec
 
 Push notifications on Android also need a Firebase project connected to Expo ([guide](https://docs.expo.dev/push-notifications/fcm-credentials/)). Everything else works without it.
 
+## Tests
+
+```bash
+npm test
+```
+
+Covers dates, reminders, contraction rules, saving appointments, and that both languages have the same texts. GitHub runs them on every push, in three time zones.
+
 ## Database
 
 The schema is in [`supabase/migrations/`](supabase/migrations/). Preview what would change on the linked project, then apply it:
