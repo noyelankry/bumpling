@@ -4,7 +4,7 @@ A calm, all-in-one pregnancy companion: a personal, deadline-aware care plan (te
 
 **[Try the live web preview →](https://noyelankry.github.io/tiny-fist-bump/)**
 
-No backend is wired up on the preview build — a banner marks it as such, and a "skip sign-in" button lets you explore the full app without an account. Nothing you enter there is saved anywhere. The preview is from October 2026, so it has the older design.
+The preview has no server behind it, and a banner says so. It shows the welcome pages, sign-up and the first step after it; everything past that needs the phone app. Nothing you enter there is saved anywhere.
 
 ## A visual tour
 
