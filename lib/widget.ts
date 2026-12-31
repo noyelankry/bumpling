@@ -18,8 +18,8 @@ import { today } from './today'
 export type WidgetSettings = { picture: 'foot' | 'fruit'; appointment: boolean }
 
 const DEFAULTS: WidgetSettings = { picture: Platform.OS === 'android' ? 'fruit' : 'foot', appointment: false }
-const SETTINGS_KEY = 'bumpling_widget'
-const CRAVINGS_KEY = 'bumpling_widget_cravings'
+const SETTINGS_KEY = 'tinyfistbump_widget'
+const CRAVINGS_KEY = 'tinyfistbump_widget_cravings'
 const DUE_DAY = 280
 const DAY_MS = 24 * 60 * 60 * 1000
 

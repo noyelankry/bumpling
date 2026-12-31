@@ -8,8 +8,8 @@ import { EMPTY_PLAN, type Contraction, type ContractionPlan } from './contractio
 
 export * from './contractionRules'
 
-const logBase = async () => `bumpling_contractions_${(await lastUserId()) ?? 'local'}`
-const planBase = async () => `bumpling_contraction_plan_${(await lastUserId()) ?? 'local'}`
+const logBase = async () => `tinyfistbump_contractions_${(await lastUserId()) ?? 'local'}`
+const planBase = async () => `tinyfistbump_contraction_plan_${(await lastUserId()) ?? 'local'}`
 const logKey = async (pregnancyId?: string) => (await logBase()) + (await pregnancySuffix(pregnancyId))
 const planKey = async (pregnancyId?: string) => (await planBase()) + (await pregnancySuffix(pregnancyId))
 
@@ -47,7 +47,7 @@ export async function saveContractionPlan(plan: ContractionPlan): Promise<void> 
 /** `id` is set once the partner has joined the app; `name` is empty if it wasn't filled in. */
 export type LinkedPartner = { name: string; id?: string }
 
-const partnerKey = async () => `bumpling_contraction_partner_${(await lastUserId()) ?? 'local'}`
+const partnerKey = async () => `tinyfistbump_contraction_partner_${(await lastUserId()) ?? 'local'}`
 
 /** Last known partner, readable without a connection. */
 export async function savedPartner(): Promise<LinkedPartner | null> {

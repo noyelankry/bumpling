@@ -30,7 +30,7 @@ export function BabyMark({ size = 36 }: { size?: number }) {
 }
 
 /** The line from the app icon. */
-export function BumplingLine({ size = 84 }: { size?: number }) {
+export function IconLine({ size = 84 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="150 130 760 800">
       <Path
@@ -42,6 +42,39 @@ export function BumplingLine({ size = 84 }: { size?: number }) {
         fill="none"
       />
       <Circle cx={520} cy={470} r={90} fill={colors.primary} />
+    </Svg>
+  )
+}
+
+/** The welcome page: fills its box, and the big arm always reaches the edge. */
+export function FistBumpIllustration() {
+  return (
+    <Svg width="100%" height="100%" viewBox="0 0 390 440">
+      <G transform="translate(34 60) scale(1.38)">
+        <Ellipse cx={100} cy={115} rx={112} ry={118} fill={colors.peachDeep} opacity={0.28} />
+        <G fill={colors.peachDeep}>
+          <Circle cx={112} cy={78} r={30} />
+          <Path d="M70 100c-6 22-2 46 18 62 22 18 54 20 66 4 10-13 6-30-6-36-9-4-14 2-22-4-10-7-8-20-18-28-14-11-30-10-38 2Z" />
+          <Ellipse cx={64} cy={150} rx={12} ry={9} />
+          <Ellipse cx={150} cy={160} rx={11} ry={16} />
+          <Circle cx={40} cy={60} r={3} />
+        </G>
+        <Circle cx={124} cy={74} r={2.5} fill={colors.textPrimary} opacity={0.65} />
+        <Path d="M117 86c2.5 2.4 6.5 2.4 9 0" stroke={colors.textPrimary} strokeOpacity={0.55} strokeWidth={1.7} strokeLinecap="round" fill="none" />
+
+        <Path d="M106 118L156 107" stroke="#EDBE9F" strokeWidth={13} strokeLinecap="round" />
+        <G transform="rotate(-12 161 106)">
+          <Rect x={150} y={95} width={22} height={22} rx={9.5} fill="#EDBE9F" />
+          <Path d="M166 101.5H171M166 106H171.5M166 110.5H171" stroke="#C98F6C" strokeWidth={1.5} strokeLinecap="round" />
+        </G>
+
+        <G transform="rotate(-12 196 99)">
+          <Path d="M212 99H900" stroke={colors.primary} strokeWidth={30} strokeLinecap="round" />
+          <Rect x={174} y={77} width={46} height={44} rx={17} fill={colors.primary} />
+          <Path d="M175.5 88H187M174.5 99H187M175.5 110H187" stroke="#C9664C" strokeWidth={2.4} strokeLinecap="round" />
+        </G>
+        <Path d="M168 82L165 70M157 85L149 76M179 77L183 66" stroke={colors.lavenderDeep} strokeWidth={4.5} strokeLinecap="round" />
+      </G>
     </Svg>
   )
 }

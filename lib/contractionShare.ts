@@ -17,7 +17,7 @@ export type ShareState = { partnerId: string | null; pending: boolean }
 // A new install starts pending, so a share left on by an old phone gets switched off.
 const FRESH: ShareState = { partnerId: null, pending: true }
 
-const shareKey = (userId: string) => `bumpling_contraction_share_${userId}`
+const shareKey = (userId: string) => `tinyfistbump_contraction_share_${userId}`
 
 async function load(userId: string): Promise<ShareState> {
   const saved = await AsyncStorage.getItem(shareKey(userId))

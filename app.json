@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Bumpling",
+    "name": "Tiny Fist Bump",
     "slug": "bumpling",
-    "scheme": "bumpling",
+    "scheme": "tinyfistbump",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -16,9 +16,10 @@
         "dark": "./assets/icon-dark.png"
       },
       "supportsTablet": true,
-      "bundleIdentifier": "com.bumpling.app",
+      "bundleIdentifier": "com.tinyfistbump.app",
       "infoPlist": {
-        "NSPhotoLibraryAddUsageDescription": "Bumpling saves the pictures you choose to your photos."
+        "CFBundleDisplayName": "Tiny Fist",
+        "NSPhotoLibraryAddUsageDescription": "Tiny Fist Bump saves the pictures you choose to your photos."
       }
     },
     "supportsRTL": true,
@@ -28,7 +29,7 @@
         "monochromeImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#E8927C"
       },
-      "package": "com.bumpling.app"
+      "package": "com.tinyfistbump.app"
     },
     "web": {
       "bundler": "metro",
@@ -48,7 +49,7 @@
       [
         "expo-calendar",
         {
-          "calendarPermission": "Bumpling uses your calendar to add appointments you've scheduled."
+          "calendarPermission": "Tiny Fist Bump uses your calendar to add appointments you've scheduled."
         }
       ],
       "expo-sharing",
@@ -57,15 +58,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Bumpling uses the photos you choose for your profile picture, bump photos and notes.",
-          "cameraPermission": "Bumpling uses the camera to take your bump photos and photos for your notes.",
+          "photosPermission": "Tiny Fist Bump uses the photos you choose for your profile picture, bump photos and notes.",
+          "cameraPermission": "Tiny Fist Bump uses the camera to take your bump photos and photos for your notes.",
           "microphonePermission": false
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Bumpling uses the camera to take your bump photos and photos for your notes.",
+          "cameraPermission": "Tiny Fist Bump uses the camera to take your bump photos and photos for your notes.",
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": false
@@ -85,8 +86,8 @@
           "fonts": ["./widget/Poppins_600SemiBold.ttf"],
           "widgets": [
             {
-              "name": "Bumpling",
-              "label": "Bumpling",
+              "name": "TinyFistBump",
+              "label": "Tiny Fist Bump",
               "description": "Your week, days to go and the baby's size",
               "minWidth": "110dp",
               "minHeight": "110dp",

@@ -1,1 +1,1 @@
-export const ONBOARDING_KEY = 'bumpling_onboarding_seen'
+export const ONBOARDING_KEY = 'tinyfistbump_onboarding_seen'

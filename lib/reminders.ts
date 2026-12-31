@@ -12,7 +12,7 @@ import { DEFAULT_REMINDERS, PARTNER_REMINDERS, planReminders, type Reminder, typ
 
 export const remindersSupported = true
 
-const settingsKey = async () => `bumpling_reminders_${(await lastUserId()) ?? 'local'}`
+const settingsKey = async () => `tinyfistbump_reminders_${(await lastUserId()) ?? 'local'}`
 
 export async function loadReminderSettings(): Promise<ReminderSettings> {
   const [saved, role] = await Promise.all([AsyncStorage.getItem(await settingsKey()), currentRole()])

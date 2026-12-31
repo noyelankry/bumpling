@@ -5,7 +5,7 @@ import { lastUserId } from './session'
 /** The first one this phone knew keeps the names used before there could be several, so nothing is ever moved. */
 type Known = { first: string; current: string }
 
-const knownKey = (userId: string) => `bumpling_phone_pregnancy_${userId}`
+const knownKey = (userId: string) => `tinyfistbump_phone_pregnancy_${userId}`
 
 async function known(userId: string): Promise<Known | null> {
   return JSON.parse((await AsyncStorage.getItem(knownKey(userId))) ?? 'null')

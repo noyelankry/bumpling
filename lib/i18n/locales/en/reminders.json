@@ -2,7 +2,7 @@
   "title": "Reminders",
   "offTitle": "Notifications are off",
   "offBody": "Allow them and we'll remind you at the times below.",
-  "blockedBody": "Turn them on for Bumpling in your phone's Settings to get these reminders.",
+  "blockedBody": "Turn them on for Tiny Fist in your phone's Settings to get these reminders.",
   "allow": "Allow notifications",
   "openSettings": "Open Settings",
   "bookBy": {
@@ -29,15 +29,15 @@
     "bookSoonTitle_one": "Something to book this week",
     "bookSoonTitle_two": "{{count}} things to book this week",
     "bookSoonTitle_other": "{{count}} things to book this week",
-    "bookSoonBody": "Best booked by {{date}}. Open Bumpling for the details.",
+    "bookSoonBody": "Best booked by {{date}}. Open Tiny Fist Bump for the details.",
     "bookTomorrowTitle_one": "Still one thing to book",
     "bookTomorrowTitle_two": "Still {{count}} things to book",
     "bookTomorrowTitle_other": "Still {{count}} things to book",
-    "bookTomorrowBody": "Best booked by tomorrow. Open Bumpling for the details.",
+    "bookTomorrowBody": "Best booked by tomorrow. Open Tiny Fist Bump for the details.",
     "visitTomorrowTitle": "You have an appointment tomorrow",
     "visitSoonTitle": "Your appointment is in two hours",
-    "visitBodyAt": "At {{time}}. The details are in Bumpling.",
-    "visitBody": "The details are in Bumpling.",
+    "visitBodyAt": "At {{time}}. The details are in Tiny Fist Bump.",
+    "visitBody": "The details are in Tiny Fist Bump.",
     "newWeekTitle": "Hello, week {{week}}",
     "newWeekBody": "See baby's estimated size this week."
   },
@@ -47,10 +47,10 @@
     "bookBy": "A week before one of her booking deadlines, and again the day before if it's still open.",
     "appointments": "The day before, and two hours before if a time was added.",
     "newWeek": "A small hello when she reaches a new week, with baby's estimated size.",
-    "note": "Test names never appear in a notification. This phone picks up changes to appointments when you open Bumpling.",
+    "note": "Test names never appear in a notification. This phone picks up changes to appointments when you open Tiny Fist Bump.",
     "visitTomorrowTitle": "There's an appointment tomorrow",
     "visitSoonTitle": "The appointment is in two hours",
-    "visitBodyAt": "At {{time}}. Open Bumpling to check the latest details.",
-    "visitBody": "Open Bumpling to check the latest details."
+    "visitBodyAt": "At {{time}}. Open Tiny Fist Bump to check the latest details.",
+    "visitBody": "Open Tiny Fist Bump to check the latest details."
   }
 }

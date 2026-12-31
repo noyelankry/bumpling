@@ -2,7 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Localization from 'expo-localization'
 
-const STORAGE_KEY = 'bumpling_language'
+const STORAGE_KEY = 'tinyfistbump_language'
 
 export type Language = 'en' | 'he'
 

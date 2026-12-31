@@ -103,8 +103,8 @@ async function invalidateCache() {
   await Promise.all([AsyncStorage.removeItem(PREGNANCY_KEY), AsyncStorage.removeItem(CARE_ITEMS_KEY)])
 }
 
-const PREGNANCY_KEY = 'bumpling_last_pregnancy'
-const CARE_ITEMS_KEY = 'bumpling_last_care_items'
+const PREGNANCY_KEY = 'tinyfistbump_last_pregnancy'
+const CARE_ITEMS_KEY = 'tinyfistbump_last_care_items'
 
 // Does NOT create a pregnancy row — only saveLMP does that (the real
 // onboarding moment). Resolves to the user's own pregnancy if they're an

@@ -26,7 +26,7 @@ function applyWebDirection(lang: Language) {
   document.documentElement.lang = lang
 }
 
-const RELOADED_KEY = 'bumpling_reloaded_for_rtl'
+const RELOADED_KEY = 'tinyfistbump_reloaded_for_rtl'
 
 /** Phones only change direction when the app starts, so start it again. Once: never loop if that didn't help. */
 async function reloadForDirection(rtl: boolean): Promise<boolean> {

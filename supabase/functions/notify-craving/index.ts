@@ -12,9 +12,9 @@ const json = (body: unknown, status = 200) =>
 function message(language: string, name: string | null) {
   if (language === 'he') {
     const prefix = name && /^[\u0590-\u05FF]/.test(name) ? 'ל' : 'ל-'
-    return { title: name ? `${prefix}${name} יש חשק למשהו` : 'יש חשק חדש', body: 'אפשר לראות מה בא לה עכשיו ב-Bumpling.' }
+    return { title: name ? `${prefix}${name} יש חשק למשהו` : 'יש חשק חדש', body: 'אפשר לראות מה בא לה עכשיו ב-Tiny Fist Bump.' }
   }
-  return { title: name ? `${name} is craving something` : 'New craving', body: 'Open Bumpling to see what sounds good.' }
+  return { title: name ? `${name} is craving something` : 'New craving', body: 'Open Tiny Fist Bump to see what sounds good.' }
 }
 
 Deno.serve(async req => {

@@ -50,7 +50,7 @@ export function SizeShareCard({ ref, size, view, label, onReady }: {
         <View style={styles.comparison}><SizeComparison size={size} /></View>
         <View style={styles.brand}>
           <BabyMark size={26} />
-          <Text style={styles.brandText}>Bumpling</Text>
+          <Text style={styles.brandText}>Tiny Fist Bump</Text>
         </View>
       </View>
     </View>

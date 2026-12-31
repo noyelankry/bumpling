@@ -4,7 +4,7 @@ import { supabase } from './supabase'
 import { confirmed } from './saving'
 import { HEALTH_CONSENT_VERSION, PRIVACY_VERSION, TERMS_VERSION } from './legal'
 
-const UNSENT_KEY = 'bumpling_unsent_consent'
+const UNSENT_KEY = 'tinyfistbump_unsent_consent'
 
 /** Records what this account accepted, once. If it can't be sent, retryConsent() sends it later. */
 export async function recordConsent(userId: string): Promise<void> {

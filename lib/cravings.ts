@@ -19,7 +19,7 @@ export async function setCravingStatus(id: string, status: CravingStatus): Promi
   return !error
 }
 
-const NOTIFIED_KEY = 'bumpling_notified_cravings'
+const NOTIFIED_KEY = 'tinyfistbump_notified_cravings'
 
 /** Ids of cravings a partner was sent a notification about from this phone. */
 export async function loadNotifiedCravings(): Promise<string[]> {
@@ -123,7 +123,7 @@ export function cravingIcon(text: string): PenIconName {
   return FOODS.find(([, pattern]) => pattern.test(text))?.[0] ?? 'iceCream'
 }
 
-const ICON_KEY = 'bumpling_craving_icon'
+const ICON_KEY = 'tinyfistbump_craving_icon'
 
 /** Choices for the icon beside the craving field. */
 export const COMPOSER_ICONS = [

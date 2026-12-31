@@ -1,14 +1,14 @@
-# Bumpling
+# Tiny Fist Bump
 
 A calm, all-in-one pregnancy companion: a personal, deadline-aware care plan (tests, scans, appointments — mapped to your own trimester, not a generic timeline), plus reminders, free-form "brain dump" notes, cravings your partner can act on, baby's estimated size, a contraction timer, and a guided flow for a shareable birth plan.
 
-**[Try the live web preview →](https://noyelankry.github.io/bumpling/)**
+**[Try the live web preview →](https://noyelankry.github.io/tiny-fist-bump/)**
 
-No backend is wired up on the preview build — a banner marks it as such, and a "skip sign-in" button lets you explore the full app without an account. Nothing you enter there is saved anywhere. The preview is from October 2026 and doesn't show the newer features.
+No backend is wired up on the preview build — a banner marks it as such, and a "skip sign-in" button lets you explore the full app without an account. Nothing you enter there is saved anywhere. The preview is from October 2026, so it has the older design.
 
 ## A visual tour
 
-Every screenshot below is a real screen, captured from the October preview above. The design has changed since, and the Health tab has been retired.
+Every screenshot below is a real screen from the current app, with made-up data.
 
 ### Onboarding & account
 
@@ -19,7 +19,7 @@ Every screenshot below is a real screen, captured from the October preview above
 <td width="33%"><img src="docs/screenshots/signup-consent.png" width="100%"></td>
 </tr>
 <tr>
-<td>A 5-slide carousel introduces Plan, Today, Health, and the all-in-one pitch before account creation.</td>
+<td>The welcome page, followed by five slides that introduce the app before account creation.</td>
 <td>The carousel's last slide is a medical disclaimer — reinforced again on the next screen.</td>
 <td>Sign-up gates on three separate consents: terms &amp; privacy, health-data processing, and an 18+ age attestation.</td>
 </tr>
@@ -35,7 +35,7 @@ Every screenshot below is a real screen, captured from the October preview above
 </tr>
 <tr>
 <td>Your last-period date is all it takes to compute gestational age and the right test/scan windows.</td>
-<td>Already had some of these? Check them off once and Bumpling stops reminding you.</td>
+<td>Already had some of these? Check them off once and Tiny Fist Bump stops reminding you.</td>
 <td>Already got appointments on the calendar? Add the dates now so Plan starts accurate.</td>
 </tr>
 </table>
@@ -47,13 +47,13 @@ Every screenshot below is a real screen, captured from the October preview above
 <td width="25%"><img src="docs/screenshots/today.png" width="100%"></td>
 <td width="25%"><img src="docs/screenshots/plan.png" width="100%"></td>
 <td width="25%"><img src="docs/screenshots/brain-dump.png" width="100%"></td>
-<td width="25%"><img src="docs/screenshots/health.png" width="100%"></td>
+<td width="25%"><img src="docs/screenshots/cravings.png" width="100%"></td>
 </tr>
 <tr>
 <td><b>Today</b> — current week, this week's development fact, and what needs attention next.</td>
 <td><b>Plan</b> — the full trimester-by-trimester care-item list, with booking deadlines.</td>
 <td><b>Brain dump</b> — a free-form note space, filterable by "for doctor" vs. personal.</td>
-<td><b>Health</b> — retired. Cravings is now the fourth tab.</td>
+<td><b>Cravings</b> — what sounds good right now, shared with your partner.</td>
 </tr>
 </table>
 

@@ -6,7 +6,7 @@ import { useToday } from './today'
 
 export const FIRST_ASK_WEEK = 41
 
-const keptKey = async () => `bumpling_keep_updates_${(await currentPregnancyId()) ?? 'local'}`
+const keptKey = async () => `tinyfistbump_keep_updates_${(await currentPregnancyId()) ?? 'local'}`
 
 /** Whether she already chose to keep going after the due date. */
 export async function keptUpdates(): Promise<boolean> {

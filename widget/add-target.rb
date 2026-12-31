@@ -1,9 +1,9 @@
 # Adds the widget to the generated ios/ project. Run once after `expo prebuild`, before `pod install`; see README.
 require 'xcodeproj'
 
-project = Xcodeproj::Project.open(File.join(__dir__, '../ios/Bumpling.xcodeproj'))
-abort 'The widget is already in the project.' if project.targets.any? { |t| t.name == 'BumplingWidget' }
-app = project.targets.find { |t| t.name == 'Bumpling' }
+project = Xcodeproj::Project.open(File.join(__dir__, '../ios/TinyFistBump.xcodeproj'))
+abort 'The widget is already in the project.' if project.targets.any? { |t| t.name == 'TinyFistBumpWidget' }
+app = project.targets.find { |t| t.name == 'TinyFistBump' }
 settings = app.build_configurations.first.build_settings
 app_id = settings['PRODUCT_BUNDLE_IDENTIFIER']
 
@@ -12,9 +12,9 @@ app.build_configurations.each do |c|
   c.build_settings['CODE_SIGN_ENTITLEMENTS'] = '../widget/AppGroup.entitlements'
 end
 
-widget = project.new_target(:app_extension, 'BumplingWidget', :ios, '17.0', nil, :swift)
-group = project.main_group.new_group('BumplingWidget', '../widget')
-widget.add_file_references([group.new_file('BumplingWidget.swift')])
+widget = project.new_target(:app_extension, 'TinyFistBumpWidget', :ios, '17.0', nil, :swift)
+group = project.main_group.new_group('TinyFistBumpWidget', '../widget')
+widget.add_file_references([group.new_file('TinyFistBumpWidget.swift')])
 widget.add_resources([group.new_file('Assets.xcassets'), group.new_file('Poppins_600SemiBold.ttf')])
 widget.build_configurations.each do |c|
   c.build_settings.merge!(
@@ -26,7 +26,7 @@ widget.build_configurations.each do |c|
     'CODE_SIGN_ENTITLEMENTS' => '../widget/AppGroup.entitlements',
     'INFOPLIST_FILE' => '../widget/Info.plist',
     'GENERATE_INFOPLIST_FILE' => 'YES',
-    'INFOPLIST_KEY_CFBundleDisplayName' => 'Bumpling',
+    'INFOPLIST_KEY_CFBundleDisplayName' => 'Tiny Fist',
     'MARKETING_VERSION' => '1.0.0',
     'CURRENT_PROJECT_VERSION' => settings['CURRENT_PROJECT_VERSION'] || '1',
     'SWIFT_VERSION' => '5.0',

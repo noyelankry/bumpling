@@ -1,6 +1,6 @@
 {
   "title": "Catch up",
-  "subtitle": "These are from before you started tracking in Bumpling. Check off anything you already had. We'll take care of the rest.",
+  "subtitle": "These are from before you started tracking in Tiny Fist Bump. Check off anything you already had. We'll take care of the rest.",
   "targetDates": "Target dates: {{range}}",
   "canUpdateAnytime": "You can always update this later from each item's page.",
   "skipAll": "Skip these and untrack them",

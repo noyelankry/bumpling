@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 
-const LAST_USER_KEY = 'bumpling_last_user'
+const LAST_USER_KEY = 'tinyfistbump_last_user'
 const OFFLINE_AFTER_MS = 4000
 
 // After one timeout, later calls give up quickly instead of each waiting in turn.

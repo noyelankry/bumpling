@@ -10,7 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
-import { BabyMark, BumpGrowth, FetusIllustration } from '../../components/illustrations'
+import { BabyMark, BumpGrowth, FistBumpIllustration } from '../../components/illustrations'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useViewportSize } from '../../components/DesktopWebFrame'
@@ -126,7 +126,7 @@ function AllInOnePreview() {
       <View style={preview.miniHeader}>
         <View style={preview.miniHeaderLeft}>
           <BabyMark size={16} />
-          <Text style={preview.miniAppName}>Bumpling</Text>
+          <Text style={preview.miniAppName}>Tiny Fist Bump</Text>
         </View>
       </View>
       <Text style={[preview.cardTitle, { marginTop: 8 }]}>{t('preview.thingsNeedAttention')}</Text>
@@ -199,13 +199,13 @@ export default function OnboardingScreen() {
       <View style={styles.welcomeContainer}>
         <View style={styles.imageArea}>
           <View style={styles.imagePlaceholder}>
-            <FetusIllustration size={200} />
+            <FistBumpIllustration />
           </View>
           <View style={styles.logoOverlay}>
             <View style={styles.logoIcon}>
               <BabyMark size={40} />
             </View>
-            <Text style={styles.logoText}>BUMPLING</Text>
+            <Text style={styles.logoText} numberOfLines={1} adjustsFontSizeToFit>TINY FIST BUMP</Text>
             <Text style={styles.tagline}>{t('tagline')}</Text>
           </View>
         </View>
@@ -310,9 +310,9 @@ const styles = StyleSheet.create({
   welcomeContainer:  { flex: 1, backgroundColor: colors.background },
   imageArea:         { flex: 1, position: 'relative', alignItems: 'center', justifyContent: 'center' },
   imagePlaceholder:  { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.peach },
-  logoOverlay:       { position: 'absolute', bottom: 0, left: 0, right: 0, alignItems: 'center', paddingBottom: spacing.lg, paddingTop: spacing.lg, backgroundColor: colors.background, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
+  logoOverlay:       { alignSelf: 'stretch', marginTop: -28, alignItems: 'center', paddingBottom: spacing.lg, paddingTop: spacing.lg, backgroundColor: colors.background, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
   logoIcon:          { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.peach, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
-  logoText:          { fontFamily: fonts.headlineBold, fontSize: 32, color: colors.primary, letterSpacing: 2 },
+  logoText:          { fontFamily: fonts.headlineBold, fontSize: 32, color: colors.primary, letterSpacing: 1.5, paddingHorizontal: spacing.md },
   tagline:           { fontSize: 15, color: colors.textSecondary, marginTop: 4, textAlign: 'center', paddingHorizontal: spacing.lg },
   welcomeBottom:     { padding: spacing.md, paddingBottom: 56, gap: spacing.sm },
   ctaBtn:            { backgroundColor: colors.textPrimary, borderRadius: radius.pill, paddingVertical: 16, alignItems: 'center' },

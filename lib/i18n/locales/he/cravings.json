@@ -47,7 +47,7 @@
   "pushBody": "קבלת התראה כשיש לה חשק למשהו.",
   "pushBlockedBody": "ההתראות כבויות. אפשר להפעיל אותן בהגדרות המכשיר.",
   "pushErrorTitle": "הפעלת ההתראות לא הושלמה",
-  "pushErrorBody": "\u200fBumpling תנסה שוב בפתיחה הבאה של האפליקציה.",
+  "pushErrorBody": "\u200fTiny Fist Bump תנסה שוב בפתיחה הבאה של האפליקציה.",
   "changeIcon": "החלפת האייקון",
   "icon": {
     "iceCream": "גלידה",

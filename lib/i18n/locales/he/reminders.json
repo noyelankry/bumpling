@@ -2,7 +2,7 @@
   "title": "תזכורות",
   "offTitle": "ההתראות כבויות",
   "offBody": "אחרי האישור נזכיר לך בשעות שכאן למטה.",
-  "blockedBody": "כדי לקבל תזכורות, צריך להפעיל התראות ל-Bumpling בהגדרות הטלפון.",
+  "blockedBody": "כדי לקבל תזכורות, צריך להפעיל התראות ל-Tiny Fist בהגדרות הטלפון.",
   "allow": "לאשר התראות",
   "openSettings": "לפתיחת ההגדרות",
   "bookBy": {
@@ -29,15 +29,15 @@
     "bookSoonTitle_one": "יש תור אחד לקבוע השבוע",
     "bookSoonTitle_two": "יש שני תורים לקבוע השבוע",
     "bookSoonTitle_other": "יש {{count}} תורים לקבוע השבוע",
-    "bookSoonBody": "כדאי לקבוע עד {{date}}. הפרטים ב-Bumpling.",
+    "bookSoonBody": "כדאי לקבוע עד {{date}}. הפרטים ב-Tiny Fist Bump.",
     "bookTomorrowTitle_one": "נשאר תור אחד לקבוע",
     "bookTomorrowTitle_two": "נשארו שני תורים לקבוע",
     "bookTomorrowTitle_other": "נשארו {{count}} תורים לקבוע",
-    "bookTomorrowBody": "כדאי לקבוע עד מחר. הפרטים ב-Bumpling.",
+    "bookTomorrowBody": "כדאי לקבוע עד מחר. הפרטים ב-Tiny Fist Bump.",
     "visitTomorrowTitle": "יש לך תור מחר",
     "visitSoonTitle": "התור שלך בעוד שעתיים",
-    "visitBodyAt": "בשעה {{time}}. הפרטים ב-Bumpling.",
-    "visitBody": "הפרטים ב-Bumpling.",
+    "visitBodyAt": "בשעה {{time}}. הפרטים ב-Tiny Fist Bump.",
+    "visitBody": "הפרטים ב-Tiny Fist Bump.",
     "newWeekTitle": "שלום, שבוע {{week}}",
     "newWeekBody": "אפשר לראות את הגודל המשוער של התינוק השבוע."
   },
@@ -47,10 +47,10 @@
     "bookBy": "שבוע לפני המועד האחרון שלה לקביעת תור, ושוב יום לפני אם עוד לא נקבע.",
     "appointments": "יום לפני התור, וגם שעתיים לפניו אם נוספה שעה.",
     "newWeek": "ברכה קטנה כשמתחיל אצלה שבוע חדש, עם הגודל המשוער של התינוק.",
-    "note": "שמות של בדיקות אף פעם לא מופיעים בהתראה. שינויים בתורים מתעדכנים בטלפון הזה כשפותחים את Bumpling.",
+    "note": "שמות של בדיקות אף פעם לא מופיעים בהתראה. שינויים בתורים מתעדכנים בטלפון הזה כשפותחים את Tiny Fist Bump.",
     "visitTomorrowTitle": "יש תור מחר",
     "visitSoonTitle": "התור בעוד שעתיים",
-    "visitBodyAt": "בשעה {{time}}. כדאי לפתוח את Bumpling ולבדוק את הפרטים המעודכנים.",
-    "visitBody": "כדאי לפתוח את Bumpling ולבדוק את הפרטים המעודכנים."
+    "visitBodyAt": "בשעה {{time}}. כדאי לפתוח את Tiny Fist Bump ולבדוק את הפרטים המעודכנים.",
+    "visitBody": "כדאי לפתוח את Tiny Fist Bump ולבדוק את הפרטים המעודכנים."
   }
 }

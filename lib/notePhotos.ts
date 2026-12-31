@@ -16,7 +16,7 @@ const noteIdOf = (name: string) => name.match(/^(.+)_\d+\.jpg$/)?.[1]
 /** `synced`: names known to be in the backup. `removed`: names still to delete from it. */
 type BackupState = { on: boolean; synced: string[]; removed: string[] }
 
-const stateKey = async () => `bumpling_note_photo_backup_${(await lastUserId()) ?? 'local'}`
+const stateKey = async () => `tinyfistbump_note_photo_backup_${(await lastUserId()) ?? 'local'}`
 
 async function backupState(): Promise<BackupState> {
   return { on: false, synced: [], removed: [], ...JSON.parse((await AsyncStorage.getItem(await stateKey())) ?? '{}') }

@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-The product spec: what Bumpling does today, the rules behind it, and what is still open. Setup is in [README.md](README.md) and the database in [BACKEND.md](BACKEND.md). Update this file in the same commit as the feature it describes. Last full review: 2026-12-30.
+The product spec: what Tiny Fist Bump does today, the rules behind it, and what is still open. Setup is in [README.md](README.md) and the database in [BACKEND.md](BACKEND.md). Update this file in the same commit as the feature it describes. Last full review: 2026-12-30.
 
 ## Platform
 
@@ -20,11 +20,11 @@ ios, android
 
 ## Product Purpose
 
-Bumpling turns the generic pregnancy timeline into a personal, deadline-aware action list. It works out the tests, scans and appointments for the user's own stage and surfaces booking deadlines before they're missed. Notes, cravings, a birth plan and a contraction timer sit beside it. Success means never missing a booking window, and one calm place instead of a timeline app, a notes app and separate reminders.
+Tiny Fist Bump turns the generic pregnancy timeline into a personal, deadline-aware action list. It works out the tests, scans and appointments for the user's own stage and surfaces booking deadlines before they're missed. Notes, cravings, a birth plan and a contraction timer sit beside it. Success means never missing a booking window, and one calm place instead of a timeline app, a notes app and separate reminders.
 
 ## Positioning
 
-Care-plan automation is what BabyCenter, Ovia and What to Expect don't have. Bumpling computes which tests and scans apply from the user's own dates, tracks each one's deadline and status, and makes that a list to act on rather than reading material.
+Care-plan automation is what BabyCenter, Ovia and What to Expect don't have. Tiny Fist Bump computes which tests and scans apply from the user's own dates, tracks each one's deadline and status, and makes that a list to act on rather than reading material.
 
 ## Product Principles
 
@@ -141,9 +141,9 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header. Pre
 - **Report a problem** opens an email with the app version and phone model filled in, to read and change before sending. The address is `SUPPORT_EMAIL` in `lib/support.ts`, also shown in the legal pages.
 - Legal pages stay reachable without an account, so consent links work during sign-up.
 
-### Pausing Bumpling
+### Pausing Tiny Fist Bump
 
-- **Pause Bumpling** in Profile, at any time. It never asks why, and the app never mentions birth or loss.
+- **Pause Tiny Fist Bump** in Profile, at any time. It never asks why, and the app never mentions birth or loss.
 - It turns off the week count, sizes, facts, booking deadlines, the widget and every reminder. Notes, photos, cravings and booked appointments stay. The baby face leaves the headers.
 - The partner's phone follows without a notification: at once if the app is open, otherwise on the widget's next refresh (Android) or when the app is opened. An iPhone partner who doesn't open the app can still get reminders already scheduled.
 - From week 41 Today asks once whether to keep the weekly updates, with equal buttons.
@@ -152,7 +152,7 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header. Pre
 
 ### Starting a new pregnancy
 
-- Profile offers **Start a new pregnancy** only while updates are off. The "Bumpling is paused" page never mentions it.
+- Profile offers **Start a new pregnancy** only while updates are off. The "Tiny Fist Bump is paused" page never mentions it.
 - One page says what starts fresh, then she picks the date and goes through the same first steps as at sign-up. Bump photos and the contraction timer start fresh too.
 - **Private until she shares it.** The switch on that page is off, and she can share later from the partner page. Until then her partner's phone shows exactly what it showed before, and nothing on it hints at a new pregnancy.
 - Sharing moves her partner from the previous pregnancy to the new one. They also see cravings she added while it was private, and she is told so first. Private notes stay private.
@@ -198,12 +198,12 @@ A change that the server refuses, or that never reaches it, says so and leaves t
 
 ## Brand Commitments
 
-- **Name**: Bumpling (`com.bumpling.app`; test builds on iPhone use `com.bumpling.companion.dev`).
+- **Name**: Tiny Fist Bump (`com.tinyfistbump.app`), written in English in every language. Under the icon it is Tiny Fist, because the full name is cut off there.
 - **Voice**: warm, calm, a little playful, never clinical.
 - **Colour**: warm peach and terracotta (`#E8927C` family) with sage and lavender on cream. Tokens are in `lib/theme.ts`.
 - **Icons**: one hand-drawn pen style, black line and no fill (`components/PenIcon.tsx`). The open tab has a marker scribble behind it.
 - **Fruit drawings**: the coloured exception, with marker colour, a pen outline and a small face (`components/FruitArt.tsx`).
-- **Brand marks**: `BabyMark`, `FetusIllustration` and `BumpGrowth`.
+- **Brand marks**: `BabyMark`, `FistBumpIllustration`, `FetusIllustration` and `BumpGrowth`.
 
 ## Not Built Yet
 

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { colors, fonts, spacing } from '../lib/theme'
 import { tryChange } from '../lib/saving'
 import { resumeUpdates } from '../lib/updates'
-import { BumplingLine } from './illustrations'
+import { IconLine } from './illustrations'
 import { Row, Section } from './Settings'
 import { Text } from './Text'
 
@@ -16,7 +16,7 @@ export function UpdatesOff({ isPartnerView, canResume }: { isPartnerView: boolea
   const router = useRouter()
   return (
     <View style={styles.page}>
-      <BumplingLine size={84} />
+      <IconLine size={84} />
       <Text style={styles.title} accessibilityRole="header">{t('offTitle')}</Text>
       <Text style={styles.body}>{t(isPartnerView ? 'offBodyPartner' : 'offBody')}</Text>
       <View style={styles.links}>

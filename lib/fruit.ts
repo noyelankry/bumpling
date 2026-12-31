@@ -21,7 +21,7 @@ export function fruitOfWeek(week: number): Fruit {
   return (Object.keys(LAST_WEEK) as Fruit[]).find(f => week <= LAST_WEEK[f]) ?? 'basket'
 }
 
-const SHOW_KEY = 'bumpling_show_fruit'
+const SHOW_KEY = 'tinyfistbump_show_fruit'
 
 export async function loadShowFruit(): Promise<boolean> {
   return (await AsyncStorage.getItem(SHOW_KEY)) !== 'false'

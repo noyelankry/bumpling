@@ -2,7 +2,7 @@ Pod::Spec.new do |s|
   s.name           = 'WidgetData'
   s.version        = '1.0.0'
   s.summary        = 'Hands the home screen widget what it shows'
-  s.author         = 'Bumpling'
+  s.author         = 'Tiny Fist Bump'
   s.homepage       = 'https://github.com/expo/expo'
   s.license        = 'MIT'
   s.platforms      = { :ios => '15.1' }

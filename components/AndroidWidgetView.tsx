@@ -133,7 +133,7 @@ function craving(words: string, rtl: boolean, small: boolean) {
   return (
     <FlexWidget
       clickAction="OPEN_URI"
-      clickActionData={{ uri: 'bumpling:///cravings' }}
+      clickActionData={{ uri: 'tinyfistbump:///cravings' }}
       style={{ width: 'match_parent', height: 36, marginTop: 6, flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8E3D4', borderRadius: 16, paddingHorizontal: small ? 6 : 12 }}
     >
       {rtl ? row.reverse() : row}

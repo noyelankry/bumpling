@@ -1,4 +1,5 @@
 const { execSync } = require('child_process')
+const { AndroidConfig, withStringsXml } = require('expo/config-plugins')
 
 // Which code a build was made from, shown in About so a report can be matched to it.
 function commit() {
@@ -10,7 +11,13 @@ function commit() {
   }
 }
 
-module.exports = ({ config }) => ({
+// The full name is cut off under an Android icon too. The iPhone's label is in app.json.
+const withShortLabel = config => withStringsXml(config, c => {
+  c.modResults = AndroidConfig.Strings.setStringItem([{ $: { name: 'app_name' }, _: 'Tiny Fist' }], c.modResults)
+  return c
+})
+
+module.exports = ({ config }) => withShortLabel({
   ...config,
   extra: { ...config.extra, commit: commit() },
   // The repo is public, so the Firebase file comes from an EAS environment variable instead.

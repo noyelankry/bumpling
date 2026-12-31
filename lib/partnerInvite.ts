@@ -9,7 +9,7 @@ import { currentUserId } from './session'
 import { setShare } from './contractionShare'
 
 /** A code that wasn't used yet: the email isn't confirmed, or the connection failed. */
-export const PENDING_INVITE_KEY = 'bumpling_pending_invite_code'
+export const PENDING_INVITE_KEY = 'tinyfistbump_pending_invite_code'
 
 // While a code is being used, the root layout must not route yet: it would take a new partner to the LMP screen.
 let redeeming = false

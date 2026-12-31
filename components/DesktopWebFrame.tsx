@@ -45,7 +45,7 @@ function Frame({ children }: { children: ReactNode }) {
 
       <View style={styles.brandRow}>
         <BabyMark size={26} />
-        <Text style={styles.brandText}>Bumpling</Text>
+        <Text style={styles.brandText}>Tiny Fist Bump</Text>
         <View style={styles.previewPill}>
           <Text style={styles.previewPillText}>{t('webPreview')}</Text>
         </View>

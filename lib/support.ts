@@ -4,7 +4,7 @@ import * as Device from 'expo-device'
 import i18next from './i18n'
 import { showAlert } from './alert'
 
-export const SUPPORT_EMAIL = 'bumpling.support@gmail.com'
+export const SUPPORT_EMAIL = 'tinyfistbump.support@gmail.com'
 
 export function appVersion(): string {
   const { version = '—', extra } = Constants.expoConfig ?? {}
@@ -15,7 +15,7 @@ export function appVersion(): string {
 export async function reportProblem(): Promise<void> {
   const t = i18next.getFixedT(i18next.language, 'support')
   const phone = [Device.modelName, Platform.OS, Platform.Version].filter(Boolean).join(', ')
-  const body = `${t('emailIntro')}\n\n\n\n${t('emailPrivacy')}\n\n---\nBumpling ${appVersion()}\n${phone}`
+  const body = `${t('emailIntro')}\n\n\n\n${t('emailPrivacy')}\n\n---\nTiny Fist Bump ${appVersion()}\n${phone}`
   try {
     await Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(t('emailSubject'))}&body=${encodeURIComponent(body)}`)
   } catch {

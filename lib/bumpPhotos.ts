@@ -17,7 +17,7 @@ export const FIRST_BUMP_WEEK = 12
 const MAX_WIDTH = 1600
 const DEFAULTS: BumpSettings = { wanted: null, facing: 'back' }
 
-const settingsBase = async () => `bumpling_bump_photos_${(await lastUserId()) ?? 'local'}`
+const settingsBase = async () => `tinyfistbump_bump_photos_${(await lastUserId()) ?? 'local'}`
 const settingsKey = async () => (await settingsBase()) + (await pregnancySuffix())
 const userFolder = async () => `${FileSystem.documentDirectory}bump-photos/${(await lastUserId()) ?? 'local'}/`
 /** The first pregnancy's photos sit in her folder itself; each later one has a folder inside it. */

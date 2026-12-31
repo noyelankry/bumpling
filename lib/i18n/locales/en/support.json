@@ -1,10 +1,10 @@
 {
   "errorTitle": "Something went wrong",
-  "errorBody": "This screen ran into a problem. Everything you already saved is safe. If it keeps happening, close Bumpling and open it again.",
+  "errorBody": "This screen ran into a problem. Everything you already saved is safe. If it keeps happening, close Tiny Fist Bump and open it again.",
   "tryAgain": "Try again",
   "report": "Report a problem",
   "reportSub": "Send us an email",
-  "emailSubject": "A problem in Bumpling",
+  "emailSubject": "A problem in Tiny Fist Bump",
   "emailIntro": "What happened, and what were you doing just before?",
   "emailPrivacy": "Please leave out medical details. The lines below tell us your app version and phone. You can delete them.",
   "noMailTitle": "Couldn't open an email app",

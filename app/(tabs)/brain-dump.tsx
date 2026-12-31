@@ -204,7 +204,7 @@ export default function BrainDumpScreen() {
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <HeaderMark />
-            <Text style={styles.appName}>Bumpling</Text>
+            <Text style={styles.appName}>Tiny Fist Bump</Text>
           </View>
           <TouchableOpacity style={styles.profileBtn} onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel={t('profileLabel')}>
             <Ionicons name="person-outline" size={20} color={colors.textPrimary} />

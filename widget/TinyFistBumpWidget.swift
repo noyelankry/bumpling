@@ -49,7 +49,7 @@ struct Entry: TimelineEntry {
   init(_ content: Content?, on date: Date) {
     self.date = date
     rtl = content?.rtl ?? Entry.hebrew
-    title = content?.empty ?? (Entry.hebrew ? "לפתוח את Bumpling" : "Open Bumpling")
+    title = content?.empty ?? (Entry.hebrew ? "לפתוח את Tiny Fist Bump" : "Open Tiny Fist Bump")
     guard let content, let day = daysSince(content.lmp, on: date), content.toGo.indices.contains(day), content.weeks.indices.contains(day / 7) else { return }
     let week = content.weeks[day / 7]
     let appointment = content.appointments.first { $0.day >= day }
@@ -163,10 +163,10 @@ struct WidgetView: View {
 }
 
 @main
-struct BumplingWidget: Widget {
+struct TinyFistBumpWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "week", provider: Provider()) { WidgetView(entry: $0) }
-      .configurationDisplayName("Bumpling")
+      .configurationDisplayName("Tiny Fist Bump")
       .description(Entry.hebrew ? "השבוע שלך, והגודל המשוער של התינוק" : "Your week, and baby's estimated size")
       .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
   }

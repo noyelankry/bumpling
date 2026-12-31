@@ -56,16 +56,16 @@ export async function exportMyData(): Promise<ExportResult> {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `bumpling-data-export-${Date.now()}.json`
+      a.download = `tiny-fist-bump-data-export-${Date.now()}.json`
       a.click()
       URL.revokeObjectURL(url)
       return { ok: true }
     }
 
-    const uri = `${FileSystem.cacheDirectory}bumpling-data-export-${Date.now()}.json`
+    const uri = `${FileSystem.cacheDirectory}tiny-fist-bump-data-export-${Date.now()}.json`
     await FileSystem.writeAsStringAsync(uri, json)
     if (await Sharing.isAvailableAsync()) {
-      await Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: 'Your Bumpling data' })
+      await Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: 'Your Tiny Fist Bump data' })
     }
     return { ok: true }
   } catch {

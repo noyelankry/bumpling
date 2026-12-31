@@ -47,7 +47,7 @@
   "photoError": "Couldn't add the photo. Please try again.",
   "photoSaveError": "Your note was saved, but the photo wasn't. You can add it again from Edit.",
   "cameraDeniedTitle": "Camera is off",
-  "cameraDeniedBody": "To take a photo, allow the camera for Bumpling in your phone's Settings.",
+  "cameraDeniedBody": "To take a photo, allow the camera for Tiny Fist in your phone's Settings.",
   "addError": "Couldn't save your note. Please try again.",
   "recent": "Recent notes",
   "all": "All notes",

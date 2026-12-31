@@ -59,7 +59,7 @@ export default function BabySizeScreen() {
 
   async function shareCard() {
     try {
-      await shareView(card, `bumpling-week-${week}`)
+      await shareView(card, `tiny-fist-bump-week-${week}`)
     } catch {
       showAlert(t('shareFailed'))
     }

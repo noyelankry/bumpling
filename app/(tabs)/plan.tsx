@@ -68,7 +68,7 @@ export default function PlanScreen() {
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <HeaderMark />
-            <Text style={styles.appName}>Bumpling</Text>
+            <Text style={styles.appName}>Tiny Fist Bump</Text>
           </View>
           <View style={styles.headerRight}>
             <TouchableOpacity style={styles.profileBtn} onPress={() => router.push('/profile')} accessibilityLabel={t('profileLabel')}>

@@ -44,7 +44,7 @@
   "pushBody": "Get a notification when she's craving something.",
   "pushBlockedBody": "Notifications are off. Tap to turn them on in Settings.",
   "pushErrorTitle": "Couldn't finish turning on alerts",
-  "pushErrorBody": "Bumpling will try again next time you open the app.",
+  "pushErrorBody": "Tiny Fist Bump will try again next time you open the app.",
   "active_one": "{{count}} active",
   "active_two": "{{count}} active",
   "active_other": "{{count}} active",

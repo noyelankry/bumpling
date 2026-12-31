@@ -11,7 +11,7 @@ import { supabase } from './supabase'
 
 export type PushStatus = 'granted' | 'askable' | 'blocked' | 'unsupported'
 
-const TOKEN_KEY = 'bumpling_push_token'
+const TOKEN_KEY = 'tinyfistbump_push_token'
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -55,7 +55,7 @@ export async function askForNotifications(): Promise<PushStatus> {
   }
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'Bumpling',
+      name: 'Tiny Fist Bump',
       importance: Notifications.AndroidImportance.DEFAULT,
     })
   }

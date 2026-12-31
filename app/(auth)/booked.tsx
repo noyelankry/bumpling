@@ -53,7 +53,7 @@ export default function BookedScreen() {
           <View style={styles.backBtn} />
           <View style={styles.headerCenter}>
             <BabyMark size={28} />
-            <Text style={styles.appName}>Bumpling</Text>
+            <Text style={styles.appName}>Tiny Fist Bump</Text>
           </View>
           <View style={styles.backBtn} />
         </View>

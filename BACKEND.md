@@ -15,14 +15,14 @@ For whoever (human or agent) implements the Supabase migration described in the 
 
 | File | AsyncStorage key(s) | Shape |
 |---|---|---|
-| `lib/carePlan.ts` | `bumpling_care_items`, `bumpling_lmp`, `bumpling_catchup_done`, `bumpling_booked_done` | `CareItemWithCustom[]`, LMP `Date`, two boolean flags |
-| `app/(tabs)/health.tsx` | `bumpling_health_checkins` | `CheckIn[]`: `{ date, mood, symptoms, note, weight, bloodPressure, loggedAt }` |
-| `lib/brainDump.ts` | `bumpling_brain_dump` | `Entry[]`: `{ id, text, details?, kind, tags, linkedAppointmentId?, linkedAppointmentTitle?, done, createdAt }` |
-| `lib/birthPrefs.ts` | `bumpling_birth_prefs` | `{ answers: Partial<Record<TopicId,string>>, supportContacts: SupportContact[] }` |
-| `lib/partner.ts` | `bumpling_partner` | `{ name, email }` |
-| `lib/momContact.ts` | `bumpling_mom_contact` | plain phone string |
-| `lib/devBypass.ts` | `bumpling_dev_bypass` | boolean flag, `__DEV__`-gated — confirmed by its own comment to never ship in release; worth one smoke-test on a release build, not a design flaw |
-| `app/_layout.tsx`, `app/(auth)/onboarding.tsx` | `bumpling_onboarding_seen` | boolean, device-local by design (not a backend concern) |
+| `lib/carePlan.ts` | `tinyfistbump_care_items`, `tinyfistbump_lmp`, `tinyfistbump_catchup_done`, `tinyfistbump_booked_done` | `CareItemWithCustom[]`, LMP `Date`, two boolean flags |
+| `app/(tabs)/health.tsx` | `tinyfistbump_health_checkins` | `CheckIn[]`: `{ date, mood, symptoms, note, weight, bloodPressure, loggedAt }` |
+| `lib/brainDump.ts` | `tinyfistbump_brain_dump` | `Entry[]`: `{ id, text, details?, kind, tags, linkedAppointmentId?, linkedAppointmentTitle?, done, createdAt }` |
+| `lib/birthPrefs.ts` | `tinyfistbump_birth_prefs` | `{ answers: Partial<Record<TopicId,string>>, supportContacts: SupportContact[] }` |
+| `lib/partner.ts` | `tinyfistbump_partner` | `{ name, email }` |
+| `lib/momContact.ts` | `tinyfistbump_mom_contact` | plain phone string |
+| `lib/devBypass.ts` | `tinyfistbump_dev_bypass` | boolean flag, `__DEV__`-gated — confirmed by its own comment to never ship in release; worth one smoke-test on a release build, not a design flaw |
+| `app/_layout.tsx`, `app/(auth)/onboarding.tsx` | `tinyfistbump_onboarding_seen` | boolean, device-local by design (not a backend concern) |
 
 Existing Supabase state: `profiles` table (from `20240403090422_init.sql`) plus two migrations from an unrelated prior pivot (`20260612000000_bonap_core.sql`, `20260612000001_food_logs.sql`) that add `food_logs` and nutrition columns to `profiles`. These get dropped in Step 4, not built around.
 
@@ -209,7 +209,7 @@ Use `supabase migration new <name>` so the timestamp prefix is generated correct
 
 ## 5. Config changes
 
-- `supabase/config.toml`: rename `project_id = "expo-user-management"` to something Bumpling-specific.
+- `supabase/config.toml`: rename `project_id = "expo-user-management"` to something app-specific.
 - EU region: chosen at project creation in the Supabase **dashboard**, not in `config.toml` — this is the one step in this whole document that can't be automated. Do it before running any migrations against the real project.
 - Session/JWT lifetime (ties to the security-practices item on session expiry): `[auth]` section of `config.toml` has `jwt_expiry` and the refresh-token settings; mirror whatever gets set locally in the hosted project's Authentication settings in the dashboard.
 
@@ -371,7 +371,7 @@ Profile's "Invite to app" button stayed visible forever, even after the partner 
 
 - **`lib/partnerInvite.ts`**: added `hasAcceptedPartner()` (does this pregnancy already have an accepted `pregnancy_members` row with `role = 'partner'`?) and `removePartnerAccess()` (deletes that row, plus any still-unredeemed `pregnancy_invites` row for the pregnancy — otherwise a stale code sitting in an old text thread could still be redeemed later and silently re-grant access even after the owner thinks they've disconnected someone).
 - **No migration needed**: the owner already had full delete rights on both tables — `pregnancy_members`'s "owner manages" policy is `for all` (covers delete), and `pregnancy_invites` already has a dedicated "owner delete" policy. This was pure client wiring.
-- **Profile UI**: when `hasAcceptedPartner()` is true, the invite button is replaced by a "Your partner is on Bumpling!" banner. Editing the partner's *name* alone leaves that banner in place (`partnerEmailDirty` tracks the email field specifically, not the whole partner form). Editing the *email* swaps the banner back to the invite button immediately in the UI, but the actual `removePartnerAccess()` call only fires on **Save** — and since it revokes another signed-in person's access, Save is gated behind a confirmation dialog first (`confirmSave()`, same Platform-branched pattern as `confirmDeleteAccount`).
+- **Profile UI**: when `hasAcceptedPartner()` is true, the invite button is replaced by a "Your partner is on Tiny Fist Bump!" banner. Editing the partner's *name* alone leaves that banner in place (`partnerEmailDirty` tracks the email field specifically, not the whole partner form). Editing the *email* swaps the banner back to the invite button immediately in the UI, but the actual `removePartnerAccess()` call only fires on **Save** — and since it revokes another signed-in person's access, Save is gated behind a confirmation dialog first (`confirmSave()`, same Platform-branched pattern as `confirmDeleteAccount`).
 - **Not built**: any notice to the partner that they've been unlinked (they just quietly lose access and land back on the "waiting" screen next time they open the app), and multi-partner support (the schema technically allows more than one `role = 'partner'` row per pregnancy, but this assumes exactly one throughout).
 
 ## 17. Craving push notifications (backend deployed, app setup pending)

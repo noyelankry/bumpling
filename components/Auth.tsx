@@ -164,7 +164,7 @@ export default function Auth() {
                 <Ionicons name="heart" size={22} color={colors.primary} />
               </View>
             </View>
-            <Text style={styles.logoText}>BUMPLING</Text>
+            <Text style={styles.logoText} numberOfLines={1} adjustsFontSizeToFit>TINY FIST BUMP</Text>
             <Text style={styles.logoSub}>
               {mode === 'signin' || inviteWaiting ? t('welcomeBack') : t('createAccount')}
             </Text>
@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
   mascotWrap:  { width: 130, height: 130, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
   heartAccent: { position: 'absolute', top: 4, right: -6 },
   heartAccentRTL: { right: 'auto', left: -6 },
-  logoText:    { fontFamily: fonts.headlineBold, fontSize: 38, color: colors.primary, letterSpacing: 1 },
+  logoText:    { fontFamily: fonts.headlineBold, fontSize: 30, color: colors.primary, letterSpacing: 1 },
   logoSub:     { fontFamily: fonts.headline, fontSize: 18, color: colors.textSecondary, marginTop: 4 },
 
   form:       { gap: spacing.md },

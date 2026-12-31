@@ -59,7 +59,7 @@ jobs:
         run: npx expo export -p web
 
       # Client-side routing can't be resolved by GitHub Pages' static file
-      # server on a deep link or refresh (e.g. /bumpling/profile) — serving
+      # server on a deep link or refresh (e.g. /<repo-name>/profile) — serving
       # the same app shell as the 404 page lets expo-router take over and
       # render the right screen from the URL once it loads.
       - name: Add SPA fallback and disable Jekyll processing
