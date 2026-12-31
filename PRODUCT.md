@@ -192,7 +192,7 @@ Changing the partner's email removes their access to every pregnancy after a con
 
 Today and Plan open at once from the last copy seen on the phone. Brain dump and Cravings open with what Today already loaded, which is held only while the app is open.
 
-If a screen crashes, a calm page offers to try again or report the problem, without technical details. Nothing is sent by itself.
+If a screen crashes, a calm page offers to try again or report the problem, without technical details. The app also sends us a short technical report by itself: the type of error, where in the code, and the app and phone versions. It never includes who she is or anything she entered.
 
 A change that the server refuses, or that never reaches it, says so and leaves the screen as it was. That includes logging out, which needs a connection so the phone stops getting notifications.
 

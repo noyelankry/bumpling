@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import DateField from '../components/DateField'
 import OptionalTimeField from '../components/OptionalTimeField'
-import { formatDateRange } from '../lib/pregnancy'
+import { daysBetween, formatDateRange } from '../lib/pregnancy'
 import { loadCareItems, loadLMP, scheduleItem, addCustomItem, currentRole } from '../lib/carePlan'
 import { addAppointmentToCalendar } from '../lib/calendar'
 import { goBack } from '../lib/navigation'
@@ -46,7 +46,7 @@ export default function AddItemScreen() {
     currentRole().then(role => { if (role === 'partner') router.replace('/(tabs)/plan') })
   }, []))
 
-  const outsideWindow = !!(date && windowStart && windowEnd && (date.getTime() < windowStart.getTime() || date.getTime() > windowEnd.getTime()))
+  const outsideWindow = !!(date && windowStart && windowEnd && (daysBetween(windowStart, date) < 0 || daysBetween(windowEnd, date) > 0))
 
   async function save() {
     if (!title.trim()) return showAlert(t('missingTitleTitle'), t('missingTitleBody'))

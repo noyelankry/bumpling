@@ -22,9 +22,12 @@ import { usePushNotifications } from '../lib/pushNotifications'
 import { useReminderSync } from '../lib/reminders'
 import { DesktopWebFrame } from '../components/DesktopWebFrame'
 import { ONBOARDING_KEY } from '../lib/onboarding'
+import { watchForCrashes } from '../lib/crashReport'
 import { useTranslation } from 'react-i18next'
 
 export { ErrorScreen as ErrorBoundary } from '../components/ErrorScreen'
+
+watchForCrashes()
 
 // Only true on the GitHub Pages preview build (see .github/workflows/deploy-pages.yml)
 // — a persistent, impossible-to-miss reminder that this public URL isn't the

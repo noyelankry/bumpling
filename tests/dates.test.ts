@@ -40,3 +40,20 @@ test('what each test on the plan needs', () => {
   expect(status('2026-05-21', { scheduledAt: day('2026-05-20') })).toBe('past')
   expect(status('2026-06-10', { done: true })).toBe('done')
 })
+
+test('a test can still be done until the end of its last week', () => {
+  const lmp = day('2026-03-01')
+  const scan = { id: 'x', title: 'X', windowStartWeek: 11, windowEndWeek: 13, bookingLeadDays: 10 }
+  const on = (today: Date, item = scan) => computeCareItems([item], lmp, today)[0]
+  const lastDay = addDays(lmp, 13 * 7 + 6)
+  expect(toLocalDateString(on(lmp).windowEnd)).toBe(toLocalDateString(lastDay))
+  expect(toLocalDateString(on(lmp).bookBy)).toBe(toLocalDateString(addDays(lastDay, -10)))
+  expect(on(new Date(lastDay.getFullYear(), lastDay.getMonth(), lastDay.getDate(), 23, 59)).status).toBe('actionable')
+  expect(on(addDays(lastDay, 1)).status).toBe('missed')
+})
+
+test('something she added herself keeps its one day', () => {
+  const own = { id: 'custom-1', title: 'X', windowStartWeek: 20, windowEndWeek: 20, bookingLeadDays: 0, custom: true }
+  const { windowStart, windowEnd } = computeCareItems([own], day('2026-03-01'), day('2026-03-02'))[0]
+  expect(windowEnd).toEqual(windowStart)
+})

@@ -10,11 +10,10 @@ import { colors, spacing, radius, fonts } from '../lib/theme'
 import { supabase } from '../lib/supabase'
 import { goBack } from '../lib/navigation'
 import { showAlert } from '../lib/alert'
-import { authProblem } from '../lib/authProblem'
+import { authProblem, MIN_PASSWORD_LENGTH } from '../lib/authProblem'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
 
-const MIN_LENGTH = 8
 
 export default function ChangePasswordScreen() {
   const router = useRouter()
@@ -29,9 +28,9 @@ export default function ChangePasswordScreen() {
   const [showPassword, setShowPassword] = useState(false)
   const [saving, setSaving] = useState(false)
 
-  const tooShort = password.length > 0 && password.length < MIN_LENGTH
+  const tooShort = password.length > 0 && password.length < MIN_PASSWORD_LENGTH
   const mismatch = confirm.length > 0 && password !== confirm
-  const canSubmit = !!current && password.length >= MIN_LENGTH && password === confirm
+  const canSubmit = !!current && password.length >= MIN_PASSWORD_LENGTH && password === confirm
 
   async function submit() {
     setSaving(true)
@@ -101,7 +100,7 @@ export default function ChangePasswordScreen() {
               <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
-          {tooShort && <Text style={styles.fieldError}>{t('tooShort', { count: MIN_LENGTH })}</Text>}
+          {tooShort && <Text style={styles.fieldError}>{t('tooShort', { count: MIN_PASSWORD_LENGTH })}</Text>}
         </View>
 
         <View style={styles.inputGroup}>

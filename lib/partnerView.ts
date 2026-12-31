@@ -47,6 +47,9 @@ export async function loadConnectedMomName(): Promise<string | null> {
   const userId = await currentUserId()
   if (!userId) return null
 
+  const { data: name, error } = await supabase.rpc('connected_mom_name')
+  if (!error) return name
+
   const { data: membership } = await supabase
     .from('pregnancy_members')
     .select('pregnancy_id')

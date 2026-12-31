@@ -58,7 +58,7 @@ export default function EditProfileScreen() {
   /** The message to show if something went wrong. */
   async function persist(next: Form): Promise<string | null> {
     const { full_name, username } = next.profile
-    if (username && username !== saved?.profile.username) {
+    if (username && username.toLowerCase() !== saved?.profile.username.toLowerCase()) {
       const { data: available } = await supabase.rpc('username_available', { check_username: username })
       if (available === false) return t('usernameTakenError')
     }

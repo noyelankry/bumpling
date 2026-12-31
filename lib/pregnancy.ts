@@ -9,9 +9,11 @@ export type CareStatus = 'done' | 'scheduled' | 'past' | 'actionable' | 'future'
 export type CareItem = {
   id: string
   title: string
-  /** Ideal gestational window, in weeks since LMP (e.g. 11 = 11+0). */
+  /** Ideal gestational window, in weeks since LMP. 11 to 13 is from 11+0 to the end of week 13 (13+6). */
   windowStartWeek: number
   windowEndWeek: number
+  /** Added by the user for one date, so both ends of its window are that day. */
+  custom?: boolean
   /** Days of lead time needed to book before the window closes. */
   bookingLeadDays: number
   /** Present once the user has actually booked it. */
@@ -33,6 +35,7 @@ export type CareItem = {
 
 export type ComputedCareItem = CareItem & {
   windowStart: Date
+  /** The last day that still counts. */
   windowEnd: Date
   bookBy: Date
   status: CareStatus
@@ -68,7 +71,7 @@ export function computeCareItems<T extends CareItem>(items: T[], lmp: Date, toda
   const dayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate())
   return items.map(item => {
     const windowStart = addWeeks(lmp, item.windowStartWeek)
-    const windowEnd = addWeeks(lmp, item.windowEndWeek)
+    const windowEnd = addDays(addWeeks(lmp, item.windowEndWeek), item.custom ? 0 : 6)
     const bookBy = addDays(windowEnd, -item.bookingLeadDays)
 
     let status: CareStatus
@@ -78,7 +81,7 @@ export function computeCareItems<T extends CareItem>(items: T[], lmp: Date, toda
       status = 'skipped'
     } else if (item.scheduledAt) {
       status = item.scheduledAt < dayStart ? 'past' : 'scheduled'
-    } else if (today.getTime() > windowEnd.getTime()) {
+    } else if (daysBetween(windowEnd, today) > 0) {
       // Window fully closed with nothing booked — stop nagging with a
       // "book by" date that's already in the past (see markSkipped).
       status = 'missed'

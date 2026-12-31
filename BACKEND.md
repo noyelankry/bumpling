@@ -450,3 +450,12 @@ An account can have any number of pregnancies. Migration `previous_pregnancies` 
 - **Appointment dates** are stored in `care_items.scheduled_at` as midnight UTC of the calendar day. Rows saved by older versions aren't at midnight UTC and are still read in the phone's own time zone.
 - **Appointments** save only the changed columns (`saveChange()` in `lib/carePlan.ts`).
 - **Still open**: a partner's API access returns the whole row of a shared note and of her profile, more than the app shows. Closing that would break older installed versions, so it needs everyone on the new one first.
+
+## 25. Before release (migrations applied 2026-12-31)
+
+- **Migration `crash_reports`**: a table nobody can read through the API, filled by `report_crash()`. It keeps the error type, the place in the code, the app version and the phone system, never an account. Error text is kept only for the phone's own errors (`lib/crashReport.ts`). At most 200 reports a day; older than 90 days are deleted when a new one arrives. Read it in the Supabase dashboard.
+- **Migration `connected_mom_name`**: a partner gets her name without reading her profile. If the call fails, the app reads the profile as before.
+- **Later, once every phone has this version**, run `drop policy "profiles: accepted partner select" on profiles;` in a new migration. Older versions would then stop showing her name to a partner.
+- **Shared notes** still reach a partner as whole rows: live updates and shared photos depend on that rule.
+- **Test windows** run to the end of their last week: 11 to 13 means until 13+6.
+- **Sign-in requests** give up after 20 seconds (`lib/timeLimit.ts`). Renewing a session doesn't, because losing that answer could sign her out.

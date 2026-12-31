@@ -56,7 +56,7 @@ export const DEFAULT_CARE_ITEMS: CareItem[] = [
   { id: 'post-term-monitoring', title: 'Post-term monitoring', windowStartWeek: 40, windowEndWeek: 41, bookingLeadDays: 3 },
 ]
 
-export type CareItemWithCustom = CareItem & { custom?: boolean }
+export type CareItemWithCustom = CareItem
 
 const DEFAULT_CARE_ITEM_IDS = new Set(DEFAULT_CARE_ITEMS.map(i => i.id))
 

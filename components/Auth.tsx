@@ -15,7 +15,7 @@ import { useLanguage } from '../lib/i18n/LanguageProvider'
 import { recordConsent } from '../lib/consent'
 import { isPartner, redeemInvite, setRedeeming, PENDING_INVITE_KEY } from '../lib/partnerInvite'
 import { currentUserId } from '../lib/session'
-import { authProblem } from '../lib/authProblem'
+import { authProblem, MIN_PASSWORD_LENGTH } from '../lib/authProblem'
 import { showAlert } from '../lib/alert'
 import { BabyMark } from './illustrations'
 import { ForgotPassword } from './ForgotPassword'
@@ -52,7 +52,7 @@ export default function Auth() {
   const [inviteCode, setInviteCode] = useState('')
   const [inviteWaiting, setInviteWaiting] = useState(false)
 
-  const canSignUp = mode === 'signin' || (agreedTerms && agreedHealthData && agreedAge && usernameStatus === 'available')
+  const canSignUp = mode === 'signin' || (agreedTerms && agreedHealthData && agreedAge && usernameStatus === 'available' && password.length >= MIN_PASSWORD_LENGTH)
 
   useEffect(() => {
     if (mode !== 'signup') return
@@ -279,6 +279,11 @@ export default function Auth() {
                   />
                 </TouchableOpacity>
               </View>
+              {mode === 'signup' && (
+                <Text style={[styles.usernameHint, password.length > 0 && password.length < MIN_PASSWORD_LENGTH && styles.usernameBad]}>
+                  {t('forgot.passwordHint', { count: MIN_PASSWORD_LENGTH })}
+                </Text>
+              )}
               {mode === 'signin' && (
                 <TouchableOpacity style={styles.forgot} onPress={() => setForgot(true)} hitSlop={8} accessibilityRole="button">
                   <Text style={styles.forgotText}>{t('forgotPassword')}</Text>

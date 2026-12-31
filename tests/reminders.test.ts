@@ -7,8 +7,8 @@ const now = new Date(2026, 2, 5, 12)
 test('two reminders before a booking deadline, at the chosen time', () => {
   const plan = planReminders([item], lmp, DEFAULT_REMINDERS, now)
   expect(plan.map(r => [r.kind, r.at.toString()])).toEqual([
-    ['bookSoon', new Date(2026, 4, 14, 10).toString()],
-    ['bookTomorrow', new Date(2026, 4, 20, 10).toString()],
+    ['bookSoon', new Date(2026, 4, 20, 10).toString()],
+    ['bookTomorrow', new Date(2026, 4, 26, 10).toString()],
   ])
 })
 

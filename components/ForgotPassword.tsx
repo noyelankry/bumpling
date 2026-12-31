@@ -8,11 +8,9 @@ import { TextInput } from './TextInput'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { supabase } from '../lib/supabase'
 import { showAlert } from '../lib/alert'
-import { authProblem } from '../lib/authProblem'
+import { authProblem, MIN_PASSWORD_LENGTH } from '../lib/authProblem'
 import { setResettingPassword } from '../lib/passwordReset'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
-
-const MIN_LENGTH = 8
 
 export function ForgotPassword({ initialEmail, onDone, onBack }: {
   initialEmail: string
@@ -33,7 +31,7 @@ export function ForgotPassword({ initialEmail, onDone, onBack }: {
   useEffect(() => () => setResettingPassword(false), [])
 
   const canSend = /^\S+@\S+\.\S+$/.test(email)
-  const canSave = code.length >= 6 && password.length >= MIN_LENGTH
+  const canSave = code.length >= 6 && password.length >= MIN_PASSWORD_LENGTH
 
   async function send() {
     setBusy(true)
@@ -130,7 +128,7 @@ export function ForgotPassword({ initialEmail, onDone, onBack }: {
                 <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
-            <Text style={styles.hint}>{t('forgot.passwordHint', { count: MIN_LENGTH })}</Text>
+            <Text style={styles.hint}>{t('forgot.passwordHint', { count: MIN_PASSWORD_LENGTH })}</Text>
           </View>
         </>
       )}

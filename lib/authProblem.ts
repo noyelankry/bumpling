@@ -2,6 +2,8 @@
 import { isAuthRetryableFetchError, type AuthError } from '@supabase/supabase-js'
 import i18next from './i18n'
 
+export const MIN_PASSWORD_LENGTH = 8
+
 export function authProblem(error: AuthError): string {
   return i18next.t(`auth:${problemKey(error)}`)
 }

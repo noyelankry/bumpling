@@ -5,6 +5,7 @@ import type { ErrorBoundaryProps } from 'expo-router'
 import i18next from '../lib/i18n'
 import { resolveLanguage } from '../lib/i18n/languageStorage'
 import { reportProblem } from '../lib/support'
+import { reportCrash } from '../lib/crashReport'
 import { colors, radius, spacing } from '../lib/theme'
 import { BabyMark } from './illustrations'
 
@@ -14,6 +15,7 @@ export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
 
   useEffect(() => {
     console.error(error)
+    reportCrash(error)
     resolveLanguage().then(async saved => { await i18next.changeLanguage(saved); setLanguage(saved) }).catch(() => {})
   }, [error])
 
