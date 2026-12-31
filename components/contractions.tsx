@@ -62,6 +62,7 @@ export function UrgentSheet({ visible, onClose, forPartner, wardPhone }: { visib
               </View>
             ))}
             <Text style={styles.emergency}>{t(`${signs}.emergency`)}</Text>
+            <Text style={styles.signText}>{t(`${signs}.more`)}</Text>
             {!!wardPhone && <Text style={styles.signText} selectable>{t('wardNumber', { phone: wardPhone })}</Text>}
             <TouchableOpacity style={styles.close} accessibilityRole="button" onPress={onClose}>
               <Text style={styles.closeLabel}>{t('close')}</Text>

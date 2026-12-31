@@ -390,7 +390,7 @@ When the owner adds a craving, the accepted partner gets a push notification.
 
 An owner can let her linked partner follow the contraction timer live.
 
-- **Source of truth**: her phone. `contraction_shares` holds one row per pregnancy with a copy of the current run and whether the doctor's numbers were reached. Doctor's notes, the numbers and the ward phone are never uploaded.
+- **Source of truth**: her phone. `contraction_shares` holds one row per pregnancy with a copy of the current run. Doctor's notes and the ward phone are never uploaded. The `reached` column is no longer used and always sent as `false`; it stays so older app versions keep working.
 - **Access**: she turns it on for one person. A partner reads the row only if they are its `partner_id` and still an accepted member, so unlinking cuts access and a later partner inherits nothing.
 - **Stopping** empties the row (enforced by a check constraint) instead of deleting it, so the partner's screen is told.
 - **`lib/contractionShare.ts`**: every change marks the phone's copy as pending and sends the whole snapshot, retrying every 10 seconds. A stop made offline is remembered and also retried from Today.

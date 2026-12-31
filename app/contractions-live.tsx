@@ -30,7 +30,6 @@ export default function ContractionsLiveScreen() {
   const session = shared ? currentSession(shared.contractions, now) : []
   const last = session[session.length - 1]
   const active = last?.end === null
-  const reached = !!shared?.reached && session.length > 0
 
   return (
     <SafeAreaView style={styles.container}>
@@ -46,8 +45,7 @@ export default function ContractionsLiveScreen() {
         {shared === undefined && !offline && <ActivityIndicator color={colors.primary} style={styles.loading} />}
 
         {shared !== undefined && (
-          <View style={[styles.status, reached && styles.statusReached]} accessibilityLiveRegion="polite">
-            {reached && <Text style={styles.statusTitle}>{t('live.reachedTitle')}</Text>}
+          <View style={styles.status} accessibilityLiveRegion="polite">
             {last ? <LastHour stats={statsFor(session, now)} /> : (
               <>
                 <Text style={styles.statusTitle}>{t(shared ? 'live.emptyTitle' : 'live.offTitle')}</Text>
@@ -100,7 +98,6 @@ const styles = StyleSheet.create({
   loading:     { marginVertical: spacing.lg },
 
   status:        { backgroundColor: colors.lavender, borderRadius: radius.lg, padding: 16, gap: 4 },
-  statusReached: { backgroundColor: colors.peach },
   statusTitle:   { fontFamily: fonts.headline, fontSize: 18, lineHeight: 25, color: colors.textPrimary },
   statusBody:    { fontSize: 14, color: colors.textPrimary, lineHeight: 20, marginTop: 4 },
 

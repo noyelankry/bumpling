@@ -13,9 +13,9 @@ import { partnerAccess } from '../lib/partnerInvite'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import { useBreathing } from '../lib/useBreathing'
 import {
-  EMPTY_PLAN, currentSession, hasReached, statsFor,
+  EMPTY_PLAN, currentSession, statsFor,
   loadContractions, saveContractions, loadContractionPlan, savedPartner, refreshPartner,
-  type Contraction, type LinkedPartner, type Rule,
+  type Contraction, type LinkedPartner,
 } from '../lib/contractions'
 import { loadShare, onShareChange, setShare, shareChanged, syncShare, type ShareState } from '../lib/contractionShare'
 
@@ -61,7 +61,6 @@ export default function ContractionsScreen() {
 
   if (!list) return <SafeAreaView style={styles.container} />
 
-  const reached = hasReached(list, plan.doctorRule, now)
   const stats = statsFor(list, now)
   const session = currentSession(list, now)
   const inSession = new Set(session.map(c => c.id))
@@ -121,8 +120,6 @@ export default function ContractionsScreen() {
       lines.push(t('message.pattern', { n, gap: approxMinutes(stats.averageGap), length: approxLength(stats.averageLength) }))
     }
     if (stats.lastStart !== null) lines.push(t('message.last', { time: time(stats.lastStart) }))
-    if (reached) lines.push(t('message.reached'))
-    if (reached && plan.wardPhone) lines.push(t('wardNumber', { phone: plan.wardPhone }))
     const message = lines.join('\n')
     const whatsApp = Platform.OS === 'web' ? 'https://wa.me/' : 'whatsapp://send'
     try {
@@ -142,20 +139,13 @@ export default function ContractionsScreen() {
     return seconds >= 60 ? clock(seconds * 1000) : t('seconds', { n: seconds })
   }
 
-  function describe({ everyMin, lastSec, forMin }: Rule) {
-    const hours = t(forMin === 30 ? 'halfHour' : forMin === 60 ? 'hour' : 'twoHours')
-    if (!lastSec) return t('ruleAnyLength', { every: everyMin, hours })
-    return t('rule', { every: everyMin, last: lastSec === 60 ? t('minute') : t('seconds', { n: lastSec }), hours })
-  }
-
   function suggest(): string | null {
     if (!partner || !session.length) return null
-    if (partner.name) return t(reached ? 'suggestUpdate' : 'suggestPartner', { name: partner.name })
-    return t(reached ? 'suggestUpdateUnnamed' : 'suggestPartnerUnnamed')
+    if (partner.name) return t('suggestPartner', { name: partner.name })
+    return t('suggestPartnerUnnamed')
   }
 
   const suggestion = suggest()
-  const hasInstructions = !!plan.doctorNotes || !!plan.doctorRule
   const messageLabel = partner?.name
     ? t('messageName', { name: partner.name, to: (/^[\u0590-\u05FF]/.test(partner.name) ? 'ל' : 'ל-') + partner.name })
     : t('messagePartner')
@@ -208,8 +198,7 @@ export default function ContractionsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <View style={[styles.status, reached && styles.statusReached]} accessibilityLiveRegion="polite">
-          {reached && <Text style={styles.statusTitle}>{t('reachedTitle')}</Text>}
+        <View style={styles.status} accessibilityLiveRegion="polite">
           {session.length > 0 ? (
             <LastHour stats={stats} />
           ) : (
@@ -224,10 +213,9 @@ export default function ContractionsScreen() {
         <View style={styles.doctor}>
           <Text style={styles.statusLabel}>{t('doctorSaid')}</Text>
           {!!plan.doctorNotes && <Text style={styles.doctorNotes}>{plan.doctorNotes}</Text>}
-          {!plan.doctorNotes && plan.doctorRule && <Text style={styles.doctorNotes}>{t('doctorNumbers', { rule: describe(plan.doctorRule) })}</Text>}
-          <Text style={styles.statusBody}>{t(hasInstructions ? 'follow' : 'askDoctor')}</Text>
+          <Text style={styles.statusBody}>{t(plan.doctorNotes ? 'follow' : 'askDoctor')}</Text>
           {!!plan.wardPhone && <Text style={styles.statusPhone} selectable>{t('wardNumber', { phone: plan.wardPhone })}</Text>}
-          {!hasInstructions && (
+          {!plan.doctorNotes && (
             <TouchableOpacity style={[styles.textBtn, styles.startAligned]} accessibilityRole="button" onPress={() => router.push('/contraction-plan')}>
               <Text style={styles.textBtnLabel}>{t('addInstructions')}</Text>
             </TouchableOpacity>
@@ -351,7 +339,6 @@ const styles = StyleSheet.create({
 
   status:          { backgroundColor: colors.lavender, borderRadius: radius.lg, padding: 16, gap: 4 },
   statusTitle:     { fontFamily: fonts.headline, fontSize: 18, lineHeight: 25, color: colors.textPrimary },
-  statusReached:   { backgroundColor: colors.peach },
   statusLabel:     { fontSize: 13, fontWeight: '700', color: colors.textPrimary },
   doctor:          { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 16, marginTop: spacing.sm },
   doctorNotes:     { fontSize: 16, color: colors.textPrimary, lineHeight: 23, marginTop: 4 },

@@ -126,8 +126,8 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header. Pre
 
 - **Prepare for birth**: a guided flow that produces birth preferences, a summary, and a PDF to share. The whole card on Plan opens it.
 - **Contraction timer**: on Today from week 36, and in Prepare for birth. It works offline.
-  - Results appear next to the doctor's own instructions, with **no timing thresholds of ours**. The only timing prompt is an optional reminder at the numbers the doctor gave her.
-  - A fixed "Don't wait if…" list covers urgent signs. **It needs a clinician's review before release.**
+  - It only shows what she timed, next to her own optional notes of what the doctor said and the ward's phone number. It **never says when to go in**, not even from the doctor's numbers: a mistyped number or a missed tap could keep her at home.
+  - A fixed "Don't wait if…" list covers urgent signs, and says it isn't complete. It comes from a midwife's labor preparation class. **It needs a clinician's review before release.**
   - She can message a partner with a prefilled summary. The app never dials.
   - Live sharing is off by default, and shows one linked partner the current contractions, read-only. Before week 36 the partner's card shows only while there are contractions.
 
@@ -187,7 +187,7 @@ Changing the partner's email removes their access to every pregnancy after a con
 | Profile, dates, care plan, notes, cravings and their history, birth preferences, for the current and previous pregnancies | Supabase |
 | Note photos | The phone, plus a private storage bucket if the backup is on |
 | Bump photos | The phone only |
-| Contraction history, the doctor's numbers, the birth-day plan | The phone only; a copy of the current contractions is stored while live sharing is on |
+| Contraction history, the birth-day plan | The phone only; a copy of the current contractions is stored while live sharing is on |
 | Reminder, fruit card and widget settings | The phone only |
 
 Today and Plan open at once from the last copy seen on the phone. Brain dump and Cravings open with what Today already loaded, which is held only while the app is open.

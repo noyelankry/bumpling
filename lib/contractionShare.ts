@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { supabase, subscribeToTable } from './supabase'
 import { currentPregnancyId } from './carePlan'
 import { lastUserId } from './session'
-import { currentSession, hasReached, loadContractions, loadContractionPlan, type Contraction } from './contractions'
+import { currentSession, loadContractions, type Contraction } from './contractions'
 
 const RETRY_MS = 10_000
 const SEND_TIMEOUT_MS = 8000
@@ -60,7 +60,7 @@ export async function setShare(partnerId: string | null): Promise<void> {
   syncShare()
 }
 
-/** Call after the log or the doctor's numbers change. */
+/** Call after the log changes. */
 export async function shareChanged(): Promise<void> {
   const { partnerId } = await loadShare()
   if (partnerId) await setShare(partnerId)
@@ -99,14 +99,14 @@ async function send(partnerId: string | null) {
       if (error) throw error
       return
     }
-    const [all, plan] = await Promise.all([loadContractions(), loadContractionPlan()])
-    const now = Date.now()
+    const all = await loadContractions()
     const { error } = await table.upsert({
       pregnancy_id: pregnancyId,
       partner_id: partnerId,
       sharing: true,
-      contractions: currentSession(all, now),
-      reached: hasReached(all, plan.doctorRule, now),
+      contractions: currentSession(all, Date.now()),
+      // No longer used; clears what an older version of the app may have sent.
+      reached: false,
     }).abortSignal(abort.signal)
     if (error) throw error
   } finally {
@@ -114,7 +114,7 @@ async function send(partnerId: string | null) {
   }
 }
 
-export type SharedContractions = { contractions: Contraction[]; reached: boolean; updatedAt: number }
+export type SharedContractions = { contractions: Contraction[]; updatedAt: number }
 
 /** What the partner sees: `undefined` until known, `null` when nothing is shared. Keeps the last answer when offline. */
 export function useSharedContractions(enabled = true) {
@@ -127,11 +127,11 @@ export function useSharedContractions(enabled = true) {
     let latest = 0
     const refresh = async () => {
       const request = ++latest
-      const { data, error } = await supabase.from('contraction_shares').select('sharing,contractions,reached,updated_at').maybeSingle()
+      const { data, error } = await supabase.from('contraction_shares').select('sharing,contractions,updated_at').maybeSingle()
       if (gone || request !== latest) return
       setOffline(!!error)
       if (error) return
-      setShared(data?.sharing ? { contractions: data.contractions, reached: data.reached, updatedAt: Date.parse(data.updated_at) } : null)
+      setShared(data?.sharing ? { contractions: data.contractions, updatedAt: Date.parse(data.updated_at) } : null)
     }
     refresh()
     const unsubscribe = subscribeToTable('contraction_shares', refresh, { pollMs: POLL_MS })

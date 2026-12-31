@@ -9,13 +9,7 @@
   "sinceLast": "Since the last one started",
   "none": "–",
   "forgotStop": "I forgot to stop it",
-  "rule": "about {{every}} min apart, {{last}} long, for {{hours}}",
-  "ruleAnyLength": "about {{every}} min apart, for {{hours}}",
   "seconds": "{{n}} sec",
-  "minute": "1 min",
-  "hour": "1 hour",
-  "halfHour": "30 min",
-  "twoHours": "2 hours",
   "urgentTitle": "Don't wait if…",
   "urgentIntro": "Go in or call right away, whatever the timer shows.",
   "urgent": {
@@ -25,7 +19,8 @@
     "preterm": "You're less than 37 weeks and think labor may be starting",
     "long": "A contraction lasts more than 2 minutes, or you have 6 or more in 10 minutes",
     "feeling": "You feel unwell, or something doesn't feel right",
-    "emergency": "If you feel a strong urge to push, or think the baby is coming now, stay where you are and call an ambulance (101 in Israel)."
+    "emergency": "If you feel a strong urge to push, or think the baby is coming now, stay where you are and call an ambulance (101 in Israel).",
+    "more": "This isn't a full list. If you're unsure, call your doctor or delivery ward."
   },
   "close": "Close",
   "history": "This time",
@@ -52,22 +47,13 @@
     "ask1": "When should I come in? Should I call first?",
     "ask2": "What if my waters break?",
     "ask3": "Which number can I call at night?",
-    "every": "Minutes apart",
-    "last": "Each one lasts",
-    "for": "For at least",
-    "any": "Any",
     "phone": "Delivery ward phone",
     "phonePlaceholder": "Phone number",
     "notes": "What did my doctor say?",
     "notesPlaceholder": "In your own words: when to come in, whether to call first, what to do if waters break",
     "saved": "Saved on this phone only.",
     "saveFailed": "Couldn't save. Please try again.",
-    "phoneNote": "Just a reminder for you. The app never calls anyone.",
-    "reminder": "Remind me at my doctor's numbers",
-    "on": "On",
-    "off": "Off",
-    "reminderNote": "Optional. If your doctor gave you exact numbers, we'll tell you when you reach them.",
-    "reminderMissing": "Choose all three numbers your doctor gave you, or turn the reminder off."
+    "phoneNote": "Just a reminder for you. The app never calls anyone."
   },
   "error": "Something went wrong",
   "suggestPartner": "You could let {{name}} know it's started.",
@@ -80,8 +66,7 @@
     "start": "Hi! I think my contractions are starting.",
     "last": "The last one started at {{time}}.",
     "update": "Hi! Here's how my contractions are going.",
-    "pattern": "In the last hour: {{n}}, about {{gap}} min apart and {{length}} long.",
-    "reached": "I've reached the numbers the doctor gave me."
+    "pattern": "In the last hour: {{n}}, about {{gap}} min apart and {{length}} long."
   },
   "messageFailed": "Couldn't open the message. You can try again.",
   "breatheIn": "Breathe in…",
@@ -94,15 +79,11 @@
   "count_other": "contractions",
   "averageGap": "average gap",
   "averageLength": "average length",
-  "reachedTitle": "You've reached the numbers your doctor gave you",
   "doctorSaid": "What my doctor said",
   "follow": "Follow what your doctor or midwife told you. Not sure? Call the delivery ward.",
   "askDoctor": "Ask your doctor or midwife when to come in, and save it here. Not sure right now? Call the delivery ward.",
   "addInstructions": "Add my doctor's instructions",
-  "suggestUpdate": "You could let {{name}} know.",
-  "suggestUpdateUnnamed": "You could let your partner know.",
   "dontWait": "Don't wait if…",
-  "doctorNumbers": "Contractions {{rule}}",
   "share": {
     "title": "Share live with {{name}}",
     "titleUnnamed": "Share live with my partner",
@@ -122,7 +103,6 @@
     "emptyBody": "When your partner times a contraction, you'll see it here.",
     "offTitle": "Not shared right now",
     "offBody": "Your partner can turn on live sharing from the contraction timer.",
-    "reachedTitle": "She's reached the numbers her doctor gave her",
     "follow": "Follow what her doctor or midwife said. Not sure? Call the delivery ward.",
     "updated": "Last update from her phone: {{time}}",
     "updatedNote": "If it's been a while, her phone may be offline. Check with her.",
@@ -134,7 +114,8 @@
       "preterm": "She's less than 37 weeks and thinks labor may be starting",
       "long": "A contraction lasts more than 2 minutes, or she has 6 or more in 10 minutes",
       "feeling": "She feels unwell, or something doesn't feel right to her",
-      "emergency": "If she feels a strong urge to push, or you think the baby is coming now, stay where you are and call an ambulance (101 in Israel)."
+      "emergency": "If she feels a strong urge to push, or you think the baby is coming now, stay where you are and call an ambulance (101 in Israel).",
+      "more": "This isn't a full list. If you're unsure, call her doctor or delivery ward."
     },
     "disclaimer": "A timing tool, not medical advice. Her care team's advice always comes first."
   }

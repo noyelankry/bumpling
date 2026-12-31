@@ -123,7 +123,7 @@ Push notifications on Android also need a Firebase project connected to Expo ([g
 npm test
 ```
 
-Covers dates, reminders, contraction rules, saving appointments, and that both languages have the same texts. GitHub runs them on every push, in three time zones.
+Covers dates, reminders, contraction timing, saving appointments, and that both languages have the same texts. GitHub runs them on every push, in three time zones.
 
 ## Database
 
