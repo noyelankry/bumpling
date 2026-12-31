@@ -8,6 +8,7 @@ import { TextInput } from './TextInput'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { supabase } from '../lib/supabase'
 import { showAlert } from '../lib/alert'
+import { authProblem } from '../lib/authProblem'
 import { setResettingPassword } from '../lib/passwordReset'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
 
@@ -58,7 +59,7 @@ export function ForgotPassword({ initialEmail, onDone, onBack }: {
     const { error } = await supabase.auth.updateUser({ password })
     if (error && error.code !== 'same_password') {
       setBusy(false)
-      return showAlert(error.code === 'weak_password' ? error.message : t('forgot.failed'))
+      return showAlert(error.code === 'weak_password' ? authProblem(error) : t('forgot.failed'))
     }
     setResettingPassword(false)
     await onDone(user.current)

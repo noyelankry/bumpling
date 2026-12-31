@@ -10,6 +10,7 @@ import { colors, spacing, radius, fonts } from '../lib/theme'
 import { supabase } from '../lib/supabase'
 import { goBack } from '../lib/navigation'
 import { showAlert } from '../lib/alert'
+import { authProblem } from '../lib/authProblem'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
 
@@ -36,7 +37,7 @@ export default function ChangePasswordScreen() {
     const { error } = await supabase.auth.updateUser({ password })
     setSaving(false)
     if (error) {
-      showAlert(t('error'), error.message)
+      showAlert(t('error'), authProblem(error))
       return
     }
     showAlert(t('successTitle'), t('successMessage'))

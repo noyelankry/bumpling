@@ -23,6 +23,8 @@ type Form = { profile: ProfileData; country: PhoneCountry; number: string }
 export default function EditProfileScreen() {
   const router = useRouter()
   const { t } = useTranslation('profile')
+  const { t: tAuth } = useTranslation('auth')
+  const { t: tCommon } = useTranslation('common')
   const [isPartnerView, setIsPartnerView] = useState(false)
   const [saved, setSaved] = useState<Form | null>(null)
   const [form, setForm] = useState<Form | null>(null)
@@ -67,7 +69,9 @@ export default function EditProfileScreen() {
       username: username || null,
       updated_at: new Date().toISOString(),
     }).eq('id', userId)
-    if (error) return error.message
+    if (error?.code === '23505') return t('usernameTakenError')
+    if (error?.code === '23514') return tAuth('usernameInvalid') // the server's minimum length
+    if (error) return error.code ? t('saveError') : tCommon('changeFailedBody')
     await setCachedProfile(next.profile)
     if (!isPartnerView && !await saveMomPhone(joinPhone(next.country, next.number))) return t('saveError')
     return null

@@ -14,7 +14,7 @@ import { clearBrainDumpData } from '../lib/brainDump'
 import { clearCravingPartner } from '../lib/cravings'
 import { clearPrevious } from '../lib/previousPregnancies'
 import { retryConsent } from '../lib/consent'
-import { isPartner, PARTNER_REDEEM_FLAG } from '../lib/partnerInvite'
+import { isPartner, isRedeeming, PENDING_INVITE_KEY } from '../lib/partnerInvite'
 import { isResettingPassword } from '../lib/passwordReset'
 import { fonts, colors, spacing } from '../lib/theme'
 import '../lib/i18n'
@@ -96,11 +96,8 @@ export default function RootLayout() {
 
     let cancelled = false
     ;(async () => {
-      // Auth.tsx is mid-redemption — it navigates itself once that
-      // resolves; this effect racing ahead on a stale "not a partner yet"
-      // read would send a soon-to-be-partner to the LMP screen first.
-      const redeeming = (await AsyncStorage.getItem(PARTNER_REDEEM_FLAG)) === 'true'
-      if (redeeming || isResettingPassword()) return
+      // Auth.tsx navigates itself once these are done.
+      if (isRedeeming() || isResettingPassword()) return
 
       const inAuth = segments[0] === '(auth)'
       const devBypass = allowDevBypass && (await AsyncStorage.getItem(DEV_BYPASS_KEY)) === 'true'
@@ -108,6 +105,12 @@ export default function RootLayout() {
 
       if (userId || devBypass) {
         const path = (segments as string[]).join('/')
+
+        // Signed in, but the invite code isn't used yet: Auth.tsx finishes that first.
+        if (userId && await AsyncStorage.getItem(PENDING_INVITE_KEY)) {
+          if (!cancelled && path !== '(auth)/login') router.replace('/(auth)/login')
+          return
+        }
 
         // A partner has no onboarding steps of their own — LMP/catch-up/
         // booked all belong to mom. hasLMP() etc. below already resolve

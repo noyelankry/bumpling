@@ -8,11 +8,19 @@ import { currentPregnancyId, currentRole } from './carePlan'
 import { currentUserId } from './session'
 import { setShare } from './contractionShare'
 
-// Shared with app/_layout.tsx — while this is set, the layout's own
-// auth-state-driven redirect check skips itself entirely, so it can't race
-// Auth.tsx's redemption and briefly send a partner to the LMP screen before
-// Auth.tsx's own navigation corrects it a moment later.
-export const PARTNER_REDEEM_FLAG = 'bumpling_redeeming_invite'
+/** A code that wasn't used yet: the email isn't confirmed, or the connection failed. */
+export const PENDING_INVITE_KEY = 'bumpling_pending_invite_code'
+
+// While a code is being used, the root layout must not route yet: it would take a new partner to the LMP screen.
+let redeeming = false
+
+export function setRedeeming(value: boolean): void {
+  redeeming = value
+}
+
+export function isRedeeming(): boolean {
+  return redeeming
+}
 
 export async function createInvite(email: string): Promise<{ code: string } | null> {
   const pregnancyId = await currentPregnancyId()
@@ -27,10 +35,11 @@ export async function createInvite(email: string): Promise<{ code: string } | nu
   return { code: data.code }
 }
 
-export async function redeemInvite(code: string): Promise<{ ok: boolean; message?: string }> {
+/** 'invalid' only when the server says so; 'failed' means the code may still be good. */
+export async function redeemInvite(code: string): Promise<'joined' | 'invalid' | 'failed'> {
   const { error } = await supabase.rpc('redeem_pregnancy_invite', { invite_code: code.trim() })
-  if (error) return { ok: false, message: error.message }
-  return { ok: true }
+  if (!error) return 'joined'
+  return error.message.includes('invalid_or_expired_code') ? 'invalid' : 'failed'
 }
 
 /** Is the signed-in user an accepted partner on some pregnancy (not its owner)? Used to route into the partner view. */

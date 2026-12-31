@@ -6,13 +6,16 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
+import type { User } from '@supabase/supabase-js'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { supabase } from '../lib/supabase'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { DEV_BYPASS_KEY, allowDevBypass } from '../lib/devBypass'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
 import { recordConsent } from '../lib/consent'
-import { redeemInvite, PARTNER_REDEEM_FLAG } from '../lib/partnerInvite'
+import { isPartner, redeemInvite, setRedeeming, PENDING_INVITE_KEY } from '../lib/partnerInvite'
+import { currentUserId } from '../lib/session'
+import { authProblem } from '../lib/authProblem'
 import { showAlert } from '../lib/alert'
 import { BabyMark } from './illustrations'
 import { ForgotPassword } from './ForgotPassword'
@@ -30,13 +33,15 @@ function Checkbox({ checked, onPress, children }: { checked: boolean; onPress: (
 
 export default function Auth() {
   const { t } = useTranslation('auth')
+  const { t: tSupport } = useTranslation('support')
   const { isRTL, mirrorStyles } = useLanguage()
   const router = useRouter()
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [username, setUsername] = useState('')
-  const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle')
+  const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid' | 'failed'>('idle')
+  const [usernameAttempt, setUsernameAttempt] = useState(0)
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [agreedTerms, setAgreedTerms] = useState(false)
@@ -45,6 +50,7 @@ export default function Auth() {
   const [confirmationPending, setConfirmationPending] = useState(false)
   const [forgot, setForgot] = useState(false)
   const [inviteCode, setInviteCode] = useState('')
+  const [inviteWaiting, setInviteWaiting] = useState(false)
 
   const canSignUp = mode === 'signin' || (agreedTerms && agreedHealthData && agreedAge && usernameStatus === 'available')
 
@@ -54,84 +60,86 @@ export default function Auth() {
     if (trimmed.length === 0) { setUsernameStatus('idle'); return }
     if (trimmed.length < 3 || !/^[a-zA-Z0-9_]+$/.test(trimmed)) { setUsernameStatus('invalid'); return }
     setUsernameStatus('checking')
+    let gone = false
     const handle = setTimeout(async () => {
       const { data, error } = await supabase.rpc('username_available', { check_username: trimmed })
-      setUsernameStatus(error ? 'idle' : data ? 'available' : 'taken')
+      if (!gone) setUsernameStatus(error ? 'failed' : data ? 'available' : 'taken')
     }, 400)
-    return () => clearTimeout(handle)
-  }, [username, mode])
+    return () => { gone = true; clearTimeout(handle) }
+  }, [username, mode, usernameAttempt])
 
-  const PENDING_INVITE_KEY = 'bumpling_pending_invite_code'
+  // Signed in earlier, but the connection failed before the code was used.
+  useEffect(() => {
+    Promise.all([AsyncStorage.getItem(PENDING_INVITE_KEY), currentUserId()]).then(([code, userId]) => {
+      if (code && userId) retryInvite()
+    })
+  }, [])
 
-  // Handles both a code typed this submit and one stashed earlier (see the
-  // confirmation-pending branch below) — only surfaces an error for a code
-  // the user just typed; a stashed one could legitimately be expired/used.
-  // Returns whether a redemption actually succeeded, so the caller can
-  // navigate straight to the partner view rather than racing the root
-  // layout's own auth-state-driven redirect (which can run before this
-  // pregnancy_members insert lands, and won't automatically re-check once
-  // it's already sent someone to the wrong screen).
-  async function redeemCodeIfPresent(): Promise<boolean> {
+  // Uses the typed code, or one saved earlier. A saved one may already have worked with the answer lost on the way.
+  async function redeemCode(): Promise<'none' | 'joined' | 'invalid' | 'failed'> {
     const typed = inviteCode.trim()
     const code = typed || (await AsyncStorage.getItem(PENDING_INVITE_KEY)) || ''
-    if (!code) return false
-    const result = await redeemInvite(code)
-    await AsyncStorage.removeItem(PENDING_INVITE_KEY)
-    if (result.ok) {
-      setInviteCode('')
-      return true
-    }
-    if (typed) showAlert(t('error'), t('inviteCodeInvalid'))
-    return false
+    if (!code) return 'none'
+    let result = await redeemInvite(code)
+    if (result === 'invalid' && !typed && await isPartner()) result = 'joined'
+    if (result === 'failed') await AsyncStorage.setItem(PENDING_INVITE_KEY, code)
+    else await AsyncStorage.removeItem(PENDING_INVITE_KEY)
+    setInviteCode('')
+    if (result === 'invalid') showAlert(t('error'), t('inviteCodeInvalid'))
+    return result
   }
 
-  function goToPartnerHome() {
-    showAlert(t('inviteJoinedTitle'), t('inviteJoined'))
-    router.replace('/partner-home')
+  function continueAfterCode(result: 'none' | 'joined' | 'invalid' | 'failed') {
+    setInviteWaiting(result === 'failed')
+    if (result === 'failed') return
+    if (result === 'joined') showAlert(t('inviteJoinedTitle'), t('inviteJoined'))
+    // From the tabs, the root layout goes on to whatever this account needs next.
+    router.replace(result === 'joined' ? '/partner-home' : '/(tabs)')
+  }
+
+  async function finishSignIn(user: User) {
+    await AsyncStorage.removeItem(DEV_BYPASS_KEY)
+    await recordConsent(user.id)
+    const result = await redeemCode()
+    setRedeeming(false)
+    setLoading(false)
+    return result
+  }
+
+  async function retryInvite() {
+    setInviteWaiting(true)
+    setLoading(true)
+    const result = await redeemCode()
+    setLoading(false)
+    continueAfterCode(result)
+  }
+
+  async function skipInvite() {
+    await AsyncStorage.removeItem(PENDING_INVITE_KEY)
+    continueAfterCode('none')
   }
 
   async function submit() {
     if (!canSignUp) return
     setLoading(true)
-    // Set before the auth call itself — the root layout's own redirect
-    // effect can fire the instant a session appears (via onAuthStateChange),
-    // which races this function's own await chain. While this flag is set,
-    // that effect skips itself entirely instead of possibly routing to the
-    // LMP screen a beat before this function's own navigation corrects it.
-    const hasInviteIntent = !!(inviteCode.trim() || (await AsyncStorage.getItem(PENDING_INVITE_KEY)))
-    if (hasInviteIntent) await AsyncStorage.setItem(PARTNER_REDEEM_FLAG, 'true')
+    // Before the sign-in itself: the root layout reacts the moment a session appears.
+    setRedeeming(!!(inviteCode.trim() || (await AsyncStorage.getItem(PENDING_INVITE_KEY))))
     try {
-      if (mode === 'signin') {
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-        if (error) { showAlert(error.message); setLoading(false); return }
-        await AsyncStorage.removeItem(DEV_BYPASS_KEY)
-        if (data.user) await recordConsent(data.user.id)
-        const joined = await redeemCodeIfPresent()
-        setLoading(false)
-        if (joined) goToPartnerHome()
-        return
-      }
-      const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { username: username.trim() } } })
-      if (error) {
-        showAlert(error.message)
-        setLoading(false)
-        return
-      }
+      const { data, error } = mode === 'signin'
+        ? await supabase.auth.signInWithPassword({ email, password })
+        : await supabase.auth.signUp({ email, password, options: { data: { username: username.trim() } } })
+      if (error) return showAlert(t(mode === 'signin' ? 'signInFailed' : 'signUpFailed'), authProblem(error))
       if (data.user && data.session) {
-        await AsyncStorage.removeItem(DEV_BYPASS_KEY)
-        await recordConsent(data.user.id)
-        const joined = await redeemCodeIfPresent()
-        setLoading(false)
-        if (joined) goToPartnerHome()
+        const result = await finishSignIn(data.user)
+        if (result !== 'none') continueAfterCode(result)
         return
       }
-      // No immediate session (email confirmation pending) — stash the code
-      // so it can be redeemed on the first real sign-in, once a session exists.
+      // No session until the email is confirmed: the code waits for the first sign-in.
       if (inviteCode.trim()) await AsyncStorage.setItem(PENDING_INVITE_KEY, inviteCode.trim())
       setConfirmationPending(true)
-      setLoading(false)
     } finally {
-      if (hasInviteIntent) await AsyncStorage.removeItem(PARTNER_REDEEM_FLAG)
+      setRedeeming(false)
+      setLoading(false)
     }
   }
 
@@ -158,11 +166,27 @@ export default function Auth() {
             </View>
             <Text style={styles.logoText}>BUMPLING</Text>
             <Text style={styles.logoSub}>
-              {mode === 'signin' ? t('welcomeBack') : t('createAccount')}
+              {mode === 'signin' || inviteWaiting ? t('welcomeBack') : t('createAccount')}
             </Text>
           </View>
 
-          {confirmationPending && (
+          {inviteWaiting && (
+            <View style={styles.form}>
+              <View style={styles.confirmationBox}>
+                <Ionicons name="people-outline" size={32} color={colors.primary} />
+                <Text style={styles.confirmationTitle} accessibilityRole="header">{t('inviteWaitingTitle')}</Text>
+                <Text style={styles.confirmationBody}>{t('inviteWaitingBody')}</Text>
+              </View>
+              <TouchableOpacity style={[styles.primaryBtn, loading && styles.primaryBtnDisabled]} onPress={retryInvite} disabled={loading} accessibilityRole="button">
+                {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>{tSupport('tryAgain')}</Text>}
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.switchMode} onPress={skipInvite} disabled={loading} accessibilityRole="button">
+                <Text style={styles.switchModeLink}>{t('inviteSkip')}</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {confirmationPending && !inviteWaiting && (
             <View style={styles.form}>
               <View style={styles.confirmationBox}>
                 <Ionicons name="mail-outline" size={32} color={colors.primary} />
@@ -177,20 +201,19 @@ export default function Auth() {
             </View>
           )}
 
-          {forgot && (
+          {forgot && !inviteWaiting && (
             <ForgotPassword
               initialEmail={email}
               onBack={() => setForgot(false)}
               onDone={async user => {
-                await AsyncStorage.removeItem(DEV_BYPASS_KEY)
-                await recordConsent(user.id)
-                if (await redeemCodeIfPresent()) goToPartnerHome()
-                else router.replace('/(tabs)')
+                const result = await finishSignIn(user)
+                setForgot(false)
+                continueAfterCode(result)
               }}
             />
           )}
 
-          {!confirmationPending && !forgot && (
+          {!confirmationPending && !forgot && !inviteWaiting && (
           <View style={styles.form}>
             {mode === 'signup' && (
               <View style={styles.inputGroup}>
@@ -210,6 +233,12 @@ export default function Auth() {
                 {usernameStatus === 'available' && <Text style={[styles.usernameHint, styles.usernameOk]}>{t('usernameAvailable')}</Text>}
                 {usernameStatus === 'taken' && <Text style={[styles.usernameHint, styles.usernameBad]}>{t('usernameTaken')}</Text>}
                 {usernameStatus === 'invalid' && <Text style={[styles.usernameHint, styles.usernameBad]}>{t('usernameInvalid')}</Text>}
+                {usernameStatus === 'failed' && (
+                  <Text style={[styles.usernameHint, styles.usernameBad]}>
+                    {t('usernameNotChecked')}{' '}
+                    <Text style={styles.usernameRetry} onPress={() => setUsernameAttempt(n => n + 1)} accessibilityRole="button">{tSupport('tryAgain')}</Text>
+                  </Text>
+                )}
               </View>
             )}
 
@@ -346,6 +375,7 @@ const styles = StyleSheet.create({
   usernameHint: { fontSize: 12, color: colors.textSecondary, marginTop: 4 },
   usernameOk: { color: colors.sageDeep },
   usernameBad: { color: colors.urgent },
+  usernameRetry: { fontWeight: '700', textDecorationLine: 'underline' },
   confirmationTitle: { fontFamily: fonts.headlineBold, fontSize: 20, color: colors.textPrimary, textAlign: 'center' },
   confirmationBody: { fontSize: 14, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, paddingHorizontal: spacing.sm },
   scroll:    { flexGrow: 1, paddingHorizontal: spacing.md, justifyContent: 'center', paddingVertical: spacing.lg },
