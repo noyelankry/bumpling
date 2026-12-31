@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Tiny Fist Bump",
-    "slug": "bumpling",
+    "slug": "tiny-fist-bump",
     "scheme": "tinyfistbump",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -103,7 +103,7 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "e07d1cc8-cc43-4849-b83d-ba17e06b9e7c"
+        "projectId": "71846b7c-18ec-4995-bf3c-85941004cec7"
       }
     },
     "owner": "noyedev"
