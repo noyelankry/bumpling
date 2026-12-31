@@ -17,6 +17,8 @@ function message(language: string, name: string | null) {
   return { title: name ? `${name} is craving something` : 'New craving', body: 'Open Tiny Fist Bump to see what sounds good.' }
 }
 
+type Ticket = { status: string; message?: string; details?: { error?: string } }
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
 
@@ -72,19 +74,20 @@ Deno.serve(async req => {
   const { data: profile } = await admin.from('profiles').select('full_name').eq('id', userId).maybeSingle()
   const name = profile?.full_name?.trim().split(/\s+/)[0] || null
 
-  const response = await fetch('https://exp.host/--/api/v2/push/send', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(tokens.map(({ token, language }) => ({
-      to: token, sound: 'default', priority: 'high', channelId: 'default', data: { type: 'craving' }, ...message(language, name),
-    }))),
-  }).catch(() => null)
-  if (!response?.ok) {
-    console.error('Expo push failed', response?.status, await response?.text())
-    return failed('push_failed', 502)
-  }
-
-  const tickets: { status: string; message?: string; details?: { error?: string } }[] = (await response.json()).data ?? []
+  // One request each: Expo refuses a whole request that mixes tokens from two Expo projects.
+  const tickets = await Promise.all(tokens.map(async ({ token, language }): Promise<Ticket> => {
+    try {
+      const response = await fetch('https://exp.host/--/api/v2/push/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify([{ to: token, sound: 'default', priority: 'high', channelId: 'default', data: { type: 'craving' }, ...message(language, name) }]),
+      })
+      if (!response.ok) return { status: 'error', message: `${response.status} ${await response.text()}` }
+      return (await response.json()).data?.[0] ?? { status: 'error', message: 'no ticket' }
+    } catch (error) {
+      return { status: 'error', message: String(error) }
+    }
+  }))
   const dead = tokens.filter((_, i) => tickets[i]?.details?.error === 'DeviceNotRegistered').map(t => t.token)
   if (dead.length) await admin.from('push_tokens').delete().in('token', dead)
   for (const ticket of tickets) if (ticket.status === 'error') console.error('Expo ticket error', ticket.message)
