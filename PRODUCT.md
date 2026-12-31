@@ -120,6 +120,7 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header. Pre
 
 - Today invites her once from week 12; Profile always has the way in.
 - One photo a week with last week's as a faint guide, then side by side or played through.
+- Photos she adds can be moved and zoomed in one shared 3:4 frame, with another week's photo as a faint guide. Any saved photo can be cropped again: the whole photo is kept.
 - Never uploaded. A partner sees only what she sends.
 
 ### Birth and labor

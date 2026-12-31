@@ -8,22 +8,27 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { Text } from '../components/Text'
+import { CropPhoto } from '../components/CropPhoto'
 import { BumpGrowth } from '../components/illustrations'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { useUpdates } from '../lib/updates'
 import { goBack } from '../lib/navigation'
 import { showAlert } from '../lib/alert'
 import { currentRole, loadLMP } from '../lib/carePlan'
+import type { Crop, Size } from '../lib/cropMath'
 import { gestationalAge } from '../lib/pregnancy'
 import { lastSeenPrevious } from '../lib/previousPregnancies'
 import { getDateLocale } from '../lib/i18n/dateLocale'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import {
-  addBumpPhoto, bumpPhotosSupported, deleteBumpPhoto, loadBumpPhotos, photoDate, redateBumpPhoto, type BumpPhoto,
+  addBumpPhoto, bumpPhotosSupported, cropBumpPhoto, deleteBumpPhoto, forgetCropCopy, loadBumpPhotos, photoDate, prepareToCrop,
+  redateBumpPhoto, reopenToCrop, type BumpPhoto,
 } from '../lib/bumpPhotos'
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 const FRAME_MS = 900
+
+type Cropping = { photo: Size & { uri: string }; guide?: string; title: string; answer: (crop: Crop | null | 'cancel') => void }
 
 export default function BumpPhotosScreen() {
   const router = useRouter()
@@ -39,6 +44,7 @@ export default function BumpPhotosScreen() {
   const [playing, setPlaying] = useState(false)
   const [busy, setBusy] = useState(false)
   const [fade, setFade] = useState(true)
+  const [cropping, setCropping] = useState<Cropping | null>(null)
   const updates = useUpdates()
   // Set for an earlier pregnancy, which is read only.
   const { previous } = useLocalSearchParams<{ previous?: string }>()
@@ -89,16 +95,47 @@ export default function BumpPhotosScreen() {
     setBusy(false)
   }
 
+  /** Shows the crop screen, then runs `save` with her answer. Resolves to null if she closed it. */
+  async function withCrop(whole: Size & { uri: string }, takenAt: number, title: string, save: (whole: Size & { uri: string }, crop: Crop | null) => Promise<BumpPhoto>, except?: BumpPhoto) {
+    try {
+      const others = (await loadBumpPhotos()).filter(p => p.uri !== except?.uri)
+      // The week before if there is one, or else the first one after.
+      const guide = others.filter(p => p.takenAt <= takenAt).pop() ?? others[0]
+      const crop = await new Promise<Crop | null | 'cancel'>(answer => setCropping({ photo: whole, guide: guide?.uri, title, answer }))
+      return crop === 'cancel' ? null : await save(whole, crop)
+    } finally {
+      forgetCropCopy(whole.uri)
+    }
+  }
+
+  const cropAgain = () => guarded(async () => {
+    try {
+      const saved = await withCrop(await reopenToCrop(photo), photo.takenAt, weekLabel(photo), (whole, crop) => cropBumpPhoto(photo, whole, crop), photo)
+      if (saved) await show(saved)
+    } finally {
+      setCropping(null)
+    }
+  })
+
   const importPhotos = () => guarded(async () => {
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, exif: true, quality: 1 })
     if (result.canceled) return
     let undated: BumpPhoto | null = null
-    for (const asset of result.assets) {
-      const at = photoDate(asset.exif, lmp!, Date.now())
-      const added = await addBumpPhoto(asset, at ?? Date.now())
-      if (at === null) undated = added
+    let added: BumpPhoto | null = null
+    const total = result.assets.length
+    try {
+      for (const [i, asset] of result.assets.entries()) {
+        const at = photoDate(asset.exif, lmp!, Date.now())
+        const title = total > 1 ? t('cropStep', { n: i + 1, total }) : t('crop')
+        const saved = await withCrop(await prepareToCrop(asset.uri), at ?? Date.now(), title, (whole, crop) => addBumpPhoto(whole, at ?? Date.now(), crop))
+        if (!saved) break
+        added = saved
+        if (at === null) undated = saved
+      }
+    } finally {
+      setCropping(null)
+      if (added) await show(undated ?? added)
     }
-    await show(undated)
     if (undated) showAlert(t('undatedTitle'), t('undatedBody'))
   })
 
@@ -144,6 +181,8 @@ export default function BumpPhotosScreen() {
       </TouchableOpacity>
     )
   }
+
+  if (cropping) return <CropPhoto key={cropping.photo.uri} photo={cropping.photo} guide={cropping.guide} title={cropping.title} onDone={cropping.answer} onCancel={() => cropping.answer('cancel')} />
 
   return (
     <SafeAreaView style={styles.container}>
@@ -222,6 +261,7 @@ export default function BumpPhotosScreen() {
                 </View>
                 <View style={styles.modes}>
                   <Action icon="share-outline" label={t('share')} onPress={share} />
+                  {!previous && <Action icon="crop-outline" label={t('crop')} onPress={cropAgain} disabled={busy} />}
                   {!previous && <Action icon="trash-outline" label={t('delete')} onPress={confirmDelete} />}
                 </View>
               </View>
@@ -244,9 +284,9 @@ export default function BumpPhotosScreen() {
   )
 }
 
-function Action({ icon, label, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; onPress: () => void }) {
+function Action({ icon, label, onPress, disabled }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; onPress: () => void; disabled?: boolean }) {
   return (
-    <TouchableOpacity style={styles.action} onPress={onPress} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={label}>
+    <TouchableOpacity style={styles.action} onPress={onPress} disabled={disabled} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={label}>
       <Ionicons name={icon} size={17} color={colors.textPrimary} />
       <Text style={styles.actionText}>{label}</Text>
     </TouchableOpacity>

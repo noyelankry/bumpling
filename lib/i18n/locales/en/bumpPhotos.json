@@ -49,5 +49,14 @@
   "shutter": "Take photo",
   "stopTimer": "Stop timer",
   "guide": "Show last photo as a guide",
-  "flip": "Switch camera"
+  "flip": "Switch camera",
+  "crop": "Crop",
+  "cropStep": "Photo {{n}} of {{total}}",
+  "cropHint": "Drag to move, pinch to zoom.",
+  "cropGuideHint": "Line up with the faint photo. Drag to move, pinch to zoom.",
+  "cropGuide": "Show another week's photo as a guide",
+  "cropSkip": "Don't crop",
+  "cropDone": "Done",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out"
 }
