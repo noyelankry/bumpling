@@ -23,7 +23,6 @@ import { useReminderSync } from '../lib/reminders'
 import { DesktopWebFrame } from '../components/DesktopWebFrame'
 import { ONBOARDING_KEY } from '../lib/onboarding'
 import { watchForCrashes } from '../lib/crashReport'
-import { moveOldStorage } from '../lib/oldStorage'
 import { useTranslation } from 'react-i18next'
 
 export { ErrorScreen as ErrorBoundary } from '../components/ErrorScreen'
@@ -71,14 +70,7 @@ const previewStyles = StyleSheet.create({
 // ancestor View.
 const rootFontStyle = { fontFamily: fonts.sans } as any
 
-// Nothing may read the phone's storage before the move is done.
 export default function RootLayout() {
-  const [ready, setReady] = useState(false)
-  useEffect(() => { moveOldStorage().catch(() => {}).finally(() => setReady(true)) }, [])
-  return ready ? <App /> : <View style={{ flex: 1, backgroundColor: colors.background }} />
-}
-
-function App() {
   // Non-blocking: don't gate the whole app on font load. If it hangs or fails
   // for any environmental reason (slow network, browser quirk), text still
   // renders immediately on the fallback font and swaps in Poppins/DM Sans
