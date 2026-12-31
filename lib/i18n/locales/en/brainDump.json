@@ -65,5 +65,6 @@
   "search": "Search your notes",
   "closeSearch": "Close search",
   "emptyNoResults": "No notes with \"{{search}}\".",
-  "closePhoto": "Close photo"
+  "closePhoto": "Close photo",
+  "loadFailed": "We couldn't load the notes"
 }

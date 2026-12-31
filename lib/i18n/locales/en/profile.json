@@ -79,5 +79,7 @@
   "photoBackupOnError": "Couldn't back up all your photos. Check your connection; we'll try again when you open Brain dump.",
   "photoBackupOffError": "Couldn't turn off the backup. Check your connection and try again.",
   "turnOn": "Turn on",
-  "turnOff": "Turn off"
+  "turnOff": "Turn off",
+  "deleteAccountFailed": "The account wasn't deleted",
+  "photoNotSaved": "The photo wasn't saved"
 }

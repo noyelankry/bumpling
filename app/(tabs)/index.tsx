@@ -21,7 +21,7 @@ import { useToday } from '../../lib/today'
 import { computeCareItems, getItemTitle, currentRole, LAST_WEEK } from '../../lib/carePlan'
 import { FIRST_ASK_WEEK, keepUpdates, keptUpdates } from '../../lib/updates'
 import { useCarePlan } from '../../lib/useCarePlan'
-import { type Entry, lastSeenEntries, loadEntries, formatRelativeTime } from '../../lib/brainDump'
+import { type Entry, loadEntries, formatRelativeTime } from '../../lib/brainDump'
 import { subscribeToTable } from '../../lib/supabase'
 import { cravingStatus, loadCravingPartner } from '../../lib/cravings'
 import { syncShare, useSharedContractions } from '../../lib/contractionShare'
@@ -68,7 +68,7 @@ export default function HomeScreen() {
     keptUpdates().then(setKept)
     loadBumpSettings().then(s => setBumpWanted(s.wanted))
     loadBumpPhotos().then(all => setLastBump(all[all.length - 1] ?? null))
-    const load = () => { loadEntries().then(all => { setBrainDumpEntries(all); if (lastSeenEntries()) updateWidgetCravings(all) }) }
+    const load = () => { loadEntries().then(all => { setBrainDumpEntries(all); updateWidgetCravings(all) }, () => {}) }
     load()
     return subscribeToTable('brain_dump_entries', load)
   }, []))

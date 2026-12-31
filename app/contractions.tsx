@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { View, TouchableOpacity, StyleSheet, ScrollView, Alert, Animated, Linking, Platform, Share, Switch } from 'react-native'
+import { View, TouchableOpacity, StyleSheet, ScrollView, Animated, Linking, Platform, Share, Switch } from 'react-native'
 import { Text } from '../components/Text'
 import { clock, LastHour, timeOfDay as time, UrgentSheet } from '../components/contractions'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -8,7 +8,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { goBack } from '../lib/navigation'
-import { showAlert } from '../lib/alert'
+import { showAlert, confirmAction } from '../lib/alert'
 import { partnerAccess } from '../lib/partnerInvite'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import { useBreathing } from '../lib/useBreathing'
@@ -111,14 +111,7 @@ export default function ContractionsScreen() {
   }
 
   function confirmClear() {
-    if (Platform.OS === 'web') {
-      if (window.confirm(`${t('clearTitle')}\n\n${t('clearBody')}`)) commit([])
-      return
-    }
-    Alert.alert(t('clearTitle'), t('clearBody'), [
-      { text: tCommon('cancel'), style: 'cancel' },
-      { text: t('delete'), style: 'destructive', onPress: () => commit([]) },
-    ])
+    confirmAction({ title: t('clearTitle'), message: t('clearBody'), yes: t('delete'), no: tCommon('cancel') }, () => commit([]))
   }
 
   async function messagePartner() {

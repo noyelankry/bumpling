@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, Keyboard, Platform, StyleSheet, View } from 'react-native'
+import { Keyboard, StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
@@ -11,7 +11,7 @@ import { partnerAccess, removePartnerAccess, sharePregnancy, type PartnerAccess 
 import { isValidEmail } from '../lib/validation'
 import { goBack } from '../lib/navigation'
 import { tryChange, tryLoad } from '../lib/saving'
-import { showAlert } from '../lib/alert'
+import { showAlert, confirmAction } from '../lib/alert'
 import { useUnsavedGuard } from '../lib/useUnsavedGuard'
 
 export default function EditPartnerScreen() {
@@ -63,14 +63,7 @@ export default function EditPartnerScreen() {
   function confirmSave() {
     Keyboard.dismiss()
     if (!(linked && emailChanged)) return save()
-    if (Platform.OS === 'web') {
-      if (window.confirm(t('partnerUnlinkConfirmWeb'))) save()
-      return
-    }
-    Alert.alert(t('partnerUnlinkTitle'), t('partnerUnlinkBody'), [
-      { text: t('cancel'), style: 'cancel' },
-      { text: t('partnerUnlinkConfirmBtn'), style: 'destructive', onPress: save },
-    ])
+    confirmAction({ title: t('partnerUnlinkTitle'), message: t('partnerUnlinkBody'), yes: t('partnerUnlinkConfirmBtn'), no: t('cancel'), webText: t('partnerUnlinkConfirmWeb') }, save)
   }
 
   async function share() {
@@ -83,14 +76,7 @@ export default function EditPartnerScreen() {
   function confirmShare() {
     const title = tPregnancies('shareTitle', { name: partnerName })
     const body = tPregnancies('shareBody', { name: partnerName })
-    if (Platform.OS === 'web') {
-      if (window.confirm(`${title}\n\n${body}`)) share()
-      return
-    }
-    Alert.alert(title, body, [
-      { text: t('cancel'), style: 'cancel' },
-      { text: tPregnancies('shareConfirm'), onPress: share },
-    ])
+    confirmAction({ title, message: body, yes: tPregnancies('shareConfirm'), no: t('cancel'), destructive: false }, share)
   }
 
   return (

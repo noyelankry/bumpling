@@ -231,16 +231,24 @@ export function lastSeenRole(): 'owner' | 'partner' | null {
   return seenRole
 }
 
-function toRow(pregnancyId: string, userId: string, item: CareItemWithCustom) {
+// An appointment is a calendar day. It's stored as midnight UTC, so it's the same day in every time zone.
+export function dayToStored(date: Date): string {
+  return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())).toISOString()
+}
+
+/** Older rows hold a moment in the phone's own time zone, and keep being read that way. */
+export function storedToDay(stored: string): Date {
+  const at = new Date(stored)
+  return at.getTime() % 86400000 === 0 ? new Date(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()) : at
+}
+
+function toColumns(item: Partial<CareItemWithCustom>) {
   return {
-    pregnancy_id: pregnancyId,
-    user_id: userId,
-    id: item.id,
     title: item.title,
     window_start_week: item.windowStartWeek,
     window_end_week: item.windowEndWeek,
     booking_lead_days: item.bookingLeadDays,
-    scheduled_at: item.scheduledAt?.toISOString() ?? null,
+    scheduled_at: item.scheduledAt ? dayToStored(item.scheduledAt) : null,
     scheduled_time_label: item.scheduledTimeLabel ?? null,
     location: item.location ?? null,
     prep_note: item.prepNote ?? null,
@@ -253,6 +261,12 @@ function toRow(pregnancyId: string, userId: string, item: CareItemWithCustom) {
   }
 }
 
+type Column = keyof ReturnType<typeof toColumns>
+
+function toRow(pregnancyId: string, userId: string, item: CareItemWithCustom) {
+  return { pregnancy_id: pregnancyId, user_id: userId, id: item.id, ...toColumns(item) }
+}
+
 export function fromRow(row: Record<string, any>): CareItemWithCustom {
   return {
     id: row.id,
@@ -260,7 +274,7 @@ export function fromRow(row: Record<string, any>): CareItemWithCustom {
     windowStartWeek: row.window_start_week,
     windowEndWeek: row.window_end_week,
     bookingLeadDays: row.booking_lead_days,
-    scheduledAt: row.scheduled_at ? new Date(row.scheduled_at) : undefined,
+    scheduledAt: row.scheduled_at ? storedToDay(row.scheduled_at) : undefined,
     scheduledTimeLabel: row.scheduled_time_label ?? undefined,
     location: row.location ?? undefined,
     prepNote: row.prep_note ?? undefined,
@@ -273,22 +287,25 @@ export function fromRow(row: Record<string, any>): CareItemWithCustom {
   }
 }
 
-async function persistOne(id: string, items: CareItemWithCustom[]): Promise<void> {
-  const item = items.find(i => i.id === id)
-  const pregnancy = await currentPregnancy()
-  const userId = await currentUserId()
-  if (!item || !pregnancy || !userId) return requireAccount()
-  await confirmed(supabase.from('care_items').upsert(toRow(pregnancy.id, userId, item)))
+/** Saves only `columns`, so a change made on another phone at the same time isn't undone. */
+async function saveChange(items: CareItemWithCustom[], ids: string[], changes: Partial<CareItemWithCustom>, columns: Column[]): Promise<CareItemWithCustom[]> {
+  const next = items.map(i => (ids.includes(i.id) ? { ...i, ...changes } : i))
+  const [pregnancy, userId] = await Promise.all([currentPregnancy(), currentUserId()])
+  if (!pregnancy || !userId) {
+    requireAccount()
+    return next
+  }
+  if (!ids.length) return next
+  const all = toColumns(changes)
+  const { data, error } = await supabase.from('care_items')
+    .update(Object.fromEntries(columns.map(column => [column, all[column]])))
+    .eq('pregnancy_id', pregnancy.id).in('id', ids).select('*')
+  if (error) throw error
+  const saved = new Map(data.map(row => [row.id as string, fromRow(row)]))
+  const missing = next.filter(i => ids.includes(i.id) && !saved.has(i.id))
+  if (missing.length) await confirmed(supabase.from('care_items').upsert(missing.map(i => toRow(pregnancy.id, userId, i))))
   invalidateCareItemsCache()
-}
-
-async function persistMany(ids: string[], items: CareItemWithCustom[]): Promise<void> {
-  const pregnancy = await currentPregnancy()
-  const userId = await currentUserId()
-  if (!pregnancy || !userId) return requireAccount()
-  const rows = items.filter(i => ids.includes(i.id)).map(i => toRow(pregnancy.id, userId, i))
-  if (rows.length) await confirmed(supabase.from('care_items').upsert(rows))
-  invalidateCareItemsCache()
+  return next.map(i => saved.get(i.id) ?? i)
 }
 
 /** Forces the next loadCareItems() to refetch instead of serving the in-memory cache — used when a realtime push means the cached rows are known-stale. */
@@ -366,8 +383,12 @@ export async function loadLMP(): Promise<Date> {
   return pregnancy ? fromLocalDateString(pregnancy.lmp_date) : fallbackLMP()
 }
 
-export async function hasLMP(): Promise<boolean> {
-  return (await currentPregnancy()) != null
+/** Null if it couldn't be checked, so a lost connection is never taken for a new account. */
+export async function hasLMP(): Promise<boolean | null> {
+  if (await currentPregnancy()) return true
+  const userId = await currentUserId()
+  if (!userId) return false
+  return fetchPregnancy(userId, false).then(row => row !== null, () => null)
 }
 
 export async function saveLMP(date: Date): Promise<void> {
@@ -456,13 +477,8 @@ export async function scheduleItem(
   id: string,
   details: { title: string; date: Date; timeLabel?: string; location?: string; prepNote?: string }
 ): Promise<CareItemWithCustom[]> {
-  const next = items.map(i =>
-    i.id === id
-      ? { ...i, title: details.title, scheduledAt: details.date, scheduledTimeLabel: details.timeLabel, location: details.location, prepNote: details.prepNote }
-      : i
-  )
-  await persistOne(id, next)
-  return next
+  const changes = { title: details.title, scheduledAt: details.date, scheduledTimeLabel: details.timeLabel, location: details.location, prepNote: details.prepNote }
+  return saveChange(items, [id], changes, ['title', 'scheduled_at', 'scheduled_time_label', 'location', 'prep_note'])
 }
 
 export async function addCustomItem(
@@ -483,49 +499,36 @@ export async function addCustomItem(
     prepNote: details.prepNote,
     custom: true,
   }
-  const next = [...items, entry]
-  await persistOne(entry.id, next)
-  return next
+  const [pregnancy, userId] = await Promise.all([currentPregnancy(), currentUserId()])
+  if (pregnancy && userId) {
+    await confirmed(supabase.from('care_items').upsert(toRow(pregnancy.id, userId, entry)))
+    invalidateCareItemsCache()
+  } else requireAccount()
+  return [...items, entry]
 }
 
-export async function markDone(items: CareItemWithCustom[], id: string): Promise<CareItemWithCustom[]> {
-  const next = items.map(i => i.id === id ? { ...i, done: true, doneAt: new Date() } : i)
-  await persistOne(id, next)
-  return next
+export function markDone(items: CareItemWithCustom[], id: string): Promise<CareItemWithCustom[]> {
+  return markManyDone(items, [id])
 }
 
-export async function markManyDone(items: CareItemWithCustom[], ids: string[]): Promise<CareItemWithCustom[]> {
-  const idSet = new Set(ids)
-  const doneAt = new Date()
-  const next = items.map(i => idSet.has(i.id) ? { ...i, done: true, doneAt } : i)
-  await persistMany(ids, next)
-  return next
+export function markManyDone(items: CareItemWithCustom[], ids: string[]): Promise<CareItemWithCustom[]> {
+  return saveChange(items, ids, { done: true, doneAt: new Date() }, ['done', 'done_at'])
 }
 
-export async function unmarkDone(items: CareItemWithCustom[], id: string): Promise<CareItemWithCustom[]> {
-  const next = items.map(i => i.id === id ? { ...i, done: false, doneAt: undefined } : i)
-  await persistOne(id, next)
-  return next
+export function unmarkDone(items: CareItemWithCustom[], id: string): Promise<CareItemWithCustom[]> {
+  return saveChange(items, [id], { done: false, doneAt: undefined }, ['done', 'done_at'])
 }
 
-export async function markSkipped(items: CareItemWithCustom[], id: string): Promise<CareItemWithCustom[]> {
-  const next = items.map(i => i.id === id ? { ...i, skipped: true, skippedAt: new Date() } : i)
-  await persistOne(id, next)
-  return next
+export function markSkipped(items: CareItemWithCustom[], id: string): Promise<CareItemWithCustom[]> {
+  return markManySkipped(items, [id])
 }
 
-export async function markManySkipped(items: CareItemWithCustom[], ids: string[]): Promise<CareItemWithCustom[]> {
-  const idSet = new Set(ids)
-  const skippedAt = new Date()
-  const next = items.map(i => idSet.has(i.id) ? { ...i, skipped: true, skippedAt } : i)
-  await persistMany(ids, next)
-  return next
+export function markManySkipped(items: CareItemWithCustom[], ids: string[]): Promise<CareItemWithCustom[]> {
+  return saveChange(items, ids, { skipped: true, skippedAt: new Date() }, ['skipped', 'skipped_at'])
 }
 
-export async function unmarkSkipped(items: CareItemWithCustom[], id: string): Promise<CareItemWithCustom[]> {
-  const next = items.map(i => i.id === id ? { ...i, skipped: false, skippedAt: undefined } : i)
-  await persistOne(id, next)
-  return next
+export function unmarkSkipped(items: CareItemWithCustom[], id: string): Promise<CareItemWithCustom[]> {
+  return saveChange(items, [id], { skipped: false, skippedAt: undefined }, ['skipped', 'skipped_at'])
 }
 
 export async function removeItem(items: CareItemWithCustom[], id: string): Promise<CareItemWithCustom[]> {
@@ -538,10 +541,8 @@ export async function removeItem(items: CareItemWithCustom[], id: string): Promi
   return next
 }
 
-export async function saveVisitNotes(items: CareItemWithCustom[], id: string, notes: string): Promise<CareItemWithCustom[]> {
-  const next = items.map(i => i.id === id ? { ...i, visitNotes: notes.trim() || undefined } : i)
-  await persistOne(id, next)
-  return next
+export function saveVisitNotes(items: CareItemWithCustom[], id: string, notes: string): Promise<CareItemWithCustom[]> {
+  return saveChange(items, [id], { visitNotes: notes.trim() || undefined }, ['visit_notes'])
 }
 
 export { computeCareItems }

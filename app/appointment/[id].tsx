@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { colors, spacing, radius, fonts } from '../../lib/theme'
 import { formatTimeLabel, formatDate, formatDateRange, formatWeekday, type CareStatus } from '../../lib/pregnancy'
 import { tryChange } from '../../lib/saving'
-import { showAlert } from '../../lib/alert'
+import { showAlert, confirmAction } from '../../lib/alert'
 import { useToday } from '../../lib/today'
 import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, removeItem, markDone, unmarkDone, markSkipped, unmarkSkipped, saveVisitNotes, computeCareItems, getItemTitle, currentRole, currentPregnancyId, refreshCareItems, type CareItemWithCustom } from '../../lib/carePlan'
 import { addAppointmentToCalendar } from '../../lib/calendar'
@@ -21,6 +21,7 @@ import { subscribeToTable } from '../../lib/supabase'
 import { useDirectionalIcon } from '../../lib/i18n/useDirectionalIcon'
 import { useLanguage } from '../../lib/i18n/LanguageProvider'
 import { getTestPurpose } from '../../lib/pregnancyContent'
+import { LoadFailed } from '../../components/LoadFailed'
 
 type StatusLabelKey = 'statusDone' | 'statusPast' | 'statusScheduled' | 'statusActionable' | 'statusMissed' | 'statusSkipped' | 'statusFuture'
 
@@ -53,6 +54,7 @@ export default function AppointmentDetailScreen() {
   const router = useRouter()
   const { t } = useTranslation('appointmentDetail')
   const { t: tBusiness } = useTranslation('business')
+  const { t: tCommon } = useTranslation('common')
   const { back: backIcon, forward } = useDirectionalIcon()
   const { isRTL, language } = useLanguage()
   const back = () => goBack(router, '/(tabs)/plan')
@@ -67,6 +69,8 @@ export default function AppointmentDetailScreen() {
   // Resets per id — a different appointment is genuinely different data, not
   // a case where showing the previous one briefly is harmless.
   const [loaded, setLoaded] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   // Read from a realtime push, which can land mid-edit — a ref (not state)
   // so the push handler always sees the latest value without re-subscribing.
   const notesEditingRef = useRef(notesEditing)
@@ -74,8 +78,11 @@ export default function AppointmentDetailScreen() {
 
   useFocusEffect(useCallback(() => {
     setLoaded(false)
+    let gone = false
     let unsubscribe: (() => void) | undefined
     Promise.all([loadCareItems(), loadLMP(), loadPartner().catch(() => EMPTY_PARTNER), currentRole(), currentPregnancyId()]).then(([all, lmpDate, p, role, pregnancyId]) => {
+      if (gone) return
+      setFailed(!all.length)
       setItems(all)
       setNotesDraft(all.find(i => i.id === id)?.visitNotes ?? '')
       setLmp(lmpDate)
@@ -89,15 +96,17 @@ export default function AppointmentDetailScreen() {
         // focus to pick them up.
         unsubscribe = subscribeToTable('care_items', () => {
           refreshCareItems().then(next => {
+            if (gone || !next.length) return
             setItems(next)
+            setFailed(false)
             if (!notesEditingRef.current) setNotesDraft(next.find(i => i.id === id)?.visitNotes ?? '')
           })
         }, { filter: `pregnancy_id=eq.${pregnancyId}` })
       }
     })
     setNotesEditing(false)
-    return () => unsubscribe?.()
-  }, [id]))
+    return () => { gone = true; unsubscribe?.() }
+  }, [id, attempt]))
 
   const computed = useMemo(() => computeCareItems(items, lmp, today), [items, lmp, today])
   const item = computed.find(i => i.id === id)
@@ -134,7 +143,9 @@ export default function AppointmentDetailScreen() {
       <SafeAreaView style={styles.container}>
         <Header onBack={back} title={t('defaultTitle')} backIcon={backIcon} />
         <View style={styles.notFound}>
-          <Text style={styles.notFoundText}>{t('notFound')}</Text>
+          {failed
+            ? <LoadFailed title={tCommon('loadFailedTitle')} onRetry={() => setAttempt(n => n + 1)} />
+            : <Text style={styles.notFoundText}>{t('notFound')}</Text>}
         </View>
       </SafeAreaView>
     )
@@ -150,14 +161,7 @@ export default function AppointmentDetailScreen() {
     const doRemove = async () => {
       if (await change(removeItem(items, item!.id))) back()
     }
-    if (Platform.OS === 'web') {
-      if (window.confirm(t('removeConfirmTitle'))) doRemove()
-      return
-    }
-    Alert.alert(t('removeConfirmTitle'), '', [
-      { text: t('cancel'), style: 'cancel' },
-      { text: t('remove'), style: 'destructive', onPress: doRemove },
-    ])
+    confirmAction({ title: t('removeConfirmTitle'), yes: t('remove'), no: t('cancel') }, doRemove)
   }
 
   async function handleMarkDone() {

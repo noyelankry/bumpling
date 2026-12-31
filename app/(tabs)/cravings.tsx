@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, Platform } from 'react-native'
+import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native'
 import { Text } from '../../components/Text'
 import { TextInput } from '../../components/TextInput'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -19,8 +19,9 @@ import { currentRole, lastSeenRole } from '../../lib/carePlan'
 import { subscribeToTable } from '../../lib/supabase'
 import { updateWidgetCravings } from '../../lib/widget'
 import { tryChange } from '../../lib/saving'
-import { showAlert } from '../../lib/alert'
+import { showAlert, confirmAction } from '../../lib/alert'
 import { enablePush, getPushStatus, type PushStatus } from '../../lib/pushNotifications'
+import { LoadFailed } from '../../components/LoadFailed'
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name']
 type Action = { icon: IoniconsName; label: string; onPress: () => void; color?: string }
@@ -40,6 +41,8 @@ export default function CravingsScreen() {
   const { isRTL, mirrorStyles } = useLanguage()
   const [entries, setEntries] = useState<Entry[]>(() => lastSeenEntries() ?? [])
   const [loaded, setLoaded] = useState(() => lastSeenEntries() !== null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [isPartnerView, setIsPartnerView] = useState<boolean | null>(() => lastSeenRole() && lastSeenRole() === 'partner')
   const [partnerName, setPartnerName] = useState(() => lastSeenCravingPartner()?.name ?? '')
   const [partnerConnected, setPartnerConnected] = useState(() => lastSeenCravingPartner()?.connected ?? false)
@@ -55,7 +58,7 @@ export default function CravingsScreen() {
   const [showEarlier, setShowEarlier] = useState(false)
 
   useFocusEffect(useCallback(() => {
-    const load = () => { loadEntries().then(all => { setEntries(all); setLoaded(true) }) }
+    const load = () => { loadEntries().then(all => { setEntries(all); setLoaded(true); setFailed(false) }, () => setFailed(true)) }
     load()
     loadComposerIcon().then(setComposerIcon)
     currentRole().then(role => {
@@ -68,7 +71,7 @@ export default function CravingsScreen() {
     })
     // Either of them may be watching this screen when the other changes something.
     return subscribeToTable('brain_dump_entries', load)
-  }, []))
+  }, [attempt]))
 
   useEffect(() => { if (lastSeenEntries()) updateWidgetCravings(entries) }, [entries])
 
@@ -100,15 +103,7 @@ export default function CravingsScreen() {
   }
 
   function confirmCantGet(id: string) {
-    const doUndo = () => changeStatus(id, 'waiting')
-    if (Platform.OS === 'web') {
-      if (window.confirm(`${t('cantGetTitle')}\n\n${t('cantGetBody')}`)) doUndo()
-      return
-    }
-    Alert.alert(t('cantGetTitle'), t('cantGetBody'), [
-      { text: t('cantGetStay'), style: 'cancel' },
-      { text: t('cantGetConfirm'), style: 'destructive', onPress: doUndo },
-    ])
+    confirmAction({ title: t('cantGetTitle'), message: t('cantGetBody'), yes: t('cantGetConfirm'), no: t('cantGetStay') }, () => changeStatus(id, 'waiting'))
   }
 
   async function change(next: Promise<Entry[]>) {
@@ -118,14 +113,7 @@ export default function CravingsScreen() {
 
   function confirmDelete(id: string) {
     const doDelete = () => change(removeEntry(entries, id))
-    if (Platform.OS === 'web') {
-      if (window.confirm(t('deleteTitle'))) doDelete()
-      return
-    }
-    Alert.alert(t('deleteTitle'), '', [
-      { text: t('cancel'), style: 'cancel' },
-      { text: t('delete'), style: 'destructive', onPress: doDelete },
-    ])
+    confirmAction({ title: t('deleteTitle'), yes: t('delete'), no: t('cancel') }, doDelete)
   }
 
   async function handleEnablePush() {
@@ -293,7 +281,8 @@ export default function CravingsScreen() {
             </View>
 
             {current.length === 0 ? (
-              loaded && <Text style={styles.emptyText}>{t(isPartnerView ? 'partnerEmpty' : 'empty')}</Text>
+              loaded ? <Text style={styles.emptyText}>{t(isPartnerView ? 'partnerEmpty' : 'empty')}</Text>
+                : failed && <LoadFailed title={t('loadFailed')} onRetry={() => { setFailed(false); setAttempt(n => n + 1) }} />
             ) : (
               <View style={styles.list}>{current.map(renderCard)}</View>
             )}

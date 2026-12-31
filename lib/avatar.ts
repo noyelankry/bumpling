@@ -7,7 +7,7 @@ import { currentUserId } from './session'
 
 /** Links change every time, so the phone keeps the photo under its path. */
 export type Avatar = { uri: string; cacheKey: string }
-export type UploadAvatarResult = { ok: boolean; avatar?: Avatar; message?: string }
+export type UploadAvatarResult = { ok: boolean; avatar?: Avatar; failed?: boolean }
 
 export const AVATAR_LINK_SECONDS = 60 * 60
 const SIZE = 480
@@ -68,18 +68,18 @@ export async function uploadAvatar(): Promise<UploadAvatarResult> {
     const arraybuffer = await fetch(image.uri).then(res => res.arrayBuffer())
 
     const { error: uploadError } = await bucket().upload(path, arraybuffer, { contentType })
-    if (uploadError) return { ok: false, message: uploadError.message }
+    if (uploadError) return { ok: false, failed: true }
 
     const { error: updateError } = await supabase.from('profiles').update({ avatar_url: path }).eq('id', userId).select('id').single()
     if (updateError) {
       await bucket().remove([path])
-      return { ok: false, message: updateError.message }
+      return { ok: false, failed: true }
     }
 
     // Anything left behind by a failure here goes with the next change or the account.
     await deleteAvatars(path).catch(() => {})
     return { ok: true, avatar: { uri: image.uri, cacheKey: path } }
-  } catch (err: any) {
-    return { ok: false, message: err?.message }
+  } catch {
+    return { ok: false, failed: true }
   }
 }

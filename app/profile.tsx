@@ -11,7 +11,7 @@ import { BabyMark, HeartLine } from '../components/illustrations'
 import { PenIcon } from '../components/PenIcon'
 import { Row, Section, Segments, SettingsScreen } from '../components/Settings'
 import { supabase } from '../lib/supabase'
-import { clearCarePlanData, loadLMP, currentRole, LAST_WEEK } from '../lib/carePlan'
+import { loadLMP, currentRole, LAST_WEEK } from '../lib/carePlan'
 import { loadConnectedMomName } from '../lib/partnerView'
 import { gestationalAge, formatDate } from '../lib/pregnancy'
 import { useToday } from '../lib/today'
@@ -21,19 +21,17 @@ import { goBack } from '../lib/navigation'
 import { tryChange } from '../lib/saving'
 import { reportProblem } from '../lib/support'
 import { logOut } from '../lib/logOut'
-import { showAlert } from '../lib/alert'
-import { clearBrainDumpData } from '../lib/brainDump'
-import { type Partner, loadPartner, clearPartnerData } from '../lib/partner'
-import { clearBirthPrefsData } from '../lib/birthPrefs'
-import { clearMomContactData } from '../lib/momContact'
+import { clearAccount } from '../lib/clearAccount'
+import { showAlert, confirmAction } from '../lib/alert'
+import { type Partner, loadPartner } from '../lib/partner'
 import { clearContractionData } from '../lib/contractions'
 import { clearShare } from '../lib/contractionShare'
 import { bumpPhotosSupported, clearBumpPhotos } from '../lib/bumpPhotos'
 import { clearNotePhotos, deletePhotoBackup, notePhotoBackupOn, notePhotosSupported, setNotePhotoBackup, syncNotePhotos } from '../lib/notePhotos'
 import { exportMyData } from '../lib/dataExport'
-import { EMPTY_PROFILE, type ProfileData, loadProfile, setCachedAvatar, clearProfileCache } from '../lib/profileData'
+import { EMPTY_PROFILE, type ProfileData, loadProfile, setCachedAvatar } from '../lib/profileData'
 import { loadShowFruit, saveShowFruit } from '../lib/fruit'
-import { clearWidget, loadWidgetSettings, saveWidgetSettings, widgetSupported, type WidgetSettings } from '../lib/widget'
+import { loadWidgetSettings, saveWidgetSettings, widgetSupported, type WidgetSettings } from '../lib/widget'
 import { remindersSupported } from '../lib/reminders'
 import { deleteAvatars, uploadAvatar } from '../lib/avatar'
 import { createInvite, partnerAccess, type PartnerAccess } from '../lib/partnerInvite'
@@ -46,6 +44,7 @@ export default function ProfileScreen() {
   const today = useToday()
   const router = useRouter()
   const { t } = useTranslation('profile')
+  const { t: tCommon } = useTranslation('common')
   const { t: tFruit } = useTranslation('fruit')
   const { t: tWidget } = useTranslation('widget')
   const { t: tUpdates } = useTranslation('updates')
@@ -140,8 +139,8 @@ export default function ProfileScreen() {
     if (result.ok && result.avatar) {
       setProfile({ ...profile, avatar: result.avatar })
       await setCachedAvatar(result.avatar)
-    } else if (result.message) {
-      showAlert(t('error'), result.message)
+    } else if (result.failed) {
+      showAlert(t('photoNotSaved'), tCommon('changeFailedBody'))
     }
   }
 
@@ -158,58 +157,27 @@ export default function ProfileScreen() {
     const failure = await deletePhotoBackup().then(() => deleteAvatars()).then(async () => (await supabase.rpc('delete_my_account')).error, error => error)
     if (failure) {
       setDeleting(false)
-      showAlert(t('error'), failure.message)
+      showAlert(t('deleteAccountFailed'), tCommon('changeFailedBody'))
       return
     }
     await Promise.all([clearContractionData(), clearShare(), clearBumpPhotos(), clearNotePhotos()])
     await supabase.auth.signOut()
-    clearWidget()
-    clearProfileCache()
-    await Promise.all([
-      clearCarePlanData(),
-      clearBrainDumpData(),
-      clearPartnerData(),
-      clearBirthPrefsData(),
-      clearMomContactData(),
-      AsyncStorage.removeItem(DEV_BYPASS_KEY),
-    ])
+    await clearAccount()
+    await AsyncStorage.removeItem(DEV_BYPASS_KEY)
     router.replace('/(auth)/login')
   }
 
   function confirmDeleteAccount() {
-    if (Platform.OS === 'web') {
-      if (window.confirm(t('deleteAccountConfirmWeb'))) deleteAccount()
-    } else {
-      Alert.alert(t('deleteAccountTitle'), t('deleteAccountConfirm'), [
-        { text: t('cancel'), style: 'cancel' },
-        { text: t('deleteAccountTitle'), style: 'destructive', onPress: deleteAccount },
-      ])
-    }
+    confirmAction({ title: t('deleteAccountTitle'), message: t('deleteAccountConfirm'), yes: t('deleteAccountTitle'), no: t('cancel'), webText: t('deleteAccountConfirmWeb') }, deleteAccount)
   }
 
   function signOut() {
     const doSignOut = async () => {
       if (!await tryChange(logOut().then(() => true))) return
-      clearWidget()
-      clearProfileCache()
-      await Promise.all([
-        clearCarePlanData(),
-        clearBrainDumpData(),
-        clearPartnerData(),
-        clearBirthPrefsData(),
-        clearMomContactData(),
-        AsyncStorage.removeItem(DEV_BYPASS_KEY),
-      ])
+      await AsyncStorage.removeItem(DEV_BYPASS_KEY)
       router.replace('/(auth)/login')
     }
-    if (Platform.OS === 'web') {
-      if (window.confirm(t('signOutConfirmWeb'))) doSignOut()
-    } else {
-      Alert.alert(t('signOutTitle'), t('signOutConfirm'), [
-        { text: t('cancel'), style: 'cancel' },
-        { text: t('signOutTitle'), style: 'destructive', onPress: doSignOut },
-      ])
-    }
+    confirmAction({ title: t('signOutTitle'), message: t('signOutConfirm'), yes: t('signOutTitle'), no: t('cancel'), webText: t('signOutConfirmWeb') }, doSignOut)
   }
 
   const updatesOn = updates === 'on'

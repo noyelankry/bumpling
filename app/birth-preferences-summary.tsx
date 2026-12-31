@@ -13,9 +13,10 @@ import { showAlert } from '../lib/alert'
 import { loadMomPhone } from '../lib/momContact'
 import { currentRole, currentPregnancyId } from '../lib/carePlan'
 import { loadConnectedMomName } from '../lib/partnerView'
-import { getTopics, getRelationshipOptions, optionFor, relationshipOption, loadBirthPrefs, isTopicDone, type BirthPrefsData } from '../lib/birthPrefs'
+import { getTopics, getRelationshipOptions, optionFor, relationshipOption, loadBirthPrefs, type BirthPrefsData } from '../lib/birthPrefs'
 import { buildBirthPlanHtml, exportBirthPlanPdf } from '../lib/birthPlanDocument'
 import { subscribeToTable } from '../lib/supabase'
+import { LoadFailed } from '../components/LoadFailed'
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name']
 
@@ -24,7 +25,6 @@ export default function BirthPreferencesSummaryScreen() {
   const { t } = useTranslation('birthPreferencesSummary')
   const { t: tTopics } = useTranslation('birthPrefs')
   const { t: tCommon } = useTranslation('common')
-  const { t: tSupport } = useTranslation('support')
   const { back: backIcon, forward } = useDirectionalIcon()
   const TOPICS = useMemo(() => getTopics(tTopics), [tTopics])
   const RELATIONSHIP_OPTIONS = useMemo(() => getRelationshipOptions(tTopics), [tTopics])
@@ -37,6 +37,7 @@ export default function BirthPreferencesSummaryScreen() {
   const [exporting, setExporting] = useState(false)
 
   useFocusEffect(useCallback(() => {
+    let gone = false
     let unsubscribe: (() => void) | undefined
     currentRole().then(role => {
       const partner = role === 'partner'
@@ -47,16 +48,16 @@ export default function BirthPreferencesSummaryScreen() {
       if (partner) loadConnectedMomName().then(name => { if (name) setMomName(name) })
       else loadProfile().then(p => { if (p.full_name) setMomName(p.full_name) }, () => {})
     })
-    loadBirthPrefs().then(setPrefs, () => setPrefs(null))
+    loadBirthPrefs().then(loaded => { if (!gone) setPrefs(loaded) }, () => { if (!gone) setPrefs(null) })
     loadMomPhone().then(setMomPhone, () => {})
     currentPregnancyId().then(pregnancyId => {
-      if (!pregnancyId) return
+      if (!pregnancyId || gone) return
       // Mom may still be editing the birth plan while her partner is
       // viewing this summary — push changes in rather than waiting for the
       // next focus.
       unsubscribe = subscribeToTable('birth_preferences', () => { loadBirthPrefs().then(setPrefs, () => {}) }, { filter: `pregnancy_id=eq.${pregnancyId}` })
     })
-    return () => unsubscribe?.()
+    return () => { gone = true; unsubscribe?.() }
   }, [attempt]))
 
   function retry() {
@@ -101,13 +102,7 @@ export default function BirthPreferencesSummaryScreen() {
         {prefs === undefined && <ActivityIndicator color={colors.lavenderDeep} style={styles.loading} />}
 
         {prefs === null && (
-          <View style={styles.failedCard}>
-            <Text style={styles.failedTitle} accessibilityRole="header">{t('loadFailed')}</Text>
-            <Text style={styles.failedBody}>{tCommon('changeFailedBody')}</Text>
-            <TouchableOpacity style={styles.retryBtn} onPress={retry} accessibilityRole="button">
-              <Text style={styles.shareBtnText}>{tSupport('tryAgain')}</Text>
-            </TouchableOpacity>
-          </View>
+          <LoadFailed title={t('loadFailed')} onRetry={retry} />
         )}
 
         {prefs && <>
@@ -208,10 +203,6 @@ const styles = StyleSheet.create({
   noteText: { flex: 1, fontSize: 12.5, color: colors.textPrimary, opacity: 0.8, lineHeight: 18 },
 
   loading:     { marginVertical: spacing.lg },
-  failedCard:  { backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.md, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },
-  failedTitle: { fontFamily: fonts.headline, fontSize: 16, color: colors.textPrimary, textAlign: 'center' },
-  failedBody:  { fontSize: 14, lineHeight: 20, color: colors.textSecondary, textAlign: 'center', marginTop: 4 },
-  retryBtn:    { minHeight: 48, minWidth: 180, backgroundColor: colors.textPrimary, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginTop: spacing.md, paddingHorizontal: spacing.md },
 
   footerRow: { flexDirection: 'row', gap: spacing.sm },
   editBtn: { flex: 1, flexDirection: 'row', gap: 6, borderRadius: radius.pill, paddingVertical: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.border },

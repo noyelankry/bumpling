@@ -9,3 +9,22 @@ export function showAlert(title: string, message?: string) {
   if (Platform.OS === 'web') window.alert(message ? `${title}\n\n${message}` : title)
   else Alert.alert(title, message)
 }
+
+/** Asks before doing something. A browser has only OK and Cancel, so it never shows `yes`. */
+export function confirmAction({ title, message = '', yes, no, destructive = true, webText }: {
+  title: string
+  message?: string
+  yes: string
+  no: string
+  destructive?: boolean
+  webText?: string
+}, onYes: () => void) {
+  if (Platform.OS === 'web') {
+    if (window.confirm(webText ?? (message ? `${title}\n\n${message}` : title))) onYes()
+    return
+  }
+  Alert.alert(title, message, [
+    { text: no, style: 'cancel' },
+    { text: yes, style: destructive ? 'destructive' : 'default', onPress: onYes },
+  ])
+}

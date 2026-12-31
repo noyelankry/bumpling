@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { View, StyleSheet, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, Alert, ActivityIndicator } from 'react-native'
+import { View, StyleSheet, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native'
 import { Image } from 'expo-image'
 import { Text } from '../components/Text'
 import { TextInput } from '../components/TextInput'
@@ -14,8 +14,8 @@ import { formatDate } from '../lib/pregnancy'
 import { useToday } from '../lib/today'
 import { DEFAULT_CARE_ITEMS, loadCareItems, loadLMP, computeCareItems, getItemTitle, type CareItemWithCustom } from '../lib/carePlan'
 import { type Entry, type EntryKind, loadEntries, updateEntry, removeEntry, SUGGESTED_TAGS } from '../lib/brainDump'
-import { tryChange } from '../lib/saving'
-import { showAlert } from '../lib/alert'
+import { tryChange, tryLoad } from '../lib/saving'
+import { showAlert, confirmAction } from '../lib/alert'
 import { partnerAccess } from '../lib/partnerInvite'
 import { type PhotoSource } from '../lib/bumpPhotos'
 import { loadNotePhotos, notePhotosSupported, setNotePhoto } from '../lib/notePhotos'
@@ -70,7 +70,10 @@ export default function EditBrainDumpScreen() {
     loadLMP().then(setLmp)
     partnerAccess().then(access => setWaiting(access === 'waiting'), () => {})
     loadNotePhotos().then(all => setSavedPhoto(id ? all[id] : undefined))
-    loadEntries().then(all => {
+    let gone = false
+    tryLoad(loadEntries()).then(all => {
+      if (gone) return
+      if (!all) return back()
       setEntries(all)
       const entry = all.find(e => e.id === id)
       if (entry) {
@@ -84,6 +87,7 @@ export default function EditBrainDumpScreen() {
       }
       setLoaded(true)
     })
+    return () => { gone = true }
   }, [id]))
 
   const upcomingAppointments = useMemo(() => {
@@ -138,14 +142,7 @@ export default function EditBrainDumpScreen() {
     if (!id) return
     const deleteTitle = t(isCraving ? 'deleteCravingTitle' : 'deleteEntryTitle')
     const doDelete = async () => { if (await tryChange(removeEntry(entries, id))) back() }
-    if (Platform.OS === 'web') {
-      if (window.confirm(deleteTitle)) doDelete()
-      return
-    }
-    Alert.alert(deleteTitle, '', [
-      { text: t('cancel'), style: 'cancel' },
-      { text: t('delete'), style: 'destructive', onPress: doDelete },
-    ])
+    confirmAction({ title: deleteTitle, yes: t('delete'), no: t('cancel') }, doDelete)
   }
 
   if (!loaded) {

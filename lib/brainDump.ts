@@ -55,11 +55,13 @@ export function lastSeenEntries(): Entry[] | null {
   return seenEntries
 }
 
+/** Throws only when there is nothing loaded earlier to show instead. */
 export async function loadEntries(): Promise<Entry[]> {
   const userId = await currentUserId()
   if (!userId) return []
   const { data, error } = await supabase.from('brain_dump_entries').select('*').order('created_at', { ascending: false })
-  if (error) return seenEntries ?? []
+  if (error && seenEntries) return seenEntries
+  if (error) throw error
   const entries = data.map(fromRow)
   if (await lastUserId() === userId) seenEntries = entries
   return entries

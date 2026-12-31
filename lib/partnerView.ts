@@ -24,6 +24,7 @@ export async function loadSharedNotes(): Promise<SharedNote[]> {
     .select('id,text,created_at,kind,user_id')
     .eq('shared_with_partner', true)
     .order('created_at', { ascending: false })
+  if (error && !lastSeenEntries()) throw error
   if (error) return lastSeenSharedNotes()
   const photos = data?.length ? await sharedPhotos(data[0].user_id) : {}
   return (data ?? []).map(row => ({ id: row.id, text: row.text, createdAt: row.created_at, kind: row.kind, photo: photos[row.id] }))

@@ -35,8 +35,17 @@ export async function createInvite(email: string): Promise<{ code: string } | nu
   return { code: data.code }
 }
 
+// The root layout asks on every screen change, so an answer is reused for a while.
+const PARTNER_CHECK_MS = 5 * 60_000
+let partnerCheck: { userId: string; partner: boolean; at: number } | null = null
+
+export function forgetPartnerCheck(): void {
+  partnerCheck = null
+}
+
 /** 'invalid' only when the server says so; 'failed' means the code may still be good. */
 export async function redeemInvite(code: string): Promise<'joined' | 'invalid' | 'failed'> {
+  forgetPartnerCheck()
   const { error } = await supabase.rpc('redeem_pregnancy_invite', { invite_code: code.trim() })
   if (!error) return 'joined'
   return error.message.includes('invalid_or_expired_code') ? 'invalid' : 'failed'
@@ -46,6 +55,7 @@ export async function redeemInvite(code: string): Promise<'joined' | 'invalid' |
 export async function isPartner(): Promise<boolean> {
   const userId = await currentUserId()
   if (!userId) return false
+  if (partnerCheck?.userId === userId && Date.now() - partnerCheck.at < PARTNER_CHECK_MS) return partnerCheck.partner
   const { data, error } = await supabase
     .from('pregnancy_members')
     .select('pregnancy_id')
@@ -55,6 +65,7 @@ export async function isPartner(): Promise<boolean> {
     .limit(1)
     .maybeSingle()
   if (error) return (await currentRole()) === 'partner'
+  partnerCheck = { userId, partner: data != null, at: Date.now() }
   return data != null
 }
 

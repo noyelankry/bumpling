@@ -2,17 +2,18 @@
 // hasn't finished her own onboarding) — once she has, the root layout sends
 // a partner straight into the real (tabs) navigator like any owner; there's
 // no separate partner screen for the normal case anymore.
-import { View, StyleSheet, TouchableOpacity, Alert, Platform } from 'react-native'
+import { View, StyleSheet, TouchableOpacity } from 'react-native'
 import { Text } from '../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { colors, spacing, radius, fonts } from '../lib/theme'
+import { colors, spacing, fonts } from '../lib/theme'
 import { tryChange } from '../lib/saving'
 import { logOut } from '../lib/logOut'
 import { DEV_BYPASS_KEY } from '../lib/devBypass'
 import { BabyMark } from '../components/illustrations'
+import { confirmAction } from '../lib/alert'
 
 export default function PartnerHomeScreen() {
   const { t } = useTranslation('partnerHome')
@@ -22,14 +23,7 @@ export default function PartnerHomeScreen() {
       if (!await tryChange(logOut().then(() => true))) return
       await AsyncStorage.removeItem(DEV_BYPASS_KEY)
     }
-    if (Platform.OS === 'web') {
-      if (window.confirm(t('signOutConfirm'))) doSignOut()
-      return
-    }
-    Alert.alert(t('signOutTitle'), t('signOutConfirm'), [
-      { text: t('cancel'), style: 'cancel' },
-      { text: t('signOutTitle'), style: 'destructive', onPress: doSignOut },
-    ])
+    confirmAction({ title: t('signOutTitle'), message: t('signOutConfirm'), yes: t('signOutTitle'), no: t('cancel'), webText: t('signOutConfirm') }, doSignOut)
   }
 
   return (

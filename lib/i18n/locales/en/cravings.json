@@ -62,5 +62,6 @@
     "croissant": "Croissant",
     "watermelon": "Watermelon",
     "noodles": "Noodles"
-  }
+  },
+  "loadFailed": "We couldn't load the cravings"
 }

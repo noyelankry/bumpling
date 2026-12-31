@@ -23,6 +23,7 @@ export default function ChangePasswordScreen() {
   const { back: backIcon } = useDirectionalIcon()
   const { isRTL } = useLanguage()
   const back = () => goBack(router, '/profile')
+  const [current, setCurrent] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -30,11 +31,20 @@ export default function ChangePasswordScreen() {
 
   const tooShort = password.length > 0 && password.length < MIN_LENGTH
   const mismatch = confirm.length > 0 && password !== confirm
-  const canSubmit = password.length >= MIN_LENGTH && password === confirm
+  const canSubmit = !!current && password.length >= MIN_LENGTH && password === confirm
 
   async function submit() {
     setSaving(true)
+    const { data } = await supabase.auth.getSession()
+    const check = await supabase.auth.signInWithPassword({ email: data.session?.user.email ?? '', password: current })
+    if (check.error) {
+      setSaving(false)
+      showAlert(t('error'), check.error.code === 'invalid_credentials' ? t('currentWrong') : authProblem(check.error))
+      return
+    }
     const { error } = await supabase.auth.updateUser({ password })
+    // Whoever knew the old password shouldn't stay signed in on another phone.
+    if (!error) await supabase.auth.signOut({ scope: 'others' })
     setSaving(false)
     if (error) {
       showAlert(t('error'), authProblem(error))
@@ -57,6 +67,23 @@ export default function ChangePasswordScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>{t('currentPassword')}</Text>
+          <View style={styles.inputRow}>
+            <Ionicons name="lock-closed-outline" size={18} color={colors.textSecondary} />
+            <TextInput
+              style={[styles.input, isRTL && styles.inputRTL]}
+              value={current}
+              onChangeText={setCurrent}
+              accessibilityLabel={t('currentPassword')}
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
+              autoComplete="current-password"
+            />
+          </View>
+          <Text style={styles.hint}>{t('currentForgotten')}</Text>
+        </View>
+
         <View style={styles.inputGroup}>
           <Text style={styles.label}>{t('newPassword')}</Text>
           <View style={styles.inputRow}>
@@ -122,6 +149,7 @@ const styles = StyleSheet.create({
   inputRow:   { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.xl, paddingHorizontal: 16, paddingVertical: 14 },
   input:      { flex: 1, fontSize: 15, color: colors.textPrimary, padding: 0, textAlign: 'left' },
   inputRTL:   { textAlign: 'right' },
+  hint: { fontSize: 12, color: colors.textSecondary },
   fieldError: { fontSize: 12, color: colors.urgent },
 
   primaryBtn:         { backgroundColor: colors.textPrimary, borderRadius: radius.pill, paddingVertical: 16, alignItems: 'center', marginTop: spacing.xs },

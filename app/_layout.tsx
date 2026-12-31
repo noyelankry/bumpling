@@ -7,12 +7,11 @@ import { useFonts as usePoppinsFonts, Poppins_600SemiBold } from '@expo-google-f
 import { useFonts as useDMSansFonts, DMSans_400Regular } from '@expo-google-fonts/dm-sans'
 import { useFonts as useNotoSansHebrewFonts, NotoSansHebrew_400Regular, NotoSansHebrew_600SemiBold, NotoSansHebrew_700Bold } from '@expo-google-fonts/noto-sans-hebrew'
 import { supabase } from '../lib/supabase'
-import { currentUserId, forgetLastUser, verifySession } from '../lib/session'
+import { currentUserId, verifySession } from '../lib/session'
 import { DEV_BYPASS_KEY, allowDevBypass } from '../lib/devBypass'
-import { hasLMP, hasCompletedCatchUp, hasCompletedBooked, clearCarePlanData } from '../lib/carePlan'
-import { clearBrainDumpData } from '../lib/brainDump'
-import { clearCravingPartner } from '../lib/cravings'
-import { clearPrevious } from '../lib/previousPregnancies'
+import { hasLMP, hasCompletedCatchUp, hasCompletedBooked } from '../lib/carePlan'
+import { clearAccount } from '../lib/clearAccount'
+import { LoadFailed } from '../components/LoadFailed'
 import { retryConsent } from '../lib/consent'
 import { isPartner, isRedeeming, PENDING_INVITE_KEY } from '../lib/partnerInvite'
 import { isResettingPassword } from '../lib/passwordReset'
@@ -23,6 +22,7 @@ import { usePushNotifications } from '../lib/pushNotifications'
 import { useReminderSync } from '../lib/reminders'
 import { DesktopWebFrame } from '../components/DesktopWebFrame'
 import { ONBOARDING_KEY } from '../lib/onboarding'
+import { useTranslation } from 'react-i18next'
 
 export { ErrorScreen as ErrorBoundary } from '../components/ErrorScreen'
 
@@ -43,6 +43,16 @@ function PushNotifications({ userId }: { userId: string | null | undefined }) {
   usePushNotifications(userId, language)
   useReminderSync(userId, language)
   return null
+}
+
+// Over everything: without the pregnancy, the app can't tell her account from a new one.
+function PregnancyNotLoaded({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation('common')
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, justifyContent: 'center', padding: spacing.md }]}>
+      <LoadFailed title={t('accountNotLoaded')} onRetry={onRetry} />
+    </View>
+  )
 }
 
 const previewStyles = StyleSheet.create({
@@ -69,6 +79,8 @@ export default function RootLayout() {
   const [userId, setUserId] = useState<string | null | undefined>(undefined)
   const router = useRouter()
   const segments = useSegments()
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     currentUserId().then(id => {
@@ -80,9 +92,7 @@ export default function RootLayout() {
       if (event === 'SIGNED_OUT') {
         // First, so a routing check still running for the old account is cancelled.
         setUserId(null)
-        clearCravingPartner()
-        clearPrevious()
-        return Promise.all([forgetLastUser(), clearBrainDumpData(), clearCarePlanData()]).then(() => {})
+        return clearAccount()
       }
       // Not awaited: Supabase waits for this callback, so asking it for the session here would block both.
       currentUserId().then(setUserId)
@@ -124,6 +134,8 @@ export default function RootLayout() {
           if (partner) {
             const lmpSet = await hasLMP()
             if (cancelled) return
+            setLoadFailed(lmpSet === null)
+            if (lmpSet === null) return
             if (!lmpSet) {
               if (path !== 'partner-home') router.replace('/partner-home')
               return
@@ -135,6 +147,8 @@ export default function RootLayout() {
 
         const lmpSet = await hasLMP()
         if (cancelled) return
+        setLoadFailed(lmpSet === null)
+        if (lmpSet === null) return
 
         if (!lmpSet && path !== '(auth)/lmp') {
           router.replace('/(auth)/lmp')
@@ -164,6 +178,7 @@ export default function RootLayout() {
         return
       }
 
+      setLoadFailed(false)
       const onboardingSeen = (await AsyncStorage.getItem(ONBOARDING_KEY)) === 'true'
       if (cancelled) return
 
@@ -184,7 +199,7 @@ export default function RootLayout() {
     })()
 
     return () => { cancelled = true }
-  }, [userId, segments])
+  }, [userId, segments, attempt])
 
   return (
     <LanguageProvider>
@@ -195,6 +210,7 @@ export default function RootLayout() {
         <PreviewBanner />
         <DesktopWebFrame>
           <Stack screenOptions={{ headerShown: false }} />
+          {loadFailed && <PregnancyNotLoaded onRetry={() => setAttempt(n => n + 1)} />}
         </DesktopWebFrame>
       </KeyboardAvoidingView>
     </LanguageProvider>

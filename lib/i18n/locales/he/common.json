@@ -8,5 +8,6 @@
   "webFrameFooter": "\u200fBumpling בנויה לטלפון שלך. גרסת האינטרנט כאן כדי שתוכלי לנסות אותה לפני ההשקה.",
   "changeFailedTitle": "זה לא נקלט",
   "loadFailedTitle": "לא הצלחנו לטעון את העמוד",
-  "changeFailedBody": "כדאי לבדוק את החיבור לאינטרנט ולנסות שוב."
+  "changeFailedBody": "כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.",
+  "accountNotLoaded": "לא הצלחנו לטעון את החשבון שלך"
 }

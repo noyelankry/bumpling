@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { View, StyleSheet, TouchableOpacity, ScrollView, Modal, Alert, Platform } from 'react-native'
+import { View, StyleSheet, TouchableOpacity, ScrollView, Modal } from 'react-native'
 import { Image } from 'expo-image'
 import { Text } from '../../components/Text'
 import { TextInput } from '../../components/TextInput'
@@ -28,7 +28,8 @@ import { currentRole, lastSeenRole } from '../../lib/carePlan'
 import { lastSeenSharedNotes, loadSharedNotes, type SharedNote } from '../../lib/partnerView'
 import { subscribeToTable } from '../../lib/supabase'
 import { tryChange } from '../../lib/saving'
-import { showAlert } from '../../lib/alert'
+import { showAlert, confirmAction } from '../../lib/alert'
+import { LoadFailed } from '../../components/LoadFailed'
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name']
 type NoteKind = Exclude<EntryKind, 'craving'>
@@ -66,6 +67,8 @@ export default function BrainDumpScreen() {
   const partnerTip = partnerTips[Math.floor(Date.now() / 86400000) % partnerTips.length]
   const [entries, setEntries] = useState<Entry[]>(() => lastSeenEntries() ?? [])
   const [loaded, setLoaded] = useState(() => lastSeenEntries() !== null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [photos, setPhotos] = useState<Record<string, string>>({})
   const [text, setText] = useState('')
   const [kind, setKind] = useState<NoteKind>('thought')
@@ -89,13 +92,13 @@ export default function BrainDumpScreen() {
       const partner = role === 'partner'
       setIsPartnerView(partner)
       if (partner) {
-        const load = () => { loadSharedNotes().then(notes => { setSharedNotes(notes); setLoaded(true) }) }
+        const load = () => { loadSharedNotes().then(notes => { setSharedNotes(notes); setLoaded(true); setFailed(false) }, () => setFailed(true)) }
         load()
         // Mom may share/unshare a note while her partner is sitting on this
         // screen — push the change instead of waiting for the next focus.
         unsubscribe = subscribeToTable('brain_dump_entries', load, { pollMs: 60_000 })
       } else {
-        loadEntries().then(all => { setEntries(all); setLoaded(true) })
+        loadEntries().then(all => { if (active) { setEntries(all); setLoaded(true); setFailed(false) } }, () => setFailed(true))
         const showPhotos = () => loadNotePhotos().then(all => { if (active) setPhotos(all) })
         showPhotos()
         syncNotePhotos().then(showPhotos, () => {})
@@ -105,7 +108,7 @@ export default function BrainDumpScreen() {
       active = false
       unsubscribe?.()
     }
-  }, []))
+  }, [attempt]))
 
   function closeSearch() {
     setSearchOpen(false)
@@ -144,14 +147,7 @@ export default function BrainDumpScreen() {
 
   function confirmDelete(id: string) {
     const doDelete = () => change(removeEntry(entries, id))
-    if (Platform.OS === 'web') {
-      if (window.confirm(t('deleteEntryTitle'))) doDelete()
-      return
-    }
-    Alert.alert(t('deleteEntryTitle'), '', [
-      { text: t('cancel'), style: 'cancel' },
-      { text: t('delete'), style: 'destructive', onPress: doDelete },
-    ])
+    confirmAction({ title: t('deleteEntryTitle'), yes: t('delete'), no: t('cancel') }, doDelete)
   }
 
   function confirmClear() {
@@ -159,14 +155,7 @@ export default function BrainDumpScreen() {
       if (await deleteAllEntries()) setEntries(all => all.filter(e => e.kind === 'craving'))
       else showAlert(t('clearAllError'))
     }
-    if (Platform.OS === 'web') {
-      if (window.confirm(`${t('clearAllConfirm')}\n\n${t('clearAllWarning')}`)) doClear()
-      return
-    }
-    Alert.alert(t('clearAllConfirm'), t('clearAllWarning'), [
-      { text: t('cancel'), style: 'cancel' },
-      { text: t('delete'), style: 'destructive', onPress: doClear },
-    ])
+    confirmAction({ title: t('clearAllConfirm'), message: t('clearAllWarning'), yes: t('delete'), no: t('cancel') }, doClear)
   }
 
   const edit = (id: string) => {
@@ -231,6 +220,8 @@ export default function BrainDumpScreen() {
             <View style={[styles.loop, mirrorStyles && styles.loopRTL]}><LoopLine width={122} /></View>
           </View>
         )}
+
+        {isPartnerView === true && failed && !loaded && <LoadFailed title={t('loadFailed')} onRetry={() => { setFailed(false); setAttempt(n => n + 1) }} />}
 
         {isPartnerView === true && (partnerNotes.length === 0 ? loaded && (
           <View style={styles.softCard}>
@@ -303,7 +294,8 @@ export default function BrainDumpScreen() {
             </View>
 
             {notes.length === 0 ? (
-              loaded && <Text style={styles.emptyText}>{t('emptyNoEntries')}</Text>
+              loaded ? <Text style={styles.emptyText}>{t('emptyNoEntries')}</Text>
+                : failed && <LoadFailed title={t('loadFailed')} onRetry={() => { setFailed(false); setAttempt(n => n + 1) }} />
             ) : (
               <>
                 <View style={styles.listHeader}>

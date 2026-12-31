@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { Alert, Platform } from 'react-native'
+import { Platform } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { useTranslation } from 'react-i18next'
+import { confirmAction } from './alert'
 
 /** Confirms before leaving a screen with unsaved edits. Returns a function that lets the next exit through. */
 export function useUnsavedGuard(isDirty: boolean): () => void {
@@ -14,14 +15,7 @@ export function useUnsavedGuard(isDirty: boolean): () => void {
     if (!isDirty || allowed.current) return
     e.preventDefault()
     const leave = () => navigation.dispatch(e.data.action)
-    if (Platform.OS === 'web') {
-      if (window.confirm(t('unsavedChangesConfirmWeb'))) leave()
-    } else {
-      Alert.alert(t('unsavedChangesTitle'), t('unsavedChangesBody'), [
-        { text: t('cancel'), style: 'cancel' },
-        { text: t('discard'), style: 'destructive', onPress: leave },
-      ])
-    }
+    confirmAction({ title: t('unsavedChangesTitle'), message: t('unsavedChangesBody'), yes: t('discard'), no: t('cancel'), webText: t('unsavedChangesConfirmWeb') }, leave)
   }), [navigation, isDirty, t])
 
   // Closing or refreshing a browser tab never reaches the navigator.

@@ -62,5 +62,6 @@
     "croissant": "קרואסון",
     "watermelon": "אבטיח",
     "noodles": "נודלס"
-  }
+  },
+  "loadFailed": "לא הצלחנו לטעון את החשקים"
 }

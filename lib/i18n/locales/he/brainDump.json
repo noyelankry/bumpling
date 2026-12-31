@@ -71,5 +71,6 @@
   "search": "חיפוש בפתקים",
   "closeSearch": "סגירת החיפוש",
   "emptyNoResults": "אין פתקים עם \"{{search}}\".",
-  "closePhoto": "סגירת התמונה"
+  "closePhoto": "סגירת התמונה",
+  "loadFailed": "לא הצלחנו לטעון את הפתקים"
 }

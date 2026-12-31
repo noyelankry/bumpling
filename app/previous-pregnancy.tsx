@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Alert, Platform, StyleSheet, TouchableOpacity } from 'react-native'
+import { ActivityIndicator, StyleSheet, TouchableOpacity } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { PlainPage } from '../components/PlainPage'
@@ -11,6 +11,7 @@ import { deletePrevious, monthAndYear } from '../lib/previousPregnancies'
 import { tryChange } from '../lib/saving'
 import { colors } from '../lib/theme'
 import { usePrevious } from '../lib/usePrevious'
+import { confirmAction } from '../lib/alert'
 
 export default function PreviousPregnancyScreen() {
   const router = useRouter()
@@ -36,14 +37,7 @@ export default function PreviousPregnancyScreen() {
 
   function confirmRemove() {
     const body = t('deleteBody') + (pregnancy?.partnerCanSee ? `\n\n${t('deletePartner', { name })}` : '')
-    if (Platform.OS === 'web') {
-      if (window.confirm(`${t('deleteTitle')}\n\n${body}`)) remove()
-      return
-    }
-    Alert.alert(t('deleteTitle'), body, [
-      { text: tCommon('cancel'), style: 'cancel' },
-      { text: t('delete'), style: 'destructive', onPress: remove },
-    ])
+    confirmAction({ title: t('deleteTitle'), message: body, yes: t('delete'), no: tCommon('cancel') }, remove)
   }
 
   if (!pregnancy) return <PlainPage title={t('previous')} onBack={leave}>{null}</PlainPage>
