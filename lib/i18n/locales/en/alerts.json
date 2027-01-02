@@ -1,0 +1,21 @@
+{
+  "title": "Notifications",
+  "open": "Notifications",
+  "openNew_one": "Notifications, {{count}} new",
+  "openNew_two": "Notifications, {{count}} new",
+  "openNew_other": "Notifications, {{count}} new",
+  "settings": "Reminder settings",
+  "new": "New",
+  "book_one": "Time to book",
+  "book_two": "{{count}} things to book",
+  "book_other": "{{count}} things to book",
+  "bookBy": "Best booked by {{date}}",
+  "visitToday": "Appointment today",
+  "visitTomorrow": "Appointment tomorrow",
+  "at": "At {{time}}",
+  "craving": "A craving is waiting",
+  "onTheWay": "{{name}} is on it",
+  "emptyTitle": "Nothing right now",
+  "emptyBody": "Reminders and cravings show up here, and leave once they're taken care of.",
+  "loadFailed": "We couldn't load your notifications"
+}

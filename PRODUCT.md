@@ -101,6 +101,13 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header. Pre
 - Scheduled on the phone, so they work offline and need no push setup. Test names never appear in a notification.
 - A partner has separate settings, with booking off by default. Their phone learns of changed appointments only when they open the app.
 
+### Notifications list
+
+- A bell on Today opens it, with a dot until what's new has been seen there.
+- It shows only what still matters, and each leaves by itself: tests to book (until booked, done, skipped or too late), an appointment (from the evening before until it starts), and the new week if that reminder is on. Turning a reminder off also takes it out of the list.
+- Her partner also sees cravings that are waiting. She sees the ones her partner is on.
+- It isn't a history of what was sent, and it works even when the phone blocks notifications. Test names do appear here, unlike on the lock screen.
+
 ### iPhone widget (iOS 17+)
 
 - Home screen (small and medium) and lock screen: the week, days to go, and a footprint or the week's fruit. The medium one adds the estimated size.
@@ -189,7 +196,7 @@ Changing the partner's email removes their access to every pregnancy after a con
 | Note photos | The phone, plus a private storage bucket if the backup is on |
 | Bump photos | The phone only |
 | Contraction history, the birth-day plan | The phone only; a copy of the current contractions is stored while live sharing is on |
-| Reminder, fruit card and widget settings | The phone only |
+| Reminder, fruit card and widget settings, which notifications were seen | The phone only |
 
 Today and Plan open at once from the last copy seen on the phone. Brain dump and Cravings open with what Today already loaded, which is held only while the app is open.
 

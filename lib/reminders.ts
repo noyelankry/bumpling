@@ -8,7 +8,7 @@ import { currentRole, loadCareItems, loadLMP, onCarePlanChange, updatesState } f
 import { formatDate, formatTimeLabel } from './pregnancy'
 import { getPushStatus } from './pushNotifications'
 import { lastUserId } from './session'
-import { DEFAULT_REMINDERS, PARTNER_REMINDERS, planReminders, type Reminder, type ReminderSettings } from './reminderPlan'
+import { DEFAULT_REMINDERS, PARTNER_REMINDERS, activeSettings, planReminders, type Reminder, type ReminderSettings } from './reminderPlan'
 
 export const remindersSupported = true
 
@@ -42,10 +42,9 @@ function words(r: Reminder, forPartner: boolean): { title: string; body: string 
 async function wanted(): Promise<Reminder[] | null> {
   if (!(await lastUserId()) || !(await currentRole())) return []
   const updates = await updatesState()
-  if (updates === 'stopped') return []
   const [items, lmp, saved] = await Promise.all([loadCareItems(), loadLMP(), loadReminderSettings()])
-  // Past the last week she never chose to stop, so visits she booked still count.
-  const settings = updates === 'on' ? saved : { ...saved, bookBy: { ...saved.bookBy, on: false }, newWeek: { ...saved.newWeek, on: false } }
+  const settings = activeSettings(saved, updates)
+  if (!settings) return []
   // Empty means the request failed; leave what's already scheduled.
   return items.length ? planReminders(items, lmp, settings, new Date()) : null
 }

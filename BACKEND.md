@@ -459,3 +459,8 @@ An account can have any number of pregnancies. Migration `previous_pregnancies` 
 - **Shared notes** still reach a partner as whole rows: live updates and shared photos depend on that rule.
 - **Test windows** run to the end of their last week: 11 to 13 means until 13+6.
 - **Sign-in requests** give up after 20 seconds (`lib/timeLimit.ts`). Renewing a session doesn't, because losing that answer could sign her out.
+
+## 26. Notifications list (phone only, no migration)
+
+- `lib/alerts.ts` works the list out from the care plan, the cravings and the reminder settings each time. Nothing is stored about what was sent, so a handled thing can't linger.
+- `lib/seenAlerts.ts` keeps the ids already shown, per account, on the phone. An id includes the reminder's time, so a moved appointment or the day-before reminder counts as new. A craving's id is forgotten once it moves on, so one asked for again is new too. That happens only when entries have just loaded: two screens with different data would otherwise undo each other in a loop.

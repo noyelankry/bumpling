@@ -21,6 +21,8 @@ import { useToday } from '../../lib/today'
 import { computeCareItems, getItemTitle, currentRole, LAST_WEEK } from '../../lib/carePlan'
 import { FIRST_ASK_WEEK, keepUpdates, keptUpdates } from '../../lib/updates'
 import { useCarePlan } from '../../lib/useCarePlan'
+import { useAlerts } from '../../lib/useAlerts'
+import { updateSeenAlerts } from '../../lib/seenAlerts'
 import { type Entry, loadEntries, formatRelativeTime } from '../../lib/brainDump'
 import { subscribeToTable } from '../../lib/supabase'
 import { cravingStatus, loadCravingPartner } from '../../lib/cravings'
@@ -43,12 +45,15 @@ export default function HomeScreen() {
   const { t: tContractions } = useTranslation('contractions')
   const { t: tBump } = useTranslation('bumpPhotos')
   const { t: tReminders } = useTranslation('reminders')
+  const { t: tAlerts } = useTranslation('alerts')
   const { t: tUpdates } = useTranslation('updates')
   const { t: tSize } = useTranslation('babySize')
   const { isRTL, mirrorStyles, language } = useLanguage()
   const { forward } = useDirectionalIcon()
-  const { items, lmp, isPartnerView, hasPregnancy, updates } = useCarePlan()
-  const [brainDumpEntries, setBrainDumpEntries] = useState<Entry[]>([])
+  const plan = useCarePlan()
+  const { items, lmp, isPartnerView, hasPregnancy, updates } = plan
+  const [entries, setEntries] = useState<Entry[] | null>(null)
+  const brainDumpEntries = entries ?? []
   const [bumpWanted, setBumpWanted] = useState<boolean | null>(false)
   const [reminders, setReminders] = useState<ReminderSettings | null>(null)
   const [lastBump, setLastBump] = useState<BumpPhoto | null>(null)
@@ -63,19 +68,20 @@ export default function HomeScreen() {
 
   useFocusEffect(useCallback(() => {
     currentRole().then(role => { if (role === 'partner') return; syncShare(); loadCravingPartner() })
-    if (remindersSupported) loadReminderSettings().then(setReminders)
+    loadReminderSettings().then(setReminders)
     loadShowFruit().then(setShowFruit)
     keptUpdates().then(setKept)
     loadBumpSettings().then(s => setBumpWanted(s.wanted))
     loadBumpPhotos().then(all => setLastBump(all[all.length - 1] ?? null))
-    const load = () => { loadEntries().then(all => { setBrainDumpEntries(all); updateWidgetCravings(all) }, () => {}) }
+    const load = () => { loadEntries().then(all => { setEntries(all); updateWidgetCravings(all); updateSeenAlerts(all) }, () => {}) }
     load()
     return subscribeToTable('brain_dump_entries', load)
   }, []))
 
   const computed = computeCareItems(items, lmp, today)
-  const inviteToReminders = hasPregnancy && reminders?.asked === false
+  const inviteToReminders = remindersSupported && hasPregnancy && reminders?.asked === false
   const nextItem = nextUp(computed, new Date())
+  const { unseen } = useAlerts(plan, entries, reminders)
 
   async function answerReminderInvite(yes: boolean) {
     if (!reminders) return
@@ -112,6 +118,10 @@ export default function HomeScreen() {
             <Text style={styles.appName}>Tiny Fist Bump</Text>
           </View>
           <View style={styles.headerRight}>
+            <TouchableOpacity style={styles.profileBtn} onPress={() => router.push('/notifications')} accessibilityRole="button" accessibilityLabel={unseen.length ? tAlerts('openNew', { count: unseen.length }) : tAlerts('open')}>
+              <Ionicons name="notifications-outline" size={21} color={colors.textPrimary} />
+              {unseen.length > 0 && <View style={styles.bellDot} />}
+            </TouchableOpacity>
             <TouchableOpacity style={styles.profileBtn} onPress={() => router.push('/profile')} accessibilityLabel={t('profileLabel')}>
               <Ionicons name="person-outline" size={20} color={colors.textPrimary} />
             </TouchableOpacity>
@@ -340,6 +350,8 @@ const styles = StyleSheet.create({
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   appName:     { fontSize: 24, fontWeight: '700', color: colors.textPrimary },
   profileBtn:  { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+
+  bellDot:     { position: 'absolute', top: 8, right: 9, width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: colors.background, backgroundColor: colors.urgent },
 
   eyebrow:       { fontSize: 12, fontWeight: '700', color: colors.textSecondary, textTransform: 'uppercase', letterSpacing: 1 },
 
