@@ -5,12 +5,15 @@ import WidgetKit
 struct Content: Decodable {
   struct Week: Decodable { let title, image, line, size: String }
   struct Appointment: Decodable { let day: Int; let text: String }
+  struct Alert: Decodable { let from: Double; let text: String }
   let lmp: String
   let rtl: Bool
   let empty: String
   let weeks: [Week]
   let toGo: [String]
   let appointments: [Appointment]
+  /// Missing in what an older app version saved.
+  let alerts: [Alert]?
 
   static func load() -> Content? {
     let app = Bundle.main.object(forInfoDictionaryKey: "AppBundleID") as? String ?? ""
@@ -35,6 +38,7 @@ struct Entry: TimelineEntry {
   var line = ""
   var extra = ""
   var extraIsAppointment = false
+  var alert = ""
   var rtl = false
 
   static let hebrew = Locale.preferredLanguages.first?.hasPrefix("he") ?? false
@@ -56,6 +60,7 @@ struct Entry: TimelineEntry {
     (number, title, toGo, image, line) = (String(day / 7), week.title, content.toGo[day], week.image, week.line)
     extra = appointment?.text ?? week.size
     extraIsAppointment = appointment != nil
+    alert = content.alerts?.last { $0.from <= date.timeIntervalSince1970 }?.text ?? ""
   }
 }
 
@@ -70,7 +75,9 @@ struct Provider: TimelineProvider {
   func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
     let content = Content.load(), calendar = Calendar(identifier: .gregorian), today = calendar.startOfDay(for: .now)
     let midnights = (1...14).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
-    completion(Timeline(entries: ([.now] + midnights).map { Entry(content, on: $0) }, policy: .atEnd))
+    let changes = (content?.alerts ?? []).map { Date(timeIntervalSince1970: $0.from) }.filter { $0 > .now }
+    let moments = Set(midnights + changes).sorted()
+    completion(Timeline(entries: ([.now] + moments).map { Entry(content, on: $0) }, policy: .atEnd))
   }
 }
 
@@ -81,11 +88,13 @@ struct WidgetView: View {
 
   private let ink = Color(red: 0.169, green: 0.141, blue: 0.125)
   private let soft = Color(red: 0.459, green: 0.416, blue: 0.384)
+  private let accent = Color(red: 0.604, green: 0.322, blue: 0.188)
 
   var body: some View {
     layout
       .environment(\.layoutDirection, entry.rtl ? .rightToLeft : .leftToRight)
       .containerBackground(for: .widget) { Color(red: 1, green: 0.976, blue: 0.957) }
+      .widgetURL(entry.alert.isEmpty ? nil : URL(string: "tinyfistbump:///notifications"))
   }
 
   @ViewBuilder private var layout: some View {
@@ -106,6 +115,7 @@ struct WidgetView: View {
         VStack(alignment: .leading, spacing: 0) {
           Text(entry.title).font(.headline)
           if !entry.toGo.isEmpty { Text(entry.toGo).font(.subheadline) }
+          if !entry.alert.isEmpty { Text(entry.alert).font(.caption.weight(.semibold)) }
         }
         .lineLimit(1).minimumScaleFactor(0.7)
         Spacer(minLength: 0)
@@ -115,11 +125,14 @@ struct WidgetView: View {
         picture(entry.extraIsAppointment ? 88 : 108)
         VStack(alignment: .leading, spacing: 0) {
           heading
-          if !entry.line.isEmpty || !entry.extra.isEmpty {
+          if !entry.line.isEmpty || !entry.extra.isEmpty || !entry.alert.isEmpty {
             Rectangle().fill(ink.opacity(0.1)).frame(height: 1).padding(.vertical, entry.extraIsAppointment ? 5 : 8)
           }
-          if !entry.line.isEmpty { Text(entry.line).font(.system(size: 14, weight: .medium)).lineLimit(2) }
-          if !entry.extra.isEmpty {
+          // A reminder takes the size's place, or the comparison's when an appointment is shown.
+          if !entry.alert.isEmpty && entry.extraIsAppointment { alertRow }
+          else if !entry.line.isEmpty { Text(entry.line).font(.system(size: 14, weight: .medium)).lineLimit(2) }
+          if !entry.alert.isEmpty && !entry.extraIsAppointment { alertRow.padding(.top, 3) }
+          else if !entry.extra.isEmpty {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
               if entry.extraIsAppointment { Image(systemName: "calendar").font(.system(size: 12)) }
               Text(entry.extra).font(.system(size: 13)).lineLimit(entry.extraIsAppointment ? 2 : 1)
@@ -133,14 +146,23 @@ struct WidgetView: View {
       .foregroundStyle(ink)
     default:
       VStack(alignment: .leading, spacing: 0) {
-        picture(74)
+        picture(entry.alert.isEmpty ? 74 : 54)
         Spacer(minLength: 4)
         heading
+        if !entry.alert.isEmpty { alertRow.padding(.top, 2) }
       }
       .minimumScaleFactor(0.8)
       .frame(maxWidth: .infinity, alignment: .leading)
       .foregroundStyle(ink)
     }
+  }
+
+  private var alertRow: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 4) {
+      Image(systemName: "bell.fill").font(.system(size: 11)).accessibilityHidden(true)
+      Text(entry.alert).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+    }
+    .foregroundStyle(accent)
   }
 
   /// Poppins has no Hebrew letters.

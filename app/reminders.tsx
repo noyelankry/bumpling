@@ -12,6 +12,7 @@ import { currentRole } from '../lib/carePlan'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import { askForNotifications, getPushStatus, type PushStatus } from '../lib/pushNotifications'
 import { loadReminderSettings, remindersSupported, saveReminderSettings, syncReminders } from '../lib/reminders'
+import { redrawWidget } from '../lib/widget'
 import type { ReminderKind, ReminderSetting, ReminderSettings } from '../lib/reminderPlan'
 
 const KINDS: ReminderKind[] = ['bookBy', 'appointments', 'newWeek']
@@ -49,7 +50,7 @@ export default function RemindersScreen() {
     if (!settings) return
     const next = { ...settings, asked: true, [kind]: { ...settings[kind], ...update } }
     setSettings(next)
-    saveReminderSettings(next)
+    saveReminderSettings(next).then(redrawWidget)
     if (update.on && status === 'askable') allow()
   }
 

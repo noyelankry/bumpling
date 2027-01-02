@@ -5,19 +5,22 @@ import { requireOptionalNativeModule } from 'expo'
 import type { WidgetView } from '../components/AndroidWidgetView'
 import i18n from './i18n'
 import { getDateLocale } from './i18n/dateLocale'
+import { widgetLines, type WidgetLine } from './alerts'
 import { babySize, FIRST_FOOT_WEEK, FIRST_SIZE_WEEK } from './babySize'
 import { androidWidgetSupported, drawAndroidWidget } from './androidWidget'
 import type { Entry } from './brainDump'
 import { getItemTitle, LAST_WEEK, lastSeenCarePlan, refreshCareItems, refreshPregnancy, type CareItemWithCustom, type Updates } from './carePlan'
 import { cravingStatus } from './cravings'
 import { FIRST_FRUIT_WEEK, FIRST_WEIGHT_WEEK, fruitOfWeek } from './fruit'
+import { loadReminderSettings } from './reminders'
+import { loadSeenAlerts, seenAlerts } from './seenAlerts'
 import { currentUserId } from './session'
 import { supabase } from './supabase'
 import { today } from './today'
 
-export type WidgetSettings = { picture: 'foot' | 'fruit'; appointment: boolean }
+export type WidgetSettings = { picture: 'foot' | 'fruit'; appointment: boolean; reminders: boolean }
 
-const DEFAULTS: WidgetSettings = { picture: Platform.OS === 'android' ? 'fruit' : 'foot', appointment: false }
+const DEFAULTS: WidgetSettings = { picture: Platform.OS === 'android' ? 'fruit' : 'foot', appointment: false, reminders: false }
 const SETTINGS_KEY = 'tinyfistbump_widget'
 const CRAVINGS_KEY = 'tinyfistbump_widget_cravings'
 const DUE_DAY = 280
@@ -32,6 +35,11 @@ export async function loadWidgetSettings(): Promise<WidgetSettings> {
 
 export async function saveWidgetSettings(settings: WidgetSettings): Promise<void> {
   await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+  await redrawWidget()
+}
+
+/** For changes the care plan doesn't know about: settings, and notifications just seen. */
+export async function redrawWidget(): Promise<void> {
   const seen = await lastSeenCarePlan()
   if (seen) await updateWidget(seen.lmp, seen.items, seen.updates)
 }
@@ -52,7 +60,21 @@ function weekContent(week: number, picture: WidgetSettings['picture']) {
   return { ...base, line: week >= FIRST_FOOT_WEEK ? t('foot', { cm: mm / 10 }) : '', size }
 }
 
-export function widgetContent(lmp: Date, items: CareItemWithCustom[], settings: WidgetSettings) {
+/** Never a test name: anyone can see the widget. */
+function alertText(alert: WidgetLine['alert']): string {
+  if (!alert) return ''
+  return alert.kind === 'book' ? i18n.t('widget:book', { count: alert.count }) : i18n.t(`widget:${alert.kind}`)
+}
+
+async function alertLines(lmp: Date, items: CareItemWithCustom[], updates: Updates, settings: WidgetSettings) {
+  if (!settings.reminders) return []
+  const [reminders] = await Promise.all([loadReminderSettings(), loadSeenAlerts()])
+  // Cravings aren't in these lines, so neither is who is asking.
+  const source = { items, lmp, updates, settings: reminders, entries: [], isPartner: false }
+  return widgetLines(source, seenAlerts() ?? [], new Date()).map(({ from, alert }) => ({ from, text: alertText(alert) }))
+}
+
+export function widgetContent(lmp: Date, items: CareItemWithCustom[], settings: WidgetSettings, alerts: { from: number; text: string }[]) {
   const t = i18n.getFixedT(null, 'widget')
   const toGo = (left: number) => (left > 0 ? t('toGo', { count: left }) : t(left === 0 ? 'dueToday' : 'anyDay'))
   // Rounded, because a clock change makes a day 23 or 25 hours long.
@@ -61,6 +83,7 @@ export function widgetContent(lmp: Date, items: CareItemWithCustom[], settings: 
     lmp: `${lmp.getFullYear()}-${pad(lmp.getMonth() + 1)}-${pad(lmp.getDate())}`,
     rtl: i18n.language === 'he',
     empty: t('empty'),
+    alerts,
     weeks: Array.from({ length: LAST_WEEK + 1 }, (_, week) => weekContent(week, settings.picture)),
     toGo: Array.from({ length: (LAST_WEEK + 1) * 7 }, (_, day) => toGo(DUE_DAY - day)),
     appointments: !settings.appointment ? [] : items
@@ -75,7 +98,7 @@ export function widgetContent(lmp: Date, items: CareItemWithCustom[], settings: 
 
 export async function updateWidget(lmp: Date, items: CareItemWithCustom[], updates: Updates): Promise<void> {
   const settings = await loadWidgetSettings()
-  native?.set(updates === 'on' ? JSON.stringify(widgetContent(lmp, items, settings)) : null)
+  native?.set(updates === 'on' ? JSON.stringify(widgetContent(lmp, items, settings, await alertLines(lmp, items, updates, settings))) : null)
   if (androidWidgetSupported) await drawAndroidWidget(await androidView())
 }
 
@@ -91,7 +114,7 @@ export async function androidView(): Promise<WidgetView> {
   const [seen, settings, waiting] = await Promise.all([lastSeenCarePlan(), loadWidgetSettings(), AsyncStorage.getItem(CRAVINGS_KEY)])
   const base = { rtl: i18n.language === 'he', empty: i18n.t('widget:empty') }
   if (seen?.updates !== 'on') return { ...base, now: null }
-  const content = widgetContent(seen.lmp, seen.items, settings)
+  const content = widgetContent(seen.lmp, seen.items, settings, await alertLines(seen.lmp, seen.items, seen.updates, settings))
   const day = Math.min(Math.max(0, Math.floor((today().getTime() - seen.lmp.getTime()) / DAY_MS)), content.toGo.length - 1)
   const { title, image, line } = content.weeks[Math.floor(day / 7)]
   // "She has…" is written for a partner, so her own widget leaves it out.
@@ -104,6 +127,7 @@ export async function androidView(): Promise<WidgetView> {
       line,
       toGo: content.toGo[day],
       appointment: content.appointments.find(a => a.day >= day)?.text ?? '',
+      alert: content.alerts.filter(a => a.from <= Date.now() / 1000).pop()?.text ?? '',
       cravings: count ? i18n.t('home:cravingsWaiting', { count }) : '',
       cravingsShort: count ? i18n.t('widget:cravings', { count }) : '',
     },

@@ -8,6 +8,10 @@
   "empty": "Open Tiny Fist Bump",
   "cravings_one": "{{count}} craving waiting",
   "cravings_other": "{{count}} cravings waiting",
+  "visitToday": "Visit today",
+  "visitTomorrow": "Visit tomorrow",
+  "book_one": "1 thing to book",
+  "book_other": "{{count}} things to book",
   "section": "Widget",
   "add": "On your home screen",
   "addSub": "Hold an empty spot, tap Edit, then Add Widget",
@@ -16,5 +20,7 @@
   "pictureFoot": "Footprint",
   "pictureFruit": "Fruit",
   "appointment": "Next appointment",
-  "appointmentSub": "Anyone who sees your phone can read it"
+  "appointmentSub": "Anyone who sees your phone can read it",
+  "reminders": "Reminders",
+  "remindersSub": "Appointments and things to book, never the test names"
 }

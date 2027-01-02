@@ -464,3 +464,4 @@ An account can have any number of pregnancies. Migration `previous_pregnancies` 
 
 - `lib/alerts.ts` works the list out from the care plan, the cravings and the reminder settings each time. Nothing is stored about what was sent, so a handled thing can't linger.
 - `lib/seenAlerts.ts` keeps the ids already shown, per account, on the phone. An id includes the reminder's time, so a moved appointment or the day-before reminder counts as new. A craving's id is forgotten once it moves on, so one asked for again is new too. That happens only when entries have just loaded: two screens with different data would otherwise undo each other in a loop.
+- **Widget**: `widgetLines()` works out 14 days of the reminder line ahead, since an iPhone widget can't ask the app. After that it goes blank until the app is opened. Android works out the current line on each refresh.

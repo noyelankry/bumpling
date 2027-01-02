@@ -112,6 +112,7 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header. Pre
 
 - Home screen (small and medium) and lock screen: the week, days to go, and a footprint or the week's fruit. The medium one adds the estimated size.
 - Profile → Widget picks the picture and can show the next appointment, which is off by default because anyone who sees the phone can read it.
+- "Reminders", also off by default, adds one line: a visit today or tomorrow, or how many things there are to book. It never names a test, and leaves once seen in the notifications list. A visit comes first. Tapping the widget then opens the list. On the lock screen only the rectangular one shows it.
 - The widget's picture and the fruit card on Today are separate settings.
 - It moves to the next day by itself, and is emptied on log out and account deletion.
 
@@ -119,7 +120,7 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header. Pre
 
 - Home screen, one widget that can be resized: the week's fruit (or a footprint), the week, days to go and the fruit comparison.
 - On a partner's phone it also says how many cravings are waiting, never which ones. Tapping that opens Cravings. With none waiting it disappears, and her own phone never shows it.
-- The same Profile settings as on iPhone, with the fruit as the default picture and the next appointment off.
+- The same Profile settings as on iPhone, with the fruit as the default picture, and the next appointment and reminders off. Waiting cravings come before a reminder.
 - It refreshes when the app is used and about every 30 minutes by itself, so a craving can show here later than its notification.
 - It is emptied on log out and account deletion.
 

@@ -10,6 +10,11 @@
   "cravings_one": "חשק אחד מחכה",
   "cravings_two": "שני חשקים מחכים",
   "cravings_other": "{{count}} חשקים מחכים",
+  "visitToday": "יש תור היום",
+  "visitTomorrow": "יש תור מחר",
+  "book_one": "תור אחד לקבוע",
+  "book_two": "שני תורים לקבוע",
+  "book_other": "{{count}} תורים לקבוע",
   "section": "וידג'ט",
   "add": "במסך הבית",
   "addSub": "לחיצה ארוכה על מקום ריק, עריכה, ואז הוספת וידג'ט",
@@ -18,5 +23,7 @@
   "pictureFoot": "כף רגל",
   "pictureFruit": "פרי",
   "appointment": "התור הבא",
-  "appointmentSub": "כל מי שרואה את הטלפון יכול לקרוא אותו"
+  "appointmentSub": "כל מי שרואה את הטלפון יכול לקרוא אותו",
+  "reminders": "תזכורות",
+  "remindersSub": "תורים קרובים ודברים לקבוע, בלי שמות הבדיקות"
 }

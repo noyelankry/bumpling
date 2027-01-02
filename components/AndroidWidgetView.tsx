@@ -4,7 +4,7 @@ import { FlexWidget, ImageWidget, SvgWidget, TextWidget, type ColorProp } from '
 export type WidgetView = {
   rtl: boolean
   empty: string
-  now: { title: string; toGo: string; line: string; image: string; appointment: string; cravings: string; cravingsShort: string } | null
+  now: { title: string; toGo: string; line: string; image: string; appointment: string; alert: string; cravings: string; cravingsShort: string } | null
 }
 
 const PICTURES: Record<string, number> = {
@@ -40,6 +40,8 @@ const PICTURES: Record<string, number> = {
 
 const HEART = '<svg viewBox="0 0 24 24"><path fill="#C9705A" d="M12 21C5 15.5 2 12.3 2 8.5 2 5.4 4.4 3 7.4 3 9.2 3 11 3.9 12 5.3 13 3.9 14.8 3 16.6 3 19.6 3 22 5.4 22 8.5 22 12.3 19 15.5 12 21Z"/></svg>'
 const CALENDAR = '<svg viewBox="0 0 24 24"><path fill="none" stroke="#756A62" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 5H19A2 2 0 0 1 21 7V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V7A2 2 0 0 1 5 5ZM3 10H21M8 3V6M16 3V6"/></svg>'
+
+const BELL = '<svg viewBox="0 0 24 24"><path fill="none" stroke="#9A5230" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 17V11A6 6 0 0 1 18 11V17L20 19H4ZM10 22H14M12 3V5"/></svg>'
 
 const INK = '#2B2420'
 const SOFT = '#756A62'
@@ -78,7 +80,7 @@ export function AndroidWidgetView({ view, width, height }: { view: WidgetView; w
   )
   if (!now) return card(text(view.empty, 16, INK, 'center', true, 2))
 
-  const strip = now.cravings !== '' && height >= (wide ? 130 : 160)
+  const strip = (now.cravings !== '' || now.alert !== '') && height >= (wide ? 130 : 160)
   const free = height - 24 - (strip ? 42 : 0)
 
   if (!wide) {
@@ -87,17 +89,20 @@ export function AndroidWidgetView({ view, width, height }: { view: WidgetView; w
       picture >= 30 && <ImageWidget image={PICTURES[now.image]} imageWidth={picture} imageHeight={picture} />,
       text(now.title, 17, INK, 'center', true),
       text(now.toGo, 13, SOFT, 'center'),
-      strip && craving(now.cravingsShort, rtl, true),
+      strip && notice(now.cravingsShort, now.alert, rtl, true),
     ])
   }
 
   const picture = Math.round(Math.max(40, Math.min(free, 104, width * 0.32)))
   const cravings = width < 300 ? now.cravingsShort : now.cravings
-  // Too short for the strip: cravings take the place of the smaller rows.
-  const inline = cravings !== '' && !strip
+  const first = cravings || now.alert
+  // Too short for the strip: it takes the place of the smaller rows.
+  const inline = first !== '' && !strip
+  // Cravings have the strip, so a reminder takes the fruit's row.
+  const alert = strip && cravings !== '' && now.alert !== '' && free >= 72
   // Each row is dropped when the widget is too short for it, least important first.
-  const appointment = !inline && now.appointment !== '' && free >= 76
-  const line = !inline && now.line !== '' && free >= (appointment ? 94 : 72)
+  const appointment = !inline && now.appointment !== '' && free >= (alert ? 94 : 76)
+  const line = !inline && !alert && now.line !== '' && free >= (appointment ? 94 : 72)
   return card([
     <FlexWidget style={{ width: 'match_parent', flex: 1, flexDirection: 'row', alignItems: 'center' }}>
       {ordered([
@@ -108,21 +113,23 @@ export function AndroidWidgetView({ view, width, height }: { view: WidgetView; w
             text(now.toGo, 14, INK, side),
             line && text(now.line, 13, SOFT, side, false, free >= (appointment ? 112 : 92) ? 2 : 1),
             appointment && iconRow(CALENDAR, now.appointment, SOFT),
-            inline && iconRow(HEART, cravings, ACCENT),
+            alert && iconRow(BELL, now.alert, ACCENT),
+            inline && iconRow(cravings ? HEART : BELL, first, ACCENT),
           ]}
         </FlexWidget>,
       ])}
     </FlexWidget>,
-    strip && craving(cravings, rtl, false),
+    strip && notice(cravings, now.alert, rtl, false),
   ])
 }
 
-function craving(words: string, rtl: boolean, small: boolean) {
+/** Cravings first; a reminder when none are waiting. */
+function notice(cravings: string, alert: string, rtl: boolean, small: boolean) {
   const row = [
-    !small && <SvgWidget svg={HEART} style={{ width: 16, height: 16 }} />,
+    !small && <SvgWidget svg={cravings ? HEART : BELL} style={{ width: 16, height: 16 }} />,
     <FlexWidget style={{ flex: 1, [rtl ? 'marginRight' : 'marginLeft']: small ? 0 : 8 }}>
       <TextWidget
-        text={words}
+        text={cravings || alert}
         maxLines={1}
         truncate="END"
         allowFontScaling={false}
@@ -133,7 +140,7 @@ function craving(words: string, rtl: boolean, small: boolean) {
   return (
     <FlexWidget
       clickAction="OPEN_URI"
-      clickActionData={{ uri: 'tinyfistbump:///cravings' }}
+      clickActionData={{ uri: cravings ? 'tinyfistbump:///cravings' : 'tinyfistbump:///notifications' }}
       style={{ width: 'match_parent', height: 36, marginTop: 6, flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8E3D4', borderRadius: 16, paddingHorizontal: small ? 6 : 12 }}
     >
       {rtl ? row.reverse() : row}

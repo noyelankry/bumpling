@@ -21,6 +21,7 @@ import { subscribeToTable } from '../lib/supabase'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 import { useAlerts } from '../lib/useAlerts'
 import { useCarePlan } from '../lib/useCarePlan'
+import { redrawWidget } from '../lib/widget'
 
 export default function NotificationsScreen() {
   const router = useRouter()
@@ -53,7 +54,7 @@ export default function NotificationsScreen() {
   useEffect(() => {
     if (!unseen.length) return
     setFresh(now => [...now, ...unseen])
-    saveSeenAlerts(alerts.map(a => a.id))
+    saveSeenAlerts(alerts.map(a => a.id)).then(redrawWidget)
   }, [unseen.join()])
 
   function words(alert: Alert): { title: string; detail?: string; when?: string } {

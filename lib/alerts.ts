@@ -22,10 +22,11 @@ export type AlertSource = {
   entries: Entry[]
 }
 
-function isOver(item: CareItem, now: Date): boolean {
+/** When a booked appointment begins, if it has a time. */
+function startOf(item: CareItem): Date | null {
   const time = parseTimeLabel(item.scheduledTimeLabel)
   const day = item.scheduledAt
-  return !!time && !!day && new Date(day.getFullYear(), day.getMonth(), day.getDate(), time.hours, time.minutes) <= now
+  return time && day ? new Date(day.getFullYear(), day.getMonth(), day.getDate(), time.hours, time.minutes) : null
 }
 
 function fromReminders({ items, lmp, updates, settings: saved }: AlertSource, now: Date): Alert[] {
@@ -42,10 +43,44 @@ function fromReminders({ items, lmp, updates, settings: saved }: AlertSource, no
       if (r.week === gestationalAge(lmp, now).weeks) alerts.set('week', { ...base, kind: 'newWeek', week: r.week })
     } else if (r.kind === 'visitTomorrow' || r.kind === 'visitSoon') {
       const [item] = r.items
-      if (!isOver(item, now)) alerts.set(`visit-${item.id}`, { ...base, kind: 'visit', item, today: daysBetween(now, item.scheduledAt!) === 0, time: r.time })
+      const start = startOf(item)
+      if (!start || start > now) alerts.set(`visit-${item.id}`, { ...base, kind: 'visit', item, today: daysBetween(now, item.scheduledAt!) === 0, time: r.time })
     }
   }
   return [...alerts.values()]
+}
+
+export type WidgetLine = { from: number; alert: { kind: 'visitToday' | 'visitTomorrow' } | { kind: 'book'; count: number } | null }
+
+const WIDGET_DAYS = 14
+
+function widgetAlert(source: AlertSource, seen: string[], now: Date): WidgetLine['alert'] {
+  const unseen = fromReminders(source, now).filter(a => !seen.includes(a.id))
+  const visits = unseen.flatMap(a => (a.kind === 'visit' ? [a.today] : []))
+  if (visits.length) return { kind: visits.includes(true) ? 'visitToday' : 'visitTomorrow' }
+  const count = unseen.reduce((sum, a) => sum + (a.kind === 'book' ? a.items.length : 0), 0)
+  return count ? { kind: 'book', count } : null
+}
+
+/** What the widget says from each moment (epoch seconds) on, worked out ahead because an iPhone widget can't ask the app. */
+export function widgetLines(source: AlertSource, seen: string[], now: Date): WidgetLine[] {
+  const settings = activeSettings(source.settings, source.updates)
+  if (!settings) return []
+  const midnight = (days: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days)
+  const end = midnight(WIDGET_DAYS)
+  const moments = [
+    ...Array.from({ length: WIDGET_DAYS - 1 }, (_, i) => midnight(i + 1)),
+    ...allReminders(source.items, source.lmp, settings, now).map(r => r.at),
+    ...source.items.flatMap(item => startOf(item) ?? []),
+  ].filter(at => at > now && at < end).sort((a, b) => a.getTime() - b.getTime())
+
+  // The first has no start time, so redrawing the same day writes the same thing.
+  const lines: WidgetLine[] = [{ from: 0, alert: widgetAlert(source, seen, now) }]
+  for (const at of moments) {
+    const alert = widgetAlert(source, seen, at)
+    if (JSON.stringify(alert) !== JSON.stringify(lines[lines.length - 1].alert)) lines.push({ from: at.getTime() / 1000, alert })
+  }
+  return [...lines, { from: end.getTime() / 1000, alert: null }]
 }
 
 const cravingAlertId = (e: Entry) => `${e.onTheWay ? 'onTheWay' : 'craving'}-${e.id}`

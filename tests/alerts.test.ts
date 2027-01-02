@@ -1,4 +1,4 @@
-import { currentAlerts, stillSeen, type AlertSource } from '../lib/alerts'
+import { currentAlerts, stillSeen, widgetLines, type AlertSource } from '../lib/alerts'
 import type { Entry } from '../lib/brainDump'
 import { DEFAULT_REMINDERS, PARTNER_REMINDERS } from '../lib/reminderPlan'
 
@@ -54,4 +54,28 @@ test('a craving that moved on is forgotten, so asking again is new', () => {
   const seen = ['craving-c', 'onTheWay-d', 'visit-soon-scan@1']
   expect(stillSeen(seen, [craving({}), craving({ id: 'd', onTheWay: true })])).toEqual(seen)
   expect(stillSeen(seen, [craving({ onTheWay: true }), craving({ id: 'd', done: true })])).toEqual(['visit-soon-scan@1'])
+})
+
+test('widget: worked out ahead, until it starts, and never repeats what was seen', () => {
+  const now = new Date(2026, 4, 18, 12)
+  const lines = (seen: string[]) => widgetLines(source({ items: [visit] }), seen, now).map(l => [l.from && new Date(l.from * 1000).toString(), l.alert?.kind])
+  const end = [new Date(2026, 5, 1).toString(), undefined]
+  expect(lines([])).toEqual([
+    [0, undefined],
+    [new Date(2026, 4, 19, 19).toString(), 'visitTomorrow'],
+    [new Date(2026, 4, 20).toString(), 'visitToday'],
+    [new Date(2026, 4, 20, 10, 30).toString(), undefined],
+    end,
+  ])
+  const evening = new Date(2026, 4, 19, 19).getTime()
+  expect(lines([`visit-tomorrow-scan@${evening}`])[1]).toEqual([new Date(2026, 4, 20, 8, 30).toString(), 'visitToday'])
+})
+
+test('widget: counts everything to book, and an appointment comes first', () => {
+  const now = new Date(2026, 4, 21, 12)
+  const first = (o: Partial<AlertSource>) => widgetLines(source(o), [], now)[0].alert
+  const later = { ...scan, id: 'b', bookingLeadDays: 9 }
+  expect(first({ items: [scan, later] })).toEqual({ kind: 'book', count: 2 })
+  expect(first({ items: [scan, { ...visit, id: 'v', scheduledAt: new Date(2026, 4, 21), scheduledTimeLabel: '15:00' }] })).toEqual({ kind: 'visitToday' })
+  expect(widgetLines(source({ items: [scan], updates: 'stopped' }), [], now)).toEqual([])
 })

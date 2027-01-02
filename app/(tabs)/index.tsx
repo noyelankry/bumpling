@@ -34,7 +34,7 @@ import { loadReminderSettings, remindersSupported, saveReminderSettings } from '
 import type { ReminderSetting, ReminderSettings } from '../../lib/reminderPlan'
 import { FIRST_SIZE_WEEK } from '../../lib/babySize'
 import { FIRST_FRUIT_WEEK, loadShowFruit } from '../../lib/fruit'
-import { updateWidgetCravings } from '../../lib/widget'
+import { redrawWidget, updateWidgetCravings } from '../../lib/widget'
 import { getWeeklyFact } from '../../lib/pregnancyContent'
 
 export default function HomeScreen() {
@@ -90,6 +90,7 @@ export default function HomeScreen() {
     setReminders(next)
     if (yes) await askForNotifications()
     await saveReminderSettings(next)
+    redrawWidget()
   }
 
   function keepGoing() {

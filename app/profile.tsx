@@ -332,6 +332,19 @@ export default function ProfileScreen() {
                   />
                 }
               />
+              <Row
+                icon="bell"
+                title={tWidget('reminders')}
+                sub={tWidget('remindersSub')}
+                end={
+                  <Switch
+                    value={widget.reminders}
+                    onValueChange={reminders => changeWidget({ reminders })}
+                    trackColor={{ true: colors.lavenderDeep, false: colors.border }}
+                    accessibilityLabel={tWidget('reminders')}
+                  />
+                }
+              />
             </Section>
           )}
 
