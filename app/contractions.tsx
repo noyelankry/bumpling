@@ -28,6 +28,7 @@ const approxMinutes = (ms: number) => String(Math.max(1, Math.round(ms / 60_000)
 export default function ContractionsScreen() {
   const router = useRouter()
   const { t } = useTranslation('contractions')
+  const { t: tBag } = useTranslation('bag')
   const { t: tCommon } = useTranslation('common')
   const { back: backIcon } = useDirectionalIcon()
   const [list, setList] = useState<Contraction[] | null>(null)
@@ -281,6 +282,11 @@ export default function ContractionsScreen() {
           </TouchableOpacity>
         )}
 
+        {session.length > 0 && (
+          <TouchableOpacity style={styles.textBtn} accessibilityRole="button" onPress={() => router.push('/hospital-bag?leaving=1')}>
+            <Text style={styles.textBtnLabel}>{tBag('leaving')}</Text>
+          </TouchableOpacity>
+        )}
         {session.length > 0 && <Text style={styles.sectionTitle}>{t('history')}</Text>}
         {rows(session)}
         {earlier.length > 0 && <Text style={styles.sectionTitle}>{t('earlier')}</Text>}

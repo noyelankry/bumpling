@@ -14,6 +14,7 @@ import enPlan from './locales/en/plan.json'
 import enReminders from './locales/en/reminders.json'
 import enAlerts from './locales/en/alerts.json'
 import enBabySize from './locales/en/babySize.json'
+import enBag from './locales/en/bag.json'
 import enBumpPhotos from './locales/en/bumpPhotos.json'
 import enBrainDump from './locales/en/brainDump.json'
 import enUpdates from './locales/en/updates.json'
@@ -52,6 +53,7 @@ import hePlan from './locales/he/plan.json'
 import heReminders from './locales/he/reminders.json'
 import heAlerts from './locales/he/alerts.json'
 import heBabySize from './locales/he/babySize.json'
+import heBag from './locales/he/bag.json'
 import heBumpPhotos from './locales/he/bumpPhotos.json'
 import heBrainDump from './locales/he/brainDump.json'
 import heUpdates from './locales/he/updates.json'
@@ -81,8 +83,8 @@ import hePregnancies from './locales/he/pregnancies.json'
 export const defaultNS = 'common'
 
 export const resources = {
-  en: { common: enCommon, auth: enAuth, onboarding: enOnboarding, lmp: enLmp, carePlan: enCarePlan, catchUp: enCatchUp, catchUpReview: enCatchUpReview, booked: enBooked, home: enHome, plan: enPlan, reminders: enReminders, alerts: enAlerts, babySize: enBabySize, bumpPhotos: enBumpPhotos, brainDump: enBrainDump, cravings: enCravings, fruit: enFruit, widget: enWidget, updates: enUpdates, business: enBusiness, appointmentDetail: enAppointmentDetail, addItem: enAddItem, appointments: enAppointments, editBrainDump: enEditBrainDump, profile: enProfile, tabs: enTabs, birthPrefs: enBirthPrefs, prepareForBirth: enPrepareForBirth, birthPreferences: enBirthPreferences, birthPreferencesSummary: enBirthPreferencesSummary, birthPlanDocument: enBirthPlanDocument, legal: enLegal, changePassword: enChangePassword, changeLmp: enChangeLmp, partnerHome: enPartnerHome, contractions: enContractions, support: enSupport, pregnancies: enPregnancies },
-  he: { common: heCommon, auth: heAuth, onboarding: heOnboarding, lmp: heLmp, carePlan: heCarePlan, catchUp: heCatchUp, catchUpReview: heCatchUpReview, booked: heBooked, home: heHome, plan: hePlan, reminders: heReminders, alerts: heAlerts, babySize: heBabySize, bumpPhotos: heBumpPhotos, brainDump: heBrainDump, cravings: heCravings, fruit: heFruit, widget: heWidget, updates: heUpdates, business: heBusiness, appointmentDetail: heAppointmentDetail, addItem: heAddItem, appointments: heAppointments, editBrainDump: heEditBrainDump, profile: heProfile, tabs: heTabs, birthPrefs: heBirthPrefs, prepareForBirth: hePrepareForBirth, birthPreferences: heBirthPreferences, birthPreferencesSummary: heBirthPreferencesSummary, birthPlanDocument: heBirthPlanDocument, legal: heLegal, changePassword: heChangePassword, changeLmp: heChangeLmp, partnerHome: hePartnerHome, contractions: heContractions, support: heSupport, pregnancies: hePregnancies },
+  en: { common: enCommon, auth: enAuth, onboarding: enOnboarding, lmp: enLmp, carePlan: enCarePlan, catchUp: enCatchUp, catchUpReview: enCatchUpReview, booked: enBooked, home: enHome, plan: enPlan, reminders: enReminders, alerts: enAlerts, bag: enBag, babySize: enBabySize, bumpPhotos: enBumpPhotos, brainDump: enBrainDump, cravings: enCravings, fruit: enFruit, widget: enWidget, updates: enUpdates, business: enBusiness, appointmentDetail: enAppointmentDetail, addItem: enAddItem, appointments: enAppointments, editBrainDump: enEditBrainDump, profile: enProfile, tabs: enTabs, birthPrefs: enBirthPrefs, prepareForBirth: enPrepareForBirth, birthPreferences: enBirthPreferences, birthPreferencesSummary: enBirthPreferencesSummary, birthPlanDocument: enBirthPlanDocument, legal: enLegal, changePassword: enChangePassword, changeLmp: enChangeLmp, partnerHome: enPartnerHome, contractions: enContractions, support: enSupport, pregnancies: enPregnancies },
+  he: { common: heCommon, auth: heAuth, onboarding: heOnboarding, lmp: heLmp, carePlan: heCarePlan, catchUp: heCatchUp, catchUpReview: heCatchUpReview, booked: heBooked, home: heHome, plan: hePlan, reminders: heReminders, alerts: heAlerts, bag: heBag, babySize: heBabySize, bumpPhotos: heBumpPhotos, brainDump: heBrainDump, cravings: heCravings, fruit: heFruit, widget: heWidget, updates: heUpdates, business: heBusiness, appointmentDetail: heAppointmentDetail, addItem: heAddItem, appointments: heAppointments, editBrainDump: heEditBrainDump, profile: heProfile, tabs: heTabs, birthPrefs: heBirthPrefs, prepareForBirth: hePrepareForBirth, birthPreferences: heBirthPreferences, birthPreferencesSummary: heBirthPreferencesSummary, birthPlanDocument: heBirthPlanDocument, legal: heLegal, changePassword: heChangePassword, changeLmp: heChangeLmp, partnerHome: hePartnerHome, contractions: heContractions, support: heSupport, pregnancies: hePregnancies },
 } as const
 
 i18next.use(initReactI18next).init({

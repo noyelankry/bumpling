@@ -7,7 +7,7 @@ const lmp = new Date(2026, 2, 1)
 const scan = { id: 'scan', title: 'Scan', windowStartWeek: 11, windowEndWeek: 13, bookingLeadDays: 10 }
 const visit = { ...scan, scheduledAt: new Date(2026, 4, 20), scheduledTimeLabel: '10:30' }
 const craving = (o: Partial<Entry>): Entry => ({ id: 'c', text: 'Pizza', kind: 'craving', tags: [], done: false, onTheWay: false, createdAt: '2026-05-01T10:00:00Z', sharedWithPartner: true, ...o })
-const source = (o: Partial<AlertSource>): AlertSource => ({ items: [], lmp, updates: 'on', isPartner: false, settings: DEFAULT_REMINDERS, entries: [], ...o })
+const source = (o: Partial<AlertSource>): AlertSource => ({ items: [], lmp, updates: 'on', isPartner: false, settings: DEFAULT_REMINDERS, entries: [], bagLeft: 0, ...o })
 const kinds = (o: Partial<AlertSource>, now: Date) => currentAlerts(source(o), now).map(a => a.kind)
 
 test('something to book: listed from its first reminder until the window closes, once', () => {
@@ -78,4 +78,12 @@ test('widget: counts everything to book, and an appointment comes first', () => 
   expect(first({ items: [scan, later] })).toEqual({ kind: 'book', count: 2 })
   expect(first({ items: [scan, { ...visit, id: 'v', scheduledAt: new Date(2026, 4, 21), scheduledTimeLabel: '15:00' }] })).toEqual({ kind: 'visitToday' })
   expect(widgetLines(source({ items: [scan], updates: 'stopped' }), [], now)).toEqual([])
+})
+
+test('the hospital bag: from week 35 until everything but the last-minute things is packed', () => {
+  const week = (n: number) => new Date(2026, 2, 1 + n * 7, 12)
+  expect(kinds({ bagLeft: 3 }, week(34))).toEqual([])
+  expect(kinds({ bagLeft: 3 }, week(35))).toEqual(['bag'])
+  expect(kinds({ bagLeft: 0 }, week(35))).toEqual([])
+  expect(kinds({ bagLeft: 3, updates: 'stopped' }, week(35))).toEqual([])
 })

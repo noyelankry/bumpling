@@ -92,6 +92,15 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header. Pre
 - Done ones added more than three days ago fold into "Earlier cravings". Nothing is deleted.
 - Each time one is marked done or asked for again is saved, with who did it and when, for a later recap. Nothing shows this yet. Deleting a craving deletes its history.
 
+### Hospital bag
+
+- A shared list in four parts: for her, for the baby, for her partner, and at the last minute. It opens from Prepare for birth; a partner opens it from Plan.
+- The parts are four small cards, each with its own count, and only the chosen one's items show. What's ticked moves into a folded "Packed" group a moment later. Removing is behind Edit. When everything is packed, the fist bump appears.
+- It starts with general suggestions and says to ask the hospital what it provides. No brands, prices or shops. Her partner can change everything she can.
+- A suggestion can be marked "Not needed" and brought back. Their own additions can be deleted.
+- From week 35 the notifications list says what's left, until everything but the last-minute things is packed. No notification is sent, and it's silent while updates are off.
+- During contractions, the timer links to the list with the last-minute things first. It never says when to leave.
+
 ### Reminders (phones only)
 
 - Three kinds, each with its own switch and time:
@@ -181,6 +190,7 @@ English and Hebrew, switchable in Profile. Hebrew mirrors the layout, icons and 
 | Today | See the week, estimated size, fruit card and waiting cravings; follow live contractions while she shares them |
 | Plan and appointments | Read |
 | Birth plan | Read the summary |
+| Hospital bag | Everything she can: pack, add, remove |
 | Brain dump | Read only the notes she shares, with their photos if her backup is on |
 | Cravings | Read shared ones, and say they're on it |
 | Reminders | Their own, on their own phone |
@@ -193,7 +203,7 @@ Changing the partner's email removes their access to every pregnancy after a con
 
 | Data | Place |
 |---|---|
-| Profile, dates, care plan, notes, cravings and their history, birth preferences, for the current and previous pregnancies | Supabase |
+| Profile, dates, care plan, notes, cravings and their history, birth preferences, the hospital bag, for the current and previous pregnancies | Supabase |
 | Note photos | The phone, plus a private storage bucket if the backup is on |
 | Bump photos | The phone only |
 | Contraction history, the birth-day plan | The phone only; a copy of the current contractions is stored while live sharing is on |

@@ -18,6 +18,7 @@ export default function PrepareForBirthScreen() {
   const router = useRouter()
   const { t } = useTranslation('prepareForBirth')
   const { t: tContractions } = useTranslation('contractions')
+  const { t: tBag } = useTranslation('bag')
   const { t: tTopics } = useTranslation('birthPrefs')
   const { t: tCommon } = useTranslation('common')
   const { back: backIcon, forward, arrowForward } = useDirectionalIcon()
@@ -70,6 +71,17 @@ export default function PrepareForBirthScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.introTitle}>{t('introTitle')}</Text>
             <Text style={styles.introSub}>{t('introSub')}</Text>
+          </View>
+          <Ionicons name={forward} size={20} color={colors.textSecondary} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={[styles.introCard, { backgroundColor: colors.sage }]} activeOpacity={0.8} onPress={() => router.push('/hospital-bag')} accessibilityRole="button">
+          <View style={styles.introIconChip}>
+            <Ionicons name="bag-handle-outline" size={24} color={colors.scheduledDot} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.introTitle}>{tBag('title')}</Text>
+            <Text style={styles.introSub}>{tBag('cardSub')}</Text>
           </View>
           <Ionicons name={forward} size={20} color={colors.textSecondary} />
         </TouchableOpacity>

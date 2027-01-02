@@ -69,8 +69,8 @@ function alertText(alert: WidgetLine['alert']): string {
 async function alertLines(lmp: Date, items: CareItemWithCustom[], updates: Updates, settings: WidgetSettings) {
   if (!settings.reminders) return []
   const [reminders] = await Promise.all([loadReminderSettings(), loadSeenAlerts()])
-  // Cravings aren't in these lines, so neither is who is asking.
-  const source = { items, lmp, updates, settings: reminders, entries: [], isPartner: false }
+  // Only reminders are in these lines, so the rest is left empty.
+  const source = { items, lmp, updates, settings: reminders, entries: [], isPartner: false, bagLeft: 0 }
   return widgetLines(source, seenAlerts() ?? [], new Date()).map(({ from, alert }) => ({ from, text: alertText(alert) }))
 }
 

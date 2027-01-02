@@ -28,6 +28,7 @@ export default function NotificationsScreen() {
   const { t } = useTranslation('alerts')
   const { t: tReminders } = useTranslation('reminders')
   const { t: tCravings } = useTranslation('cravings')
+  const { t: tBag } = useTranslation('bag')
   const { t: tCommon } = useTranslation('common')
   const { back, forward } = useDirectionalIcon()
   const plan = useCarePlan()
@@ -62,6 +63,7 @@ export default function NotificationsScreen() {
       case 'book': return { title: t('book', { count: alert.items.length }), detail: alert.items.map(getItemTitle).join('\n'), when: t('bookBy', { date: formatDate(alert.bookBy) }) }
       case 'visit': return { title: t(alert.today ? 'visitToday' : 'visitTomorrow'), detail: getItemTitle(alert.item), when: alert.time && t('at', { time: formatTimeLabel(alert.time) }) }
       case 'newWeek': return { title: tReminders('push.newWeekTitle', { week: alert.week }), detail: tReminders('push.newWeekBody') }
+      case 'bag': return { title: tBag('alert'), detail: tBag('left', { count: alert.left }) }
       case 'craving': return { title: t('craving'), detail: alert.text, when: formatRelativeTime(alert.at.toISOString()) }
       case 'onTheWay': return { title: t('onTheWay', { name: partnerName || tCravings('yourPartner') }), detail: alert.text }
     }
@@ -116,7 +118,7 @@ export default function NotificationsScreen() {
               <View style={[styles.chip, isCraving && styles.chipCraving]}>
                 {isCraving
                   ? <PenIcon name={cravingIcon(alert.text)} size={26} />
-                  : <Ionicons name={alert.kind === 'newWeek' ? 'sparkles-outline' : 'calendar-outline'} size={20} color={colors.primaryDark} />}
+                  : <Ionicons name={alert.kind === 'newWeek' ? 'sparkles-outline' : alert.kind === 'bag' ? 'bag-handle-outline' : 'calendar-outline'} size={20} color={colors.primaryDark} />}
               </View>
               <View style={styles.words}>
                 <View style={styles.titleRow}>

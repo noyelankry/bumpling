@@ -16,6 +16,7 @@ const OWNER_COLUMN = {
   brain_dump_entries: 'user_id',
   craving_events: null, // RLS shows these only to the notes' owner.
   birth_preferences: 'user_id',
+  checklist_items: 'user_id',
   partner_contacts: 'user_id',
   mom_contacts: 'user_id',
   consent_logs: 'user_id',

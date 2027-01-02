@@ -38,6 +38,7 @@ export default function PlanScreen() {
   const today = useToday()
   const router = useRouter()
   const { t } = useTranslation('plan')
+  const { t: tBag } = useTranslation('bag')
   const { t: tAppointments } = useTranslation('appointments')
   const { forward } = useDirectionalIcon()
   const { items, lmp, isPartnerView, hasPregnancy, hasItems, updates } = useCarePlan()
@@ -202,6 +203,19 @@ export default function PlanScreen() {
           </TouchableOpacity>
         )}
 
+        {isPartnerView && (
+          <TouchableOpacity style={[styles.addCustomCard, styles.bagCard]} activeOpacity={0.7} onPress={() => router.push('/hospital-bag')} accessibilityRole="button">
+            <View style={styles.addCustomIconChip}>
+              <Ionicons name="bag-handle-outline" size={22} color={colors.lavenderDeep} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.addCustomTitle}>{tBag('title')}</Text>
+              <Text style={styles.addCustomSub}>{tBag('cardSubPartner')}</Text>
+            </View>
+            <Ionicons name={forward} size={18} color={colors.textSecondary} />
+          </TouchableOpacity>
+        )}
+
         {/* TODO: gate behind age.weeks once past onboarding, e.g. >= 25. */}
         <TouchableOpacity
           style={styles.birthPrepCard}
@@ -264,6 +278,7 @@ const styles = StyleSheet.create({
   pastCheckupsTitle:    { fontFamily: fonts.headline, fontSize: 15, color: colors.textPrimary },
   pastCheckupsSub:      { fontSize: 12, color: colors.textPrimary, opacity: 0.65, marginTop: 2, lineHeight: 17 },
 
+  bagCard:           { marginBottom: spacing.sm },
   addCustomCard:     { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.sm, marginBottom: spacing.lg, borderWidth: 1, borderColor: colors.border, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
   addCustomIconChip: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: colors.lavender, alignItems: 'center', justifyContent: 'center' },
   addCustomTitle:    { fontFamily: fonts.headline, fontSize: 15, color: colors.textPrimary },

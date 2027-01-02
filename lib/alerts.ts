@@ -1,7 +1,7 @@
 // What the bell lists: worked out from the plan and the cravings, so nothing handled stays. No device or network access.
 import type { Entry } from './brainDump'
 import type { Updates } from './carePlan'
-import { daysBetween, gestationalAge, type CareItem } from './pregnancy'
+import { addDays, daysBetween, gestationalAge, type CareItem } from './pregnancy'
 import { activeSettings, allReminders, type ReminderSettings } from './reminderPlan'
 import { parseTimeLabel } from './timeLabel'
 
@@ -11,6 +11,7 @@ export type Alert = { id: string; at: Date; path: string } & (
   | { kind: 'visit'; item: CareItem; today: boolean; time?: string }
   | { kind: 'newWeek'; week: number }
   | { kind: 'craving' | 'onTheWay'; text: string }
+  | { kind: 'bag'; left: number }
 )
 
 export type AlertSource = {
@@ -20,6 +21,15 @@ export type AlertSource = {
   isPartner: boolean
   settings: ReminderSettings
   entries: Entry[]
+  /** Things still to pack; 0 while that isn't known or doesn't matter yet. */
+  bagLeft: number
+}
+
+const BAG_WEEK = 35
+
+/** Whether the hospital bag belongs in the list, so whether it's worth loading. */
+export function isBagTime(lmp: Date, updates: Updates | null, now: Date): boolean {
+  return updates === 'on' && gestationalAge(lmp, now).weeks >= BAG_WEEK
 }
 
 /** When a booked appointment begins, if it has a time. */
@@ -99,7 +109,12 @@ function fromCravings({ entries, isPartner }: AlertSource): Alert[] {
     })
 }
 
+function fromBag({ lmp, updates, bagLeft }: AlertSource, now: Date): Alert[] {
+  if (!bagLeft || !isBagTime(lmp, updates, now)) return []
+  return [{ id: 'bag', kind: 'bag', left: bagLeft, at: addDays(lmp, BAG_WEEK * 7), path: '/hospital-bag' }]
+}
+
 /** Newest first. */
 export function currentAlerts(source: AlertSource, now: Date): Alert[] {
-  return [...fromReminders(source, now), ...fromCravings(source)].sort((a, b) => b.at.getTime() - a.at.getTime())
+  return [...fromReminders(source, now), ...fromCravings(source), ...fromBag(source, now)].sort((a, b) => b.at.getTime() - a.at.getTime())
 }
